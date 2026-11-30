@@ -1,0 +1,63 @@
+KRATERKRIEG – LAN-Mehrspieler
+=============================
+
+Voraussetzung: Node.js (ab Version 16) auf EINEM Rechner – keine weiteren Pakete nötig.
+
+1. Server starten
+   Windows:       start-server.bat doppelklicken
+   Mac/Linux:     ./start-server.sh   (oder: node server.js)
+   Anderer Port:  node server.js 8081
+
+2. Das Fenster zeigt die Adressen an, z. B.
+     Für deine Freunde:    http://192.168.1.23:8080
+   Diese Adresse öffnen alle (auch du) im Browser.
+
+3. "LAN-Mehrspieler" wählen, Namen eintragen.
+   Einer erstellt einen Raum (mit Namen), alle anderen sehen ihn in der
+   Liste "Aktive Räume" und klicken auf "Beitreten".
+   Laufende Spiele kann man als Zuschauer betreten.
+   Chat: im Raum unten im Chatfeld, im Spiel mit der Taste T.
+
+4. Der Raum-Ersteller (Host) wählt Karte, Regeln und Teams und startet.
+   Der Browser des Hosts rechnet das Spiel – sein Tab sollte offen bleiben.
+
+Tipps bei Rucklern:
+- Der Host sollte den schnellsten PC haben und möglichst per Kabel im Netz sein.
+- Im Menü unter "Grafik (nur dieser PC)" auf "schnell" stellen – bei
+  "automatisch" passiert das von selbst, wenn ein PC zu langsam ist.
+- Der Host darf den Tab wechseln, das Spiel läuft im Hintergrund weiter.
+
+Hängt das Spiel? Sofort F8 drücken (bei allen, besonders beim Host): speichert ein Log als Datei und
+schickt es an den Server. Server-Logs + Spieler-Logs liegen im Ordner logs/ neben server.js.
+
+Nach einem Update lädt sich das Spiel bei allen automatisch neu, sobald sie sich mit dem Server verbinden.
+Steht „Veraltete Spielversion“ da: einmal F5 drücken.
+
+Bis zu 8 Teams/Spieler: im Menü „Teams 5–8 anzeigen“ aufklappen (im LAN-Raum „Weitere Plätze anzeigen“).
+Bei vielen Teams am besten Kartengröße „Groß“ wählen.
+
+Figurenwechsel (Tab) ist jetzt eine Waffe (🔄, Standard 2x pro Spiel): ein Einsatz pro Zug, danach mit Tab
+frei weiterblättern, bis man losläuft.
+
+Spielmodi (Auswahl über der Teamliste): Jeder gegen jeden, Team Deathmatch (Allianzen A–D je Team wählen),
+Capture the Flag (eigene CTF-Karten, Seite A links / B rechts, 2 Eroberungen gewinnen) und Missionen
+(Aufträge bringen Punkte und eine starke Waffe, die sofort einsetzbar ist; nach 12 Runden zählen die Punkte).
+
+Laggt es? Der Host sollte der stärkste Rechner sein, am besten per LAN-Kabel. Nach einem
+Update immer server.js neu starten und alle Browser-Fenster neu laden.
+
+Windows-Firewall: Beim ersten Start fragt Windows, ob Node.js im Netzwerk
+kommunizieren darf -> für "Private Netzwerke" erlauben.
+
+Wetter und Tageszeit (Regen, Nebel, Schnee, Abendrot, Nacht) stellt der Host im Menü ein.
+Sudden Death: Unter "Sudden-Death-Spektakel" Gewitter, Blutregen, Schneesturm,
+Zufall oder nur steigendes Wasser waehlen.
+Panik-Modus: F9 (im Menue unter "Panik-Taste" frei belegbar) zeigt eine Tarn-Tabelle,
+schaltet den Ton aus; deine Zuege werden uebersprungen (Figuren bleiben angreifbar).
+Neu: Fallschirm (Taste C) – wie das Ninja-Seil, danach darf man noch schiessen.
+Ton: Knopf 🔊 oben rechts oder Taste M (wird gespeichert).
+Zoom: Mausrad oder +/- (Z = zurücksetzen) – jeder Rechner zoomt für sich.
+Debug-Modus zum Testen: F2 (nur lokal oder beim Host).
+
+Ohne Server funktioniert kraterkrieg.html weiterhin per Doppelklick für
+lokales Spielen an einem Rechner.
