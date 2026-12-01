@@ -160,7 +160,7 @@ function joinRoom(c, id) {
   console.log(`  ${c.name} betritt „${r.name}“`);
   slog(`${c.name} betritt „${r.name}“ (${r.state}) · Plätze: ${r.slots.map(s => s.type + (s.playerName ? ':' + s.playerName : '')).join(', ')}`);
 }
-function leaveRoom(c) {
+function leaveRoom(c, kicked = false) {
   const r = c.room && rooms.get(c.room);
   c.room = null;
   if (!r) return;
@@ -178,7 +178,7 @@ function leaveRoom(c) {
     clients.get(r.host)?.send({t: 'memberLeft', id: c.id, name: c.name});
     slog(`${c.name} verlässt „${r.name}“`);
     sendRoomState(r);
-    roomChat(r, {sys: true, text: `${c.name} hat den Raum verlassen.`, ts: Date.now()});
+    roomChat(r, {sys: true, text: kicked ? `${c.name} wurde vom Host aus dem Raum geworfen.` : `${c.name} hat den Raum verlassen.`, ts: Date.now()});
   }
   broadcastRooms();
 }
@@ -233,7 +233,7 @@ function onMessage(c, str) {
         slog(`Veraltete Seite von ${c.ip} (${m.name || '?'}, Version ${m.build || 'alt'} statt ${BUILD}) – zum Neuladen aufgefordert`);
         break;
       }
-      c.name = clean(m.name, 16) || c.name;
+      c.name = clean(m.name, 36) || c.name;
       c.send({t: 'welcome', id: c.id, name: c.name});
       c.send({t: 'rooms', rooms: [...rooms.values()].map(roomSummary)});
       console.log(`+ ${c.name} verbunden (${clients.size} verbunden)`);
@@ -241,7 +241,7 @@ function onMessage(c, str) {
       break;
     case 'name': {
       const old = c.name;
-      c.name = clean(m.name, 16) || c.name;
+      c.name = clean(m.name, 36) || c.name;
       if (old !== c.name) slog(`${old} (${c.id}) heißt jetzt ${c.name}`);
       if (r) { for (const s of r.slots) if (s.player === c.id) s.playerName = c.name; sendRoomState(r); }
       broadcastRooms();
@@ -271,11 +271,20 @@ function onMessage(c, str) {
       try { fs.writeFileSync(path.join(LOG_DIR, file), String(m.text || '').slice(0, 2000000)); slog(`Log von ${c.name} gespeichert: logs/${file}`); console.log(`  📜 Log von ${c.name} gespeichert: logs/${file}`); } catch (e) { slog('Log speichern fehlgeschlagen: ' + e); }
       break;
     }
+    case 'kick': {   // Host wirft einen Spieler aus dem Raum
+      if (!isHost || m.id === c.id || !r.members.has(m.id)) break;
+      const t = clients.get(m.id); if (!t) break;
+      slog(`${c.name} wirft ${t.name} aus „${r.name}“`);
+      leaveRoom(t, true);
+      t.send({t: 'closed', reason: `Du wurdest vom Host aus dem Raum „${r.name}“ geworfen.`});
+      t.send({t: 'rooms', rooms: [...rooms.values()].map(roomSummary)});
+      break;
+    }
     case 'slotSet': {
       if (!r || !(m.i >= 0 && m.i < MAXT)) break;
       const s = r.slots[m.i], own = s.player === c.id, p = m.patch || {};
       if (!isHost && !own) break;
-      if (typeof p.name === 'string') s.name = clean(p.name, 16) || s.name;
+      if (typeof p.name === 'string') s.name = clean(p.name, 36) || s.name;
       if (SPECIES.includes(p.species)) s.species = p.species;
       if (isHost && Number.isInteger(p.ally) && p.ally >= 0 && p.ally < 4) s.ally = p.ally;   // Allianz (Team Deathmatch / CTF)
       if (isHost && ['open', 'cpu', 'off'].includes(p.type)) { s.type = p.type; s.player = null; s.playerName = null; }

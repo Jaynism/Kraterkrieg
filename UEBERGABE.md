@@ -620,6 +620,21 @@ Ab hier liegt das Projekt im GitHub-Repo **Jaynism/Kraterkrieg**; Updates kommen
 Tests: tools/t45.py (Seil, Schubsen, Bohrer, Lenkrakete), tools/pivot.py, tools/homacc.py (Trefferquote Lenkung ~85 %),
 tools/aihoming.py, tools/lan_homing.py, tools/keys.py.
 
+## Kicken, lange Namen, Waffen-Tooltips, Megabombe mit Atompilz (01.12.2026, Teil 46)
+- **Kicken:** Server-Nachricht `{t:'kick', id}` (nur Host, nicht sich selbst) → `leaveRoom(t, true)` (Platz wird frei,
+  Chat „… wurde vom Host aus dem Raum geworfen.“), dann `closed` mit Grund an den Gekickten, der in der Raumliste landet.
+  Er darf wieder beitreten (kein Bann). Client: `netKick(id)` mit Rückfrage; 👢-Knöpfe hinter jedem Mitglied in der
+  Raumleiste und an belegten Plätzen (nur beim Host). Raumplätze haben eine breitere Steuerspalte (`#roomSlots .team`).
+- **Namen bis 36 Zeichen:** `NAME_MAX = 36`; Spieler-, Team-, Platz- und Raumnamen (HTML `maxlength`, Server `clean(…, 36)`).
+  Team-Leiste unten links: Namensspalte passt sich an (max. 260 px, Schrift notfalls bis 9 px), Balken dahinter.
+- **Tooltips:** `WDESC` (Kurzbeschreibung je Waffe), `drawWeaponTip()` zeichnet beim Darüberfahren ein Kästchen mit
+  Pfeil über dem Feld: Name + Taste, umbrochene Beschreibung (`wrapText`), Munition/🔒-Runden, ggf. „am Seil nicht einsetzbar“.
+- **Megabombe:** Abstandszünder in `stepProj` (`MEGA_AIR = 34` px über Boden/Wasser/Figur) → Luftdetonation.
+  `resolveProj` erzeugt danach `mushroomFx()` (Partikel `{mush:true}`, `MUSH_T = 5.5` s) und das Ereignis `{t:'mush'}`
+  (LAN-Gäste, LAN-Replay, lokales Replay). `drawMushroom()`: Blitz, Glühen, Staubring, Stiel aus Wülsten, rollende Kappe;
+  Farbe glühend → Rauchgrau, blendet am Ende aus. Bei „Grafik: schnell“ weniger Wülste, Pilz wird nie weggekürzt.
+Tests: tools/lan_kick.py, tools/tip.py, tools/megadbg.py (Bildfolge des Pilzes), tools/mega.py.
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)

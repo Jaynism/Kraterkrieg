@@ -136,6 +136,11 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 .keyRow button.cap{background:#fbbf24;color:#111;animation:kblink .8s infinite}
 @keyframes kblink{50%{opacity:.6}}
 #keysMsg{min-height:18px;margin-top:8px;font-size:13px;color:#fde68a}
+#roomBar .kickBtn{padding:1px 6px;margin:0 0 0 2px;font-size:12px;box-shadow:none;vertical-align:middle}
+#roomSlots .team{grid-template-columns:22px 1fr 120px 172px}
+#roomSlots.showAlly .team{grid-template-columns:22px 1fr 112px 164px 58px}
+#roomSlots .slotCtl .who{flex:1;min-width:0}
+#roomSlots .slotCtl button.sec{padding:6px 8px;flex:none}
 .keysBtns{display:flex;gap:10px;margin-top:10px}.keysBtns button{flex:1}
 @media (max-width:620px){#keysList{grid-template-columns:1fr}}
 @media (max-width:620px){#arsenalList{grid-template-columns:1fr}}
@@ -192,12 +197,12 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
   <div id="lobby" class="panel hidden">
     <h1>LAN-<span>LOBBY</span></h1>
     <div class="lobbyTop">
-      <label>Dein Name<input id="netName" maxlength="16" placeholder="Name"></label>
+      <label>Dein Name<input id="netName" maxlength="36" placeholder="Name"></label>
       <div id="netStatus"></div>
     </div>
     <h3>Aktive Räume</h3>
     <div id="roomList"></div>
-    <div class="createRow"><input id="newRoomName" maxlength="24" placeholder="Name für deinen Raum, z. B. „Freitagsrunde“"><button id="createRoomBtn">Raum erstellen</button></div>
+    <div class="createRow"><input id="newRoomName" maxlength="36" placeholder="Name für deinen Raum, z. B. „Freitagsrunde“"><button id="createRoomBtn">Raum erstellen</button></div>
     <button class="sec" id="lobbyBack">← Hauptmenü</button>
   </div>
   <div id="menu" class="panel hidden">
@@ -294,6 +299,7 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 // das Log der letzten Sitzung noch abrufbar ist. Beim Speichern geht eine Kopie auch an den Server (Ordner logs/).
 // Version dieser Seite – der Server setzt hier beim Ausliefern eine Prüfsumme ein und lädt veraltete Seiten neu
 const KK_BUILD = '__KK_BUILD__';
+const NAME_MAX = 36;   // Spieler-, Team- und Raumnamen
 const KLOG = {buf: [], max: 5000, t0: Date.now(), prev: null, dirty: false, frames: 0, lastFrame: 0, hitch: 0};
 try { KLOG.prev = localStorage.getItem('kk_log'); if (KLOG.prev) localStorage.setItem('kk_log_prev', KLOG.prev); else KLOG.prev = localStorage.getItem('kk_log_prev'); } catch (e) {}
 function klog(cat, msg) {
@@ -475,6 +481,9 @@ const WEAPONS = [
   {id:'w_tentacle',    name:'Tentakelmonster (Geheimwaffe)', icon:'🐙', target:true, ammo:0, delay:0, crate:0.05, hidden:true}
 ];
 const WI = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i]));
+// Tooltip-Texte für die Waffenleiste
+const WDESC = {"bazooka": "Rakete mit Kraft-Aufladung. Wind lenkt sie ab, explodiert beim Aufprall.", "grenade": "Hüpft und explodiert nach 3 s. Wind egal. Auch am Seil abwerfbar.", "cluster": "Granate, die beim Explodieren kleine Splitterbomben verstreut.", "shotgun": "Zwei Schüsse pro Zug, schnurgerade (Reichweite ca. 900 px). Dazwischen darf man laufen.", "bat": "Direkt neben dem Gegner: schlägt ihn im gewählten Winkel weit weg – gern ins Wasser.", "dynamite": "Vor die Füße legen und weglaufen – große Explosion nach 5 s.", "sheep": "Läuft los, Leertaste = abheben und fliegen (←→ lenken), nochmal Leertaste = Explosion.", "airstrike": "Ziel anklicken: fünf Raketen fallen vom Himmel. Nicht in Höhlen.", "teleport": "Ziel anklicken: die Figur erscheint dort.", "skip": "Zug aussetzen.", "rope": "Haken an Decke/Wand schießen, schwingen, klettern. Kostet keinen Zug.", "mine": "Legt eine Mine, die nach kurzer Zeit scharf ist und bei Annäherung explodiert.", "mortar": "Explodiert beim Aufprall und verstreut dabei sechs Splitterbomben.", "molotov": "Zerplatzt und setzt den Boden in Brand.", "homing": "Erst Ziel anklicken, dann wie die Bazooka abfeuern – nach kurzer Zeit steuert sie selbst ins Ziel.", "drill": "Hämmert sich senkrecht nach unten durch den Boden. Leertaste stoppt.", "quake": "Erschüttert die ganze Karte – alle Figuren rutschen.", "megabomb": "Ziel anklicken: riesige Bombe, zündet knapp über dem Boden mit Atompilz.", "flamer": "Leertaste halten: Flammenstrahl, setzt alles in Brand.", "boomerang": "Fliegt im Bogen zurück. So oft werfen, wie die Zeit reicht.", "girder": "Stahlträger platzieren (Enter/⌫ drehen). Brücke oder Deckung.", "buddha": "Ziel anklicken: eine schwere Statue fällt vom Himmel und plättet alles.", "chute": "In der Luft öffnen, ←→ lenken. Danach darf noch geschossen werden.", "kick": "Tritt die Figur direkt vor dir ein Stück weg.", "borer": "Bohrt sich in Zielrichtung (gerade bis 45° schräg) durchs Gelände. Leertaste stoppt.", "sniper": "Kugel geradeaus – je weiter das Ziel, desto mehr Schaden.", "taser": "Kurze Reichweite: getroffene Figur setzt ihren nächsten Zug aus.", "firearrow": "Brennender Pfeil: entzündet Öl, Figuren und Boden.", "switch": "Zu einer anderen eigenen Figur wechseln (vor dem ersten Schritt).", "w_thunderbird": "Geheimwaffe: ein Donnervogel packt Figuren und schleudert Blitze.", "w_hellhand": "Geheimwaffe: eine Hand aus der Hölle reißt Figuren in die Tiefe.", "w_tentacle": "Geheimwaffe: ein Tentakelmonster bricht aus dem Boden."};
+
 const HOTKEY = i => {   // Beschriftung in der Waffenleiste – Buchstabentasten folgen der eigenen Tastenbelegung
   const id = WEAPONS[i] && WEAPONS[i].id;
   if (id === 'switch') return kl('switchU');
@@ -1715,8 +1724,14 @@ function makeProj(u, wid, facing, angle, power) {
   return p;
 }
 
+const MEGA_AIR = 34;   // Megabombe zündet so viele Pixel über dem Boden (Luftdetonation)
 function stepProj(p, dt, sim) {
   p.age += dt;
+  if (p.type === 'megabomb' && p.vy > 0) {   // Abstandszünder: knapp über Boden, Wasser oder einer Figur
+    if (p.y + MEGA_AIR >= waterY) return 'explode';
+    for (let d = 4; d <= MEGA_AIR; d += 3) if (solid(p.x, p.y + d)) return 'explode';
+    for (const u of units) if (u.alive && Math.abs(u.x - p.x) < UR + 6 && u.y - p.y > 0 && u.y - p.y < MEGA_AIR + UR) return 'explode';
+  }
   if (p.fuse !== undefined) { p.fuse -= dt; if (p.fuse <= 0) return 'explode'; }
   if (p.rest) { if (solid(p.x, p.y + 3)) return null; p.rest = false; }
   const homing = p.home && p.age > (p.homeD ?? 0.35) && p.age < (p.homeD ?? 0.35) + 6;
@@ -1980,6 +1995,58 @@ function explode(x, y, r, dmg) {
   SFX.boom(r > 60);
 }
 
+// ---------- Atompilz der Megabombe: Feuerball → Pilzstiel + rollende Kappe steigen auf, Staubring am Boden, verblasst zu Rauch
+const MUSH_T = 5.5;
+function mushroomFx(x, y, r, arr) {
+  arr.push({mush: true, x, y, vx: 0, vy: 0, life: MUSH_T, max: MUSH_T, size: r, seed: Math.random() * 1000});
+  arr.push({x, y: y - 30, vx: 0, vy: 0, life: 0.5, max: 0.5, size: r * 1.8, flash: true});
+}
+function drawMushroom(p) {
+  const k = 1 - Math.max(0, p.life) / p.max, sc = p.size / 110, low = GFX.low;
+  const ease = 1 - Math.pow(1 - Math.min(1, k * 1.35), 3);
+  const alpha = k < 0.72 ? 1 : Math.max(0, (1 - k) / 0.28);
+  const heat = Math.max(0, 1 - k * 2.4);                         // 1 = glühend, 0 = Rauch
+  const col = (light, a) => {
+    const fire = light ? [255, 226, 120] : [244, 120, 40], smoke = light ? [176, 168, 160] : [104, 96, 94];
+    const c = fire.map((f, i) => Math.round(smoke[i] + (f - smoke[i]) * heat));
+    return `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  };
+  const rnd = n => { const v = Math.sin(p.seed + n * 12.9898) * 43758.5453; return v - Math.floor(v); };
+  const capY = p.y - (24 + 175 * ease) * sc, capRx = (26 + 58 * ease) * sc, capRy = capRx * 0.5;
+  const stemW = (9 + 11 * ease) * sc, roll = k * 5;
+  ctx.save(); ctx.globalAlpha = alpha;
+  // Glühen
+  if (heat > 0 && !low) {
+    const g = ctx.createRadialGradient(p.x, capY, 0, p.x, capY, capRx * 2.2);
+    g.addColorStop(0, `rgba(255,200,90,${0.45 * heat})`); g.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, capY, capRx * 2.2, 0, Math.PI * 2); ctx.fill();
+  }
+  const blobs = [];   // [x, y, r, hell]
+  // Staubring am Boden
+  const ring = (28 + 150 * ease) * sc, ringA = Math.max(0, 1 - k * 1.3);
+  if (ringA > 0) for (let i = 0; i < 9; i++) { const q = i / 8 * 2 - 1; blobs.push([p.x + q * ring, p.y - (6 + rnd(i) * 6) * sc - Math.abs(q) * 3, (8 + rnd(i + 3) * 6) * sc * (1.2 - Math.abs(q) * 0.4), 0, ringA]); }
+  // Stiel: Säule aus Wülsten, wird nach oben hin schmaler
+  const stemH = p.y - 8 * sc - (capY + capRy * 0.6), n = Math.max(4, Math.ceil(stemH / (stemW * 0.75)));
+  for (let i = 0; i < n; i++) {
+    const q = i / (n - 1), yy = p.y - 8 * sc + (capY + capRy * 0.6 - p.y + 8 * sc) * q;
+    const w = stemW * (1.3 - q * 0.35) + Math.sin(roll * 2 + i) * 1.2 * sc;
+    blobs.push([p.x + Math.sin(roll + i * 1.7) * 2 * sc, yy, w, i % 2, 1]);
+  }
+  // Kappe: rollender Wulst (Torus) + Kuppel
+  const m = low ? 10 : 16;
+  for (let i = 0; i < m; i++) {
+    const a = i / m * Math.PI * 2 + roll;
+    const cx = p.x + Math.cos(a) * capRx * 0.78, cy = capY + Math.sin(a) * capRy * 0.55 + capRy * 0.15;
+    blobs.push([cx, cy, capRy * (0.62 + rnd(i + 20) * 0.25), Math.sin(a) < 0 ? 1 : 0, 1]);
+  }
+  for (let i = 0; i < (low ? 3 : 6); i++) { const a = Math.PI + (i + 0.5) / 6 * Math.PI; blobs.push([p.x + Math.cos(a) * capRx * 0.45, capY - capRy * 0.35 + Math.sin(a) * capRy * 0.5, capRy * (0.7 + rnd(i + 40) * 0.2), 1, 1]); }
+  // Kontur, dann Füllung (wie die Comic-Rauchwolken)
+  if (!low) { ctx.fillStyle = INK; for (const [bx, by, br, , ba] of blobs) { ctx.globalAlpha = alpha * ba; ctx.beginPath(); ctx.arc(bx, by, br + 1.6, 0, Math.PI * 2); ctx.fill(); } }
+  for (const [bx, by, br, hl, ba] of blobs) { ctx.globalAlpha = alpha * ba; ctx.fillStyle = col(false, 1); ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); }
+  if (!low) for (const [bx, by, br, hl, ba] of blobs) if (hl) { ctx.globalAlpha = alpha * ba * 0.9; ctx.fillStyle = col(true, 1); ctx.beginPath(); ctx.arc(bx - br * 0.25, by - br * 0.3, br * 0.55, 0, Math.PI * 2); ctx.fill(); }
+  ctx.restore();
+}
+
 const BOOM_WORDS = ['BUMM!', 'KAWUMM!', 'WUMMS!', 'KRACH!', 'BÄMM!', 'ZACK!'];
 function explodeFx(x, y, r, arr) {
   const R = MAP.theme.rock, earth = `rgb(${R[0] | 0},${R[1] | 0},${R[2] | 0})`;
@@ -2023,6 +2090,7 @@ function drawParts(arr) {
   ctx.globalAlpha = 1;
   for (const p of arr) {
     if (p.puff) continue;
+    if (p.mush) { drawMushroom(p); continue; }
     const a = Math.max(0, p.life / p.max);
     if (p.burst) {
       const k = 1 - a, sz = p.size * (0.55 + k * 0.7);
@@ -2078,6 +2146,11 @@ function resolveProj(p, res) {
   if (res === 'water') { splash(p.x); return; }
   if (res === 'gone') return;
   explode(p.x, p.y, p.r, p.dmg);
+  if (p.type === 'megabomb') {   // Atompilz steigt auf
+    const gy = Math.min(waterY, p.y + MEGA_AIR + 6);
+    mushroomFx(p.x, gy, p.r, parts); recEv({t: 'mush', x: p.x, y: gy, r: p.r});
+    cam.shake = 18; SFX.rumble();
+  }
   if (p.type === 'molotov') {
     SFX.glass();
     for (let i = 0; i < 14; i++) projs.push({type: 'flame', x: p.x, y: p.y - 4, vx: (Math.random() - 0.5) * 320, vy: -60 - Math.random() * 220,
@@ -4999,7 +5072,7 @@ function update(dt, inp) {
   // Effekte
   stepParts(parts, dt);
   parts = parts.filter(p => p.life > 0);
-  if (GFX.low && parts.length > 250) parts.splice(0, parts.length - 250);
+  if (GFX.low && parts.length > 250) { const keep = parts.filter(p => p.mush); parts = keep.concat(parts.filter(p => !p.mush).slice(-250)); }
   for (const t of texts) { t.t -= dt; t.y -= 22 * dt; }
   texts = texts.filter(t => t.t > 0);
   for (const t of tracers) t.t -= dt;
@@ -5119,6 +5192,7 @@ function replayStep(dt) {
       else if (e.t === 'girder') girderCanvas(P.ctx, e.x, e.y, e.a);
       else if (e.t === 'spike') spikeCanvas(P.ctx, e.x, e.y, e.h, e.dir);
       else if (e.t === 'boom') { explodeFx(e.x, e.y, e.r, P.parts); P.shake = Math.min(18, P.shake + e.r / 5); }
+      else if (e.t === 'mush') mushroomFx(e.x, e.y, e.r, P.parts);
       else if (e.t === 'splash') splashFx(e.x, e.y, P.parts);
       else if (e.t === 'sfx') RAW_SFX[e.k](...e.a);
       else if (e.t === 'voice') rawVoice(e.team, e.kind);
@@ -6079,7 +6153,7 @@ for (let i = 0; i < MAXT; i++) {
   const sp = saved?.species?.[i] ?? DEF_SPECIES[i];
   let nm = saved?.names?.[i] ?? SPECIES[sp].team, tp = saved?.types?.[i] ?? DEF_TYPE[i];
   if (nm === 'Team ' + TEAMCOL[i].name) nm = SPECIES[sp].team;
-  row.innerHTML = `<div class="dot" style="background:${TEAMCOL[i].c}"></div><input id="tn${i}" maxlength="16" value="${esc(nm)}">
+  row.innerHTML = `<div class="dot" style="background:${TEAMCOL[i].c}"></div><input id="tn${i}" maxlength="36" value="${esc(nm)}">
     <select id="ts${i}">${Object.entries(SPECIES).map(([k, v]) => `<option value="${k}"${k === sp ? ' selected' : ''}>${v.emoji} ${v.name}</option>`).join('')}</select>
     <select id="tt${i}"><option value="human"${tp === 'human' ? ' selected' : ''}>Mensch</option><option value="cpu"${tp === 'cpu' ? ' selected' : ''}>Computer</option><option value="off"${tp === 'off' ? ' selected' : ''}>— aus —</option></select>
     <select id="ta${i}" class="allySel" title="Allianz">${ALLY_NAMES.map((n, k) => `<option value="${k}"${k === (+(saved?.allies?.[i] ?? i % 2)) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
@@ -6300,7 +6374,7 @@ $('btnLan').onclick = () => { ac(); showLobby(); };
 $('menuBack').onclick = () => { if (MENU_MODE === 'room') netLeave(); else showPanel('start'); };
 $('lobbyBack').onclick = () => { showPanel('start'); };
 $('netName').addEventListener('change', () => {
-  NET.myName = $('netName').value.trim().slice(0, 16) || NET.myName;
+  NET.myName = $('netName').value.trim().slice(0, NAME_MAX) || NET.myName;
   try { localStorage.setItem('kraterkrieg-name', NET.myName); } catch (e) {}
   netSend({t: 'name', name: NET.myName});
 });
@@ -6510,9 +6584,11 @@ function renderRoom() {
   const host = NET.role === 'host';
   const bar = $('roomBar');
   bar.innerHTML = `<div><div>🌐 Raum <b>${esc(r.name)}</b>${host ? ' <button class="sec" id="renameBtn" title="Raum umbenennen">✏️</button>' : ''}</div>
-    <div class="members">👥 ${r.members.map(m => esc(m.name) + (m.id === r.host ? ' (Host)' : '') + (m.id === NET.myId ? ' – du' : '')).join(', ')}</div></div>
+    <div class="members">👥 ${r.members.map(m => esc(m.name) + (m.id === r.host ? ' (Host)' : '') + (m.id === NET.myId ? ' – du' : '')
+      + (host && m.id !== NET.myId ? ` <button class="sec kickBtn" data-kick="${esc(m.id)}" title="${esc(m.name)} aus dem Raum werfen">👢</button>` : '')).join(', ')}</div></div>
     <button class="sec" id="leaveBtn">Raum verlassen</button>`;
   $('leaveBtn').onclick = netLeave;
+  for (const b of bar.querySelectorAll('[data-kick]')) b.onclick = () => netKick(b.dataset.kick);
   if (host) $('renameBtn').onclick = () => { const n = prompt('Neuer Raumname:', r.name); if (n) netSend({t: 'rename', name: n}); };
   // Zuschauer (im Raum, aber ohne Team-Platz) sichtbar machen
   const seated = new Set(r.slots.filter(s => s.type === 'player').map(s => s.player));
@@ -6537,7 +6613,7 @@ function renderRoom() {
     }
     const row = document.createElement('div'); row.className = 'team' + (i >= 4 && sl.type === 'off' ? ' extra' : '');
     row.innerHTML = `<div class="dot" style="background:${TEAMCOL[i].c};opacity:${sl.type === 'off' ? 0.3 : 1}"></div>
-      <input maxlength="16" value="${esc(sl.name)}" ${canEdit ? '' : 'disabled'}>
+      <input maxlength="36" value="${esc(sl.name)}" ${canEdit ? '' : 'disabled'}>
       <select ${canEdit ? '' : 'disabled'}>${Object.entries(SPECIES).map(([k, v]) => `<option value="${k}"${k === sl.species ? ' selected' : ''}>${v.emoji} ${v.name}</option>`).join('')}</select>
       <div class="slotCtl"></div>
       <select class="allySel roomAlly" title="Allianz" ${host ? '' : 'disabled'}>${ALLY_NAMES.map((n, k) => `<option value="${k}"${k === ((sl.ally ?? i % 2) | 0) ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
@@ -6553,8 +6629,9 @@ function renderRoom() {
       netSend({t: 'slotSet', i, patch});
     };
     if (sl.type === 'player') {
-      ctl.innerHTML = `<span class="who">👤 ${mine ? '<b>Du</b>' : esc(sl.playerName || '?')}</span>`;
-      if (mine || host) { const b = document.createElement('button'); b.className = 'sec'; b.textContent = '✕'; b.title = mine ? 'Platz freigeben' : 'Spieler entfernen'; b.onclick = () => { b.blur(); netSend({t: 'slotFree', i}); }; ctl.appendChild(b); }
+      ctl.innerHTML = `<span class="who" title="${esc(sl.playerName || '')}">👤 ${mine ? '<b>Du</b>' : esc(sl.playerName || '?')}</span>`;
+      if (mine || host) { const b = document.createElement('button'); b.className = 'sec'; b.textContent = '✕'; b.title = mine ? 'Platz freigeben' : 'Vom Platz nehmen (bleibt im Raum)'; b.onclick = () => { b.blur(); netSend({t: 'slotFree', i}); }; ctl.appendChild(b); }
+      if (host && !mine && sl.player) { const k = document.createElement('button'); k.className = 'sec kickBtn'; k.textContent = '👢'; k.title = 'Aus dem Raum werfen'; k.onclick = () => { k.blur(); netKick(sl.player); }; ctl.appendChild(k); }
     } else if (host) {
       const sel = document.createElement('select');
       sel.innerHTML = `<option value="open">🔓 Offen</option><option value="cpu">🤖 Computer</option><option value="off">— aus —</option><option value="me">👤 Ich spiele</option>` +
@@ -6572,6 +6649,13 @@ function renderRoom() {
     } else ctl.innerHTML = `<span class="who">${sl.type === 'cpu' ? '🤖 Computer' : '— aus —'}</span>`;
     box.appendChild(row);
   });
+}
+// Host wirft einen Spieler aus dem Raum (Server schickt ihn zurück in die Raumliste)
+function netKick(id) {
+  const m = NET.room && NET.room.members.find(m => m.id === id);
+  if (!m || NET.role !== 'host' || id === NET.myId) return;
+  if (!confirm(`${m.name} aus dem Raum werfen?`)) return;
+  netSend({t: 'kick', id});
 }
 function roomSettingsChanged() {
   if (MENU_MODE !== 'room' || NET.role !== 'host') return;
@@ -6794,6 +6878,7 @@ function clientEvent(e) {
     else if (e.t === 'girder') girderCanvas(NET.rctx, e.x, e.y, e.a);
     else if (e.t === 'spike') spikeCanvas(NET.rctx, e.x, e.y, e.h, e.dir);
     else if (e.t === 'boom') { explodeFx(e.x, e.y, e.r, NET.rparts); NET.rshake = Math.min(18, NET.rshake + e.r / 5); }
+    else if (e.t === 'mush') mushroomFx(e.x, e.y, e.r, NET.rparts);
     else if (e.t === 'splash') splashFx(e.x, e.y, NET.rparts);
     else if (e.t === 'sfx' && RAW_SFX[e.k]) RAW_SFX[e.k](...(e.a || []));
     else if (e.t === 'voice') rawVoice(e.team, e.kind);
@@ -6803,6 +6888,7 @@ function clientEvent(e) {
   else if (e.t === 'girder') placeGirder(e.x, e.y, e.a, true);
   else if (e.t === 'spike') placeSpike(e.x, e.y, e.h, e.dir, true);
   else if (e.t === 'boom') { explodeFx(e.x, e.y, e.r, parts); cam.shake = Math.min(18, cam.shake + e.r / 5); }
+  else if (e.t === 'mush') { mushroomFx(e.x, e.y, e.r, parts); cam.shake = 18; }
   else if (e.t === 'splash') splashFx(e.x, e.y, parts);
   else if (e.t === 'sfx' && RAW_SFX[e.k]) RAW_SFX[e.k](...(e.a || []));
   else if (e.t === 'voice') rawVoice(e.team, e.kind);
@@ -8382,6 +8468,33 @@ function drawAim(now) {
   }
 }
 
+function wrapText(text, maxW) {
+  const out = []; let line = '';
+  for (const word of text.split(' ')) { const t = line ? line + ' ' + word : word; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = word; } else line = t; }
+  if (line) out.push(line); return out;
+}
+function drawWeaponTip(i, w, am, cx, bottom, minX, maxX, blocked) {
+  const s = DPR, pad = 10 * s, maxW = 270 * s;
+  const head = w.name + (HOTKEY(i) ? `  [${HOTKEY(i)}]` : '');
+  const state = weaponLocked(i) ? `🔒 frei in ${lockRounds(i)} Runde(n)` : am <= 0 ? 'leer' : am === Infinity ? 'Munition: ∞' : `Munition: ${am}`;
+  ctx.font = `400 ${11.5 * s}px system-ui`;
+  const lines = wrapText(WDESC[w.id] || '', maxW - pad * 2);
+  if (blocked) lines.push('🪢 am Seil nicht einsetzbar');
+  ctx.font = `700 ${13 * s}px system-ui`;
+  const hw = ctx.measureText(head).width;
+  ctx.font = `400 ${11.5 * s}px system-ui`;
+  const bw = Math.min(maxW, Math.max(hw, ctx.measureText(state).width, ...lines.map(l => ctx.measureText(l).width)) + pad * 2);
+  const lh = 15 * s, bh = pad * 2 + 17 * s + lh * (lines.length + 1);
+  const bx = Math.max(minX, Math.min(maxX - bw, cx - bw / 2)), by = bottom - bh;
+  ctx.fillStyle = 'rgba(15,17,23,.96)'; roundRect(bx, by, bw, bh, 8 * s); ctx.fill();
+  ctx.strokeStyle = '#ffb21e'; ctx.lineWidth = 1.2 * s; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx - 6 * s, by + bh); ctx.lineTo(cx + 6 * s, by + bh); ctx.lineTo(cx, by + bh + 7 * s); ctx.closePath(); ctx.fillStyle = '#ffb21e'; ctx.fill();
+  ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = `700 ${13 * s}px system-ui`; ctx.fillText(head, bx + pad, by + pad + 12 * s);
+  ctx.font = `400 ${11.5 * s}px system-ui`; ctx.fillStyle = '#cbd5e1';
+  lines.forEach((l, k) => ctx.fillText(l, bx + pad, by + pad + 17 * s + lh * (k + 1) - 2 * s));
+  ctx.fillStyle = weaponLocked(i) ? '#fbbf24' : am <= 0 ? '#9ca3af' : '#86efac'; ctx.font = `600 ${11.5 * s}px system-ui`;
+  ctx.fillText(state, bx + pad, by + pad + 17 * s + lh * (lines.length + 1) - 2 * s);
+}
 function drawHud(now) {
   const s = DPR, Wc = cv.width, Hc = cv.height;
   ctx.textAlign = 'center';
@@ -8421,19 +8534,21 @@ function drawHud(now) {
   // Teams
   ctx.textAlign = 'left';
   const maxHp = settings.hp * settings.units;
+  // Spalte für die Namen so breit wie nötig (Namen bis 36 Zeichen), höchstens 260 px; sehr lange Namen werden etwas kleiner
+  const tLabel = t => (allyMode() ? ALLY_NAMES[allyOfTeam(t.idx)] + ' · ' : '') + SPECIES[t.species].emoji + ' ' + t.name + (t.cpu ? ' 🤖' : '') + (typeof missionScoreText === 'function' ? missionScoreText(t) : '');
+  const tFont = t => { let fs = 12; ctx.font = `700 ${fs * s}px system-ui`; while (fs > 9 && ctx.measureText(tLabel(t)).width > 260 * s) { fs -= 0.5; ctx.font = `700 ${fs * s}px system-ui`; } return fs; };
+  const lw = Math.max(114 * s, ...teams.map(t => { tFont(t); return Math.min(260 * s, ctx.measureText(tLabel(t)).width); })), bx = lw + 6 * s;
   teams.forEach((t, i) => {
     const total = t.units.reduce((a, u) => a + (u.alive ? u.hp : 0), 0);
     const y = Hc - (teams.length - i) * 24 * s - 8 * s, x = 14 * s;
-    ctx.fillStyle = 'rgba(15,17,23,.8)'; roundRect(x - 6 * s, y - 2 * s, 260 * s, 20 * s, 6 * s); ctx.fill();
-    const label = (allyMode() ? ALLY_NAMES[allyOfTeam(t.idx)] + ' · ' : '') + SPECIES[t.species].emoji + ' ' + t.name + (t.cpu ? ' 🤖' : '') + (typeof missionScoreText === 'function' ? missionScoreText(t) : '');
-    let fs = 12; ctx.font = `700 ${fs * s}px system-ui`;
-    while (fs > 8 && ctx.measureText(label).width > 114 * s) { fs -= 0.5; ctx.font = `700 ${fs * s}px system-ui`; }   // lange Namen verkleinern statt in den Balken ragen
-    ctx.fillStyle = TEAMCOL[t.idx].c; ctx.fillText(label, x, y + 13 * s);
-    ctx.fillStyle = '#374151'; ctx.fillRect(x + 120 * s, y + 4 * s, 128 * s, 10 * s);
-    ctx.fillStyle = TEAMCOL[t.idx].c; ctx.fillRect(x + 120 * s, y + 4 * s, 128 * s * Math.min(1, total / maxHp), 10 * s);
+    ctx.fillStyle = 'rgba(15,17,23,.8)'; roundRect(x - 6 * s, y - 2 * s, bx + 140 * s, 20 * s, 6 * s); ctx.fill();
+    const label = tLabel(t); tFont(t);
+    ctx.fillStyle = TEAMCOL[t.idx].c; ctx.fillText(label, x, y + 13 * s, 260 * s);
+    ctx.fillStyle = '#374151'; ctx.fillRect(x + bx, y + 4 * s, 128 * s, 10 * s);
+    ctx.fillStyle = TEAMCOL[t.idx].c; ctx.fillRect(x + bx, y + 4 * s, 128 * s * Math.min(1, total / maxHp), 10 * s);
     if (total > maxHp) {   // Bonus-LP als helle Lage innerhalb des Balkens, nie darüber hinaus
       ctx.fillStyle = 'rgba(255,255,255,.55)';
-      ctx.fillRect(x + 120 * s, y + 9 * s, 128 * s * Math.min(1, (total - maxHp) / maxHp), 5 * s);
+      ctx.fillRect(x + bx, y + 9 * s, 128 * s * Math.min(1, (total - maxHp) / maxHp), 5 * s);
     }
   });
   // Waffen
@@ -8468,15 +8583,10 @@ function drawHud(now) {
       if (locked) { ctx.fillStyle = '#fbbf24'; ctx.fillText('🔒' + lockRounds(i), x + bw - 2 * s, y + bw - 3 * s); }
       else if (t.ammo[i] !== Infinity) { ctx.fillStyle = empty ? '#6b7280' : i === G.weapon ? '#1a1200' : '#e5e7eb'; ctx.fillText(t.ammo[i], x + bw - 3 * s, y + bw - 3 * s); }
     });
-    // Hinweis beim Darüberfahren mit der Maus
+    // Tooltip beim Darüberfahren mit der Maus: Name, Taste, Munition und kurze Beschreibung über dem Feld
     if (WUI.hover >= 0 && WUI.hover < WEAPONS.length) {
-      const i = WUI.hover, w = WEAPONS[i], am = t.ammo[i];
-      const info = `${w.name}` + (HOTKEY(i) ? `  [${HOTKEY(i)}]` : '') + (weaponLocked(i) ? `  · 🔒 noch ${lockRounds(i)} Runde(n)` : am <= 0 ? '  · leer' : am !== Infinity ? `  · ×${am}` : '');
-      ctx.font = `700 ${12 * s}px system-ui`; ctx.textAlign = 'right';
-      const tw = ctx.measureText(info).width + 16 * s, tx = x0 + pw, ty = y0 - 34 * s;
-      ctx.fillStyle = 'rgba(15,17,23,.95)'; roundRect(tx - tw, ty - 16 * s, tw, 22 * s, 6 * s); ctx.fill();
-      ctx.strokeStyle = '#ffb21e'; ctx.lineWidth = 1 * s; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.fillText(info, tx - 8 * s, ty);
+      const i = WUI.hover, w = WEAPONS[i], am = t.ammo[i], r = WUI.rects.find(q => q[3] === i);
+      if (r) drawWeaponTip(i, w, am, r[0] + r[2] / 2, y0 - 34 * s, x0 - 8 * s, x0 + pw + 8 * s, onRope && !(w.ropeOk || w.id === 'rope'));
     }
   }
   if (G.phase === 'drop') {

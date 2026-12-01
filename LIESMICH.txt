@@ -59,6 +59,8 @@ Tastenbelegung: im Menue unter "⌨️ Tastenbelegung" (oder im Pause-Menue) fre
 Lenkrakete: erst Ziel anklicken (oder Pfeiltasten + Leertaste), dann wie die Bazooka abfeuern – nach kurzer
 Zeit lenkt sie selbst ins Ziel. Am Ninja-Seil gehen nur Wurf-/Abwurfwaffen. Bohrer: hoechstens 45 Grad schraeg.
 Laufen und Springen schubsen keine anderen Figuren mehr (nur Treffer und der Tritt).
+Host kann Spieler aus dem Raum werfen (👢 hinter dem Namen). Namen duerfen bis 36 Zeichen lang sein.
+Maus ueber eine Waffe in der Waffenleiste zeigt eine kurze Beschreibung. Megabombe: Luftdetonation mit Atompilz.
 Ton: Knopf 🔊 oben rechts oder Taste M (wird gespeichert).
 Zoom: Mausrad oder +/- (Z = zurücksetzen) – jeder Rechner zoomt für sich.
 Debug-Modus zum Testen: F2 (nur lokal oder beim Host).
