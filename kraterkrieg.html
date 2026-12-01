@@ -126,6 +126,18 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 .arsRow select{font-size:12px;padding:4px}
 .arsRow.off{opacity:.45}
 #arsenalBack{margin-top:14px;width:100%}
+#keysBtn{margin:4px 0 10px;padding:9px 14px;font-size:15px}
+#keys{max-width:760px}
+#keysList{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.keyGrp{grid-column:1/-1;font-weight:800;font-size:13px;color:var(--muted);margin-top:8px;text-transform:uppercase;letter-spacing:.05em}
+.keyRow{display:grid;grid-template-columns:1fr 130px;gap:8px;align-items:center;background:var(--panel2);border-radius:10px;padding:5px 8px;font-size:13px;font-weight:700}
+.keyRow button{margin:0;padding:6px 8px;font-size:13px;box-shadow:0 2px 0 #11141b}
+.keyRow.chg button{outline:2px solid #fbbf24}
+.keyRow button.cap{background:#fbbf24;color:#111;animation:kblink .8s infinite}
+@keyframes kblink{50%{opacity:.6}}
+#keysMsg{min-height:18px;margin-top:8px;font-size:13px;color:#fde68a}
+.keysBtns{display:flex;gap:10px;margin-top:10px}.keysBtns button{flex:1}
+@media (max-width:620px){#keysList{grid-template-columns:1fr}}
 @media (max-width:620px){#arsenalList{grid-template-columns:1fr}}
 #boss{position:fixed;inset:0;z-index:9999;background:#fff;color:#222;font:12px/1.2 Calibri,Arial,sans-serif;overflow:hidden;cursor:default;user-select:none}
 #boss.hidden{display:none}
@@ -225,32 +237,33 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
       <label>Grafik (nur dieser PC)<select id="optGfx"><option value="auto" selected>automatisch</option><option value="high">hoch</option><option value="fast">schnell</option></select></label>
       <label>CPU-Stärke<select id="optAi"><option value="0.09">leicht</option><option value="0.045" selected>normal</option><option value="0.012">schwer</option></select></label>
     </div>
-    <button class="sec" id="arsenalBtn">🔫 Waffenmenü …</button>
+    <button class="sec" id="arsenalBtn">🔫 Waffenmenü …</button> <button class="sec" id="keysBtn">⌨️ Tastenbelegung …</button>
     <button id="startBtn">Krieg starten</button>
     <button class="sec" id="menuBack">← Hauptmenü</button>
     <div id="err"></div>
     <details>
       <summary>Steuerung & Regeln</summary>
       <table>
-        <tr><td><kbd>←</kbd><kbd>→</kbd></td><td>laufen</td></tr>
-        <tr><td><kbd>↑</kbd><kbd>↓</kbd></td><td>zielen</td></tr>
-        <tr><td><kbd>Leertaste</kbd></td><td>gedrückt halten = Kraft aufladen, loslassen = Feuer</td></tr>
-        <tr><td><kbd>Enter</kbd> / <kbd>⌫</kbd></td><td>Sprung nach vorne / Rückwärtssalto</td></tr>
-        <tr><td><kbd>1</kbd>–<kbd>0</kbd>, <kbd>Q</kbd>/<kbd>E</kbd></td><td>Waffe wählen</td></tr>
-        <tr><td>Weitere Waffen</td><td><kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>0</kbd>: 🔘 Landmine · ☄️ Mörser · 🍾 Brandflasche · 🎯 Lenkrakete · ⛏️ Presslufthammer (Leertaste stoppt) · 🌋 Erdbeben · ☢️ Megabombe · 🔥 Flammenwerfer (Leertaste halten) · 🪃 Bumerang (so oft werfen, wie die Zeit reicht) · 🏗️ Träger (Enter/⌫ drehen) · <kbd>B</kbd> Buddha-Statue · <kbd>C</kbd> 🪂 Fallschirm (in der Luft öffnen, ←/→ lenken, danach darf noch geschossen werden). <kbd>K</kbd> 🦶 Tritt (schubst ein Stück) · <kbd>O</kbd> 🪛 Bohrer (↑↓ Richtung, gerade oder schräg; Leertaste stoppt) · <kbd>G</kbd> 🔭 Scharfschützengewehr (je weiter, desto mehr Schaden). <kbd>X</kbd> ⚡ Taser (kurze Reichweite, getroffene Figur setzt ihren nächsten Zug aus). <kbd>V</kbd> 🏹 Flammenpfeil (Leertaste halten, setzt Öl, Figuren und Boden in Brand). Alle Waffen lassen sich auch per Mausklick auf die Waffenleiste wählen. 🔒 = wird erst nach einigen Runden freigeschaltet, Erdbeben & Megabombe gibt es nur aus Kisten.</td></tr>
+        <tr><td>⌨️ Tasten</td><td>Alle Tasten unten lassen sich im Menü unter <b>⌨️ Tastenbelegung</b> ändern (gilt nur für diesen PC) – die Tabelle zeigt die aktuelle Belegung.</td></tr>
+        <tr><td><kbd data-k="left">←</kbd><kbd data-k="right">→</kbd></td><td>laufen</td></tr>
+        <tr><td><kbd data-k="up">↑</kbd><kbd data-k="down">↓</kbd></td><td>zielen</td></tr>
+        <tr><td><kbd data-k="fire">Leertaste</kbd></td><td>gedrückt halten = Kraft aufladen, loslassen = Feuer</td></tr>
+        <tr><td><kbd data-k="jump">Enter</kbd> / <kbd data-k="flip">⌫</kbd></td><td>Sprung nach vorne / Rückwärtssalto</td></tr>
+        <tr><td><kbd>1</kbd>–<kbd>0</kbd>, <kbd data-k="prevW">Q</kbd>/<kbd data-k="nextW">E</kbd></td><td>Waffe wählen</td></tr>
+        <tr><td>Weitere Waffen</td><td><kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>0</kbd>: 🔘 Landmine · ☄️ Mörser · 🍾 Brandflasche · 🎯 Lenkrakete (erst Ziel anklicken, dann wie die Bazooka abfeuern – sie steuert danach selbst ins Ziel) · ⛏️ Presslufthammer (Leertaste stoppt) · 🌋 Erdbeben · ☢️ Megabombe · 🔥 Flammenwerfer (Leertaste halten) · 🪃 Bumerang (so oft werfen, wie die Zeit reicht) · 🏗️ Träger (Enter/⌫ drehen) · <kbd data-k="w_buddha">B</kbd> Buddha-Statue · <kbd data-k="w_chute">C</kbd> 🪂 Fallschirm (in der Luft öffnen, ←/→ lenken, danach darf noch geschossen werden). <kbd data-k="w_kick">K</kbd> 🦶 Tritt (schubst ein Stück – nur Tritt und Treffer schubsen, Laufen und Springen nicht) · <kbd data-k="w_borer">O</kbd> 🪛 Bohrer (↑↓ Richtung, gerade oder bis 45° schräg; Leertaste stoppt) · <kbd data-k="w_sniper">G</kbd> 🔭 Scharfschützengewehr (je weiter, desto mehr Schaden). <kbd data-k="w_taser">X</kbd> ⚡ Taser (kurze Reichweite, getroffene Figur setzt ihren nächsten Zug aus). <kbd data-k="w_firearrow">V</kbd> 🏹 Flammenpfeil (Leertaste halten, setzt Öl, Figuren und Boden in Brand). Alle Waffen lassen sich auch per Mausklick auf die Waffenleiste wählen. 🔒 = wird erst nach einigen Runden freigeschaltet, Erdbeben & Megabombe gibt es nur aus Kisten.</td></tr>
         <tr><td>Pfützen</td><td>Bei Regen füllen sich Mulden mit Wasser. ⚡ Taser oder Blitz in eine Pfütze = Stromschlag für alle darin (Schaden + nächster Zug fällt aus) · 🔥 Feuer verdampft darin · 💥 Explosionen spritzen sie weg.</td></tr>
         <tr><td>Ölpumpen</td><td>Kleine Pumpen auf der Karte lassen sich wegschießen – dann sprudelt Öl heraus und breitet sich am Boden aus. Feuer (🏹 Flammenpfeil, Flammen, Explosionen, Blitze) entzündet es. Sprudelt die Pumpe noch, fliegt sie in die Luft.</td></tr>
         <tr><td>Geheimwaffen</td><td>Ganz selten steckt in einer Kiste eine Geheimwaffe: 🦅 Donnervogel, ✋ Höllenhand oder 🐙 Tentakelmonster. Sie taucht erst dann in der Waffenleiste auf und lässt sich einmal an beliebiger Stelle der Karte entfesseln.</td></tr>
         <tr><td>Panik-Modus</td><td><kbd>F9</kbd> (im Menü unter „Panik-Taste“ frei belegbar): Tarnbildschirm, Ton aus, getarnter Tab-Titel. Deine Figuren machen solange Pause (Seifenblase), deine Züge werden übersprungen – angreifbar bleiben sie aber. Nochmal drücken = zurück.</td></tr>
-        <tr><td>Am Seil</td><td>Granate, Splittergranate, Schrotflinte, Dynamit, Landmine und Brandflasche können während des Schwingens abgeworfen werden (Zahlentaste wählen, Leertaste)</td></tr>
-        <tr><td>🪢 Ninja-Seil (<kbd>R</kbd>)</td><td><kbd>↑</kbd><kbd>↓</kbd> zielen · <kbd>Leertaste</kbd> schießen · <kbd>←</kbd><kbd>→</kbd> schwingen · <kbd>↑</kbd><kbd>↓</kbd> kürzer/länger · <kbd>Leertaste</kbd> loslassen</td></tr>
+        <tr><td>Am Seil</td><td>Nur Wurf- und Abwurfwaffen – Granate, Splittergranate, Dynamit, Landmine und Brandflasche – können während des Schwingens abgeworfen werden; Schusswaffen nicht (Zahlentaste wählen, Leertaste)</td></tr>
+        <tr><td>🪢 Ninja-Seil (<kbd data-k="w_rope">R</kbd>)</td><td><kbd>↑</kbd><kbd>↓</kbd> zielen · <kbd>Leertaste</kbd> schießen · <kbd>←</kbd><kbd>→</kbd> schwingen · <kbd>↑</kbd><kbd>↓</kbd> kürzer/länger · <kbd>Leertaste</kbd> loslassen</td></tr>
         <tr><td>🐑 Super-Schaf</td><td>hüpft los · <kbd>Leertaste</kbd> = abheben · <kbd>←</kbd><kbd>→</kbd> lenken · <kbd>Leertaste</kbd> = Explosion</td></tr>
-        <tr><td><kbd>Tab</kbd></td><td>Figur wechseln – kostet einmal pro Zug eine 🔄-Ladung (Standard: 2 pro Spiel), danach mit Tab frei weiterblättern bis zum ersten Schritt</td></tr>
-        <tr><td>Maus</td><td>Luftschlag/Teleporter: Ziel anklicken · rechte Maustaste ziehen = Kamera schieben</td></tr>
+        <tr><td><kbd data-k="switchU">Tab</kbd></td><td>Figur wechseln – kostet einmal pro Zug eine 🔄-Ladung (Standard: 2 pro Spiel), danach mit Tab frei weiterblättern bis zum ersten Schritt</td></tr>
+        <tr><td>Maus</td><td>Luftschlag/Teleporter/Lenkrakete: Ziel anklicken · rechte Maustaste ziehen = Kamera schieben</td></tr>
         <tr><td>Gamepad</td><td>Stick/Kreuz laufen+zielen · A Feuer · B Sprung · X Salto · Y Einheit · LB/RB Waffe · Start Pause</td></tr>
         <tr><td>Zoom</td><td>Mausrad oder <kbd>+</kbd> / <kbd>−</kbd> · <kbd>Z</kbd> = zurücksetzen</td></tr>
         <tr><td>Spielmodi</td><td>⚔️ <b>Jeder gegen jeden</b> · 🤝 <b>Team Deathmatch</b>: Teams mit gleichem Buchstaben (A–D) sind verbündet, die letzte Allianz gewinnt · 🚩 <b>Capture the Flag</b>: Seite A links, B rechts – gegnerische Flagge berühren, zur eigenen Basis tragen, 2 Eroberungen gewinnen (Teleport mit Flagge lässt sie fallen; eigene fallen gelassene Flagge berühren = zurück zur Basis) · 📜 <b>Missionen</b>: laufend Aufträge (+15 bis +30 Punkte und eine starke Waffe, z. B. Megabombe, Luftschlag, Lenkrakete, Super-Schaf), +10 je Gegner-Kill, +5 je Überlebendem; nach 12 Runden gewinnen die meisten Punkte</td></tr>
-        <tr><td>Allgemein</td><td><kbd>P</kbd> / <kbd>Esc</kbd> / ⏸-Knopf Pause · <kbd>M</kbd> / 🔊-Knopf Ton an/aus · <kbd>F</kbd> Vollbild · <kbd>F2</kbd> Debug-Modus (lokal/Host) · <kbd>F8</kbd> Log speichern (bei Problemen)</td></tr>
+        <tr><td>Allgemein</td><td><kbd data-k="pause">P</kbd> / <kbd>Esc</kbd> / ⏸-Knopf Pause · <kbd data-k="mute">M</kbd> / 🔊-Knopf Ton an/aus · <kbd data-k="fs">F</kbd> Vollbild · <kbd data-k="chat">T</kbd> Chat (LAN) · <kbd>F2</kbd> Debug-Modus (lokal/Host) · <kbd>F8</kbd> Log speichern (bei Problemen)</td></tr>
       </table>
       Wind beeinflusst Raketen und Luftschläge. Wer ins Wasser fällt, ist raus. Nach dem Schuss bleiben 3 Sekunden zum Verstecken.
       ⚾ Baseballschläger: direkt neben dem Gegner stehen, mit ↑↓ den Abschlagwinkel wählen, Leertaste – ab ins Wasser!<br>Versorgungskisten schweben am Fallschirm herab: ❤️ = +50 LP, ❓ = Extra-Munition – oder eine Falle: Explosion, Tentakel-Monster, Flammenmeer, verrückte Katzenlady oder Ritter mit Lanze! Fliegt eine getroffene Figur in eine Kiste, explodiert sie. Einsammeln durch Hinlaufen, Beschuss lässt sie explodieren.<br>Sudden Death: ab der eingestellten Runde steigt das Wasser jeden Zug – optional fallen alle auf 1 LP. Letztes Team mit Überlebenden gewinnt.
@@ -262,6 +275,14 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
     <div id="arsenalPresets"></div>
     <div id="arsenalList"></div>
     <button id="arsenalBack">✓ Fertig</button>
+  </div>
+  <div id="keys" class="panel hidden">
+    <h1>TASTEN<span>BELEGUNG</span></h1>
+    <p class="sub">Feld anklicken, dann die neue Taste drücken (Esc = abbrechen). Ist die Taste schon vergeben, werden die beiden getauscht. Gilt nur auf diesem PC.
+      Fest bleiben: <kbd>1</kbd>–<kbd>0</kbd> und <kbd>Shift</kbd>+<kbd>1</kbd>–<kbd>0</kbd> (Waffenplätze), <kbd>Esc</kbd>, <kbd>F2</kbd>, <kbd>F8</kbd> und die Panik-Taste. Gamepad-Belegung bleibt unverändert.</p>
+    <div id="keysList"></div>
+    <div id="keysMsg"></div>
+    <div class="keysBtns"><button class="sec" id="keysReset">↺ Standard</button><button id="keysBack">✓ Fertig</button></div>
   </div>
   <div id="msg" class="panel hidden"><h2 id="msgTitle"></h2><div id="msgText"></div><div id="msgBtns"></div></div>
 </div>
@@ -422,7 +443,7 @@ const WEAPONS = [
   {id:'bazooka',   name:'Bazooka',          icon:'🚀', charge:true, ammo:Infinity, delay:0},
   {id:'grenade',   name:'Granate',          icon:'💣', charge:true, ammo:Infinity, delay:0, ropeOk:true},
   {id:'cluster',   name:'Splittergranate',  icon:'🎆', charge:true, ammo:2, delay:1, ropeOk:true, crate:1},
-  {id:'shotgun',   name:'Schrotflinte',     icon:'🔫', ammo:Infinity, delay:0, ropeOk:true},
+  {id:'shotgun',   name:'Schrotflinte',     icon:'🔫', ammo:Infinity, delay:0},
   {id:'bat',       name:'Baseballschläger', icon:'⚾', ammo:2, delay:0, crate:0.6},
   {id:'dynamite',  name:'Dynamit',          icon:'🧨', ammo:1, delay:1, ropeOk:true, crate:1},
   {id:'sheep',     name:'Super-Schaf',      icon:'🐑', ammo:1, delay:3, crate:1},
@@ -433,7 +454,7 @@ const WEAPONS = [
   {id:'mine',      name:'Landmine',         icon:'🔘', ammo:2, delay:0, ropeOk:true, crate:1},
   {id:'mortar',    name:'Mörser',           icon:'☄️', charge:true, ammo:2, delay:2, crate:1},
   {id:'molotov',   name:'Brandflasche',     icon:'🍾', charge:true, ammo:2, delay:2, ropeOk:true, crate:1},
-  {id:'homing',    name:'Lenkrakete',       icon:'🎯', target:true, ammo:1, delay:3, crate:0.8},
+  {id:'homing',    name:'Lenkrakete',       icon:'🎯', target:true, charge:true, ammo:1, delay:3, crate:0.8},
   {id:'drill',     name:'Presslufthammer',  icon:'⛏️', ammo:2, delay:0, crate:0.6},
   {id:'quake',     name:'Erdbeben',         icon:'🌋', ammo:0, delay:0, crate:0.4},
   {id:'megabomb',  name:'Megabombe',        icon:'☢️', target:true, ammo:0, delay:0, crate:0.35, noCave:true},
@@ -444,9 +465,9 @@ const WEAPONS = [
   {id:'chute',     name:'Fallschirm',       icon:'🪂', ammo:2, delay:0, crate:0.7},
   {id:'kick',      name:'Tritt',            icon:'🦶', ammo:Infinity, delay:0},
   {id:'borer',     name:'Bohrer',           icon:'🪛', ammo:2, delay:1, crate:0.7},
-  {id:'sniper',    name:'Scharfschützengewehr', icon:'🔭', ammo:2, delay:2, ropeOk:true, crate:0.7},
+  {id:'sniper',    name:'Scharfschützengewehr', icon:'🔭', ammo:2, delay:2, crate:0.7},
   {id:'taser',     name:'Taser',            icon:'⚡', ammo:2, delay:1, crate:0.7},
-  {id:'firearrow',  name:'Flammenpfeil',     icon:'🏹', charge:true, ammo:3, delay:1, ropeOk:true, crate:0.8},
+  {id:'firearrow',  name:'Flammenpfeil',     icon:'🏹', charge:true, ammo:3, delay:1, crate:0.8},
   {id:'switch',    name:'Figurenwechsel',   icon:'🔄', ammo:2, delay:0, crate:0.6},
   // Mächtige Geheimwaffen: nur ganz selten in Kisten, im Menü und in der Waffenleiste unsichtbar, bis man eine besitzt
   {id:'w_thunderbird', name:'Donnervogel (Geheimwaffe)',   icon:'🦅', target:true, ammo:0, delay:0, crate:0.05, hidden:true},
@@ -454,7 +475,12 @@ const WEAPONS = [
   {id:'w_tentacle',    name:'Tentakelmonster (Geheimwaffe)', icon:'🐙', target:true, ammo:0, delay:0, crate:0.05, hidden:true}
 ];
 const WI = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i]));
-const HOTKEY = i => i < 9 ? String(i + 1) : i === 9 ? '0' : i === 10 ? 'R' : i <= 19 ? '⇧' + (i - 10) : i === 20 ? '⇧0' : i === 21 ? 'B' : i === 22 ? 'C' : i === 23 ? 'K' : i === 24 ? 'O' : i === 25 ? 'G' : i === 26 ? 'X' : i === 27 ? 'V' : i === 28 ? 'Tab' : '';
+const HOTKEY = i => {   // Beschriftung in der Waffenleiste – Buchstabentasten folgen der eigenen Tastenbelegung
+  const id = WEAPONS[i] && WEAPONS[i].id;
+  if (id === 'switch') return kl('switchU');
+  if (typeof KEYS !== 'undefined' && KEYS['w_' + id]) return kl('w_' + id);
+  return i < 9 ? String(i + 1) : i === 9 ? '0' : i <= 19 ? '⇧' + (i - 10) : i === 20 ? '⇧0' : '';
+};
 // Waffenmenü: Munition (-1 = unendlich) und Freischaltung je Waffe; Standard aus der Tabelle
 const defArsenal = () => Object.fromEntries(WEAPONS.map(w => [w.id, {a: w.ammo === Infinity ? -1 : w.ammo, d: w.delay || 0}]));
 const wDelay = i => { const a = settings.arsenal && settings.arsenal[WEAPONS[i].id]; return a ? a.d : (WEAPONS[i].delay || 0); };
@@ -556,8 +582,93 @@ const SFX = {
 
 // ============================================================ Eingabe
 const held = new Set(), just = new Set(), released = new Set();
-const KEY_BLOCK = new Set(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Tab','Backspace','Enter','NumpadEnter']);
+// ---------- Tastenbelegung: frei belegbar (Menü → ⌨️ Tastenbelegung), gespeichert nur auf diesem PC
+// Fest bleiben: Esc (Pause/zurück), 1–0 bzw. Shift+1–0 (Waffenplätze), F2 Debug, F8 Log und die Panik-Taste.
+const KEYDEF = [
+  ['left', '← Laufen links', 'ArrowLeft', 'Steuerung'], ['right', '→ Laufen rechts', 'ArrowRight', 'Steuerung'],
+  ['up', '↑ Zielen hoch / Seil kürzer', 'ArrowUp', 'Steuerung'], ['down', '↓ Zielen runter / Seil länger', 'ArrowDown', 'Steuerung'],
+  ['fire', 'Feuer (halten = Kraft)', 'Space', 'Steuerung'], ['jump', 'Sprung / Seil loslassen', 'Enter', 'Steuerung'],
+  ['flip', 'Rückwärtssalto', 'Backspace', 'Steuerung'], ['switchU', '🔄 Figur wechseln', 'Tab', 'Steuerung'],
+  ['prevW', 'Vorige Waffe', 'KeyQ', 'Waffen'], ['nextW', 'Nächste Waffe', 'KeyE', 'Waffen'],
+  ['w_rope', '🪢 Ninja-Seil', 'KeyR', 'Waffen'], ['w_buddha', '🗿 Buddha-Statue', 'KeyB', 'Waffen'], ['w_chute', '🪂 Fallschirm', 'KeyC', 'Waffen'],
+  ['w_kick', '🦶 Tritt', 'KeyK', 'Waffen'], ['w_borer', '🪛 Bohrer', 'KeyO', 'Waffen'], ['w_sniper', '🔭 Scharfschützengewehr', 'KeyG', 'Waffen'],
+  ['w_taser', '⚡ Taser', 'KeyX', 'Waffen'], ['w_firearrow', '🏹 Flammenpfeil', 'KeyV', 'Waffen'],
+  ['pause', '⏸ Pause', 'KeyP', 'Allgemein'], ['mute', '🔊 Ton an/aus', 'KeyM', 'Allgemein'], ['fs', '⛶ Vollbild', 'KeyF', 'Allgemein'], ['chat', '💬 Chat (LAN)', 'KeyT', 'Allgemein']
+];
+const KEY_FIXED = code => /^(Digit|Numpad\d)/.test(code) || ['Escape', 'F2', 'F8', 'ShiftLeft', 'ShiftRight', 'NumpadAdd', 'NumpadSubtract', 'NumpadEnter'].includes(code) || code === PANIC.key;
+const KEYS = Object.fromEntries(KEYDEF.map(d => [d[0], d[2]]));
+const KEYLBL = {};   // beim Belegen gemerkte Beschriftung (berücksichtigt das Tastaturlayout, z. B. QWERTZ)
+try { const sv = JSON.parse(localStorage.getItem('kraterkriegKeys') || '{}'); for (const k in sv) if (k in KEYS && typeof sv[k] === 'string') KEYS[k] = sv[k]; Object.assign(KEYLBL, JSON.parse(localStorage.getItem('kraterkriegKeyLbl') || '{}')); } catch (e) {}
+let KEY_BLOCK = new Set();
+function keysChanged(save = true) {
+  KEY_BLOCK = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab', 'Backspace', 'Enter', 'NumpadEnter',
+    ...['left', 'right', 'up', 'down', 'fire', 'jump', 'flip', 'switchU'].map(a => KEYS[a])]);
+  if (save) try { localStorage.setItem('kraterkriegKeys', JSON.stringify(KEYS)); localStorage.setItem('kraterkriegKeyLbl', JSON.stringify(KEYLBL)); } catch (e) {}
+}
+keysChanged(false);
+const keyIs = (a, code) => KEYS[a] === code || (a === 'jump' && KEYS.jump === 'Enter' && code === 'NumpadEnter');
+const kHeld = a => held.has(KEYS[a]) || (a === 'jump' && KEYS.jump === 'Enter' && held.has('NumpadEnter'));
+const kJust = a => just.has(KEYS[a]) || (a === 'jump' && KEYS.jump === 'Enter' && just.has('NumpadEnter'));
+const KEY_SPECIAL = {Space: 'Leertaste', Enter: 'Enter', Backspace: '⌫', Tab: 'Tab', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓',
+  ShiftLeft: 'Shift', ShiftRight: 'Shift', ControlLeft: 'Strg', ControlRight: 'Strg rechts', AltLeft: 'Alt', AltRight: 'AltGr', CapsLock: '⇪', Delete: 'Entf', Insert: 'Einfg',
+  Home: 'Pos1', End: 'Ende', PageUp: 'Bild↑', PageDown: 'Bild↓', Escape: 'Esc'};
+function keyLabel(code) {
+  if (KEY_SPECIAL[code]) return KEY_SPECIAL[code];
+  if (KEYLBL[code]) return KEYLBL[code];
+  return keyName(code);
+}
+const kl = a => keyLabel(KEYS[a]);
+const keysDefault = () => KEYDEF.every(d => KEYS[d[0]] === d[2]);
+// Hilfetexte im Spiel: Standardtasten durch die eigene Belegung ersetzen
+function keyText(str) {
+  if (keysDefault()) return str;
+  return str.replace(/Leertaste/g, '\u0001F').replace(/\bEnter\b/g, '\u0001J').replace(/\bTab\b/g, '\u0001S').replace(/⌫/g, '\u0001B')
+    .replace(/←→/g, '\u0001H').replace(/↑↓/g, '\u0001V')
+    .replace(/\u0001F/g, kl('fire')).replace(/\u0001J/g, kl('jump')).replace(/\u0001S/g, kl('switchU')).replace(/\u0001B/g, kl('flip'))
+    .replace(/\u0001H/g, kl('left') + kl('right')).replace(/\u0001V/g, kl('up') + kl('down')).replace(/ P Pause/g, ' ' + kl('pause') + ' Pause');
+}
+const KEYUI = {capture: null, from: 'menu', msg: ''};
+function renderKeys() {
+  const list = document.getElementById('keysList'); list.innerHTML = '';
+  let grp = '';
+  for (const [a, label, def, g] of KEYDEF) {
+    if (g !== grp) { grp = g; const h = document.createElement('div'); h.className = 'keyGrp'; h.textContent = g; list.appendChild(h); }
+    const row = document.createElement('div'); row.className = 'keyRow' + (KEYS[a] !== def ? ' chg' : '');
+    const nm = document.createElement('span'); nm.textContent = label;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sec'; b.dataset.act = a;
+    b.textContent = KEYUI.capture === a ? 'Taste drücken …' : keyLabel(KEYS[a]);
+    if (KEYUI.capture === a) b.classList.add('cap');
+    b.onclick = e => { e.preventDefault(); b.blur(); KEYUI.capture = KEYUI.capture === a ? null : a; KEYUI.msg = ''; renderKeys(); };
+    row.append(nm, b); list.appendChild(row);
+  }
+  document.getElementById('keysMsg').textContent = KEYUI.msg;
+}
+function keyCapture(e) {
+  e.preventDefault(); e.stopPropagation();
+  const a = KEYUI.capture; KEYUI.capture = null;
+  if (e.code === 'Escape') { KEYUI.msg = ''; renderKeys(); return; }
+  if (KEY_FIXED(e.code)) { KEYUI.msg = `„${keyLabel(e.code)}“ ist fest vergeben (Waffenplätze, Esc, F2, F8, Panik-Taste) – bitte eine andere Taste wählen.`; renderKeys(); return; }
+  const other = Object.keys(KEYS).find(k => k !== a && KEYS[k] === e.code);
+  if (other) KEYS[other] = KEYS[a];   // schon belegt: die beiden Tasten tauschen
+  KEYS[a] = e.code;
+  if (e.key && e.key.length === 1 && e.key !== ' ') KEYLBL[e.code] = e.key.toUpperCase();
+  KEYUI.msg = other ? `Getauscht: „${KEYDEF.find(d => d[0] === other)[1]}“ liegt jetzt auf ${keyLabel(KEYS[other])}.` : '';
+  keysChanged(); renderKeys(); updateKeyHelp();
+}
+function openKeys(from) { ac(); KEYUI.from = from; KEYUI.capture = null; KEYUI.msg = ''; renderKeys(); showPanel('keys'); }
+function closeKeys() {
+  KEYUI.capture = null;
+  if (KEYUI.from === 'pause') { state = 'play'; togglePause(); }
+  else if (KEYUI.from === 'net') hideOverlay();
+  else showPanel('menu');
+}
+// Steuerungstabelle im Menü an die Belegung anpassen
+function updateKeyHelp() {
+  for (const el of document.querySelectorAll('kbd[data-k]')) el.textContent = el.dataset.k.split(',').map(kl).join('');
+}
+
 addEventListener('keydown', e => {
+  if (KEYUI.capture) { keyCapture(e); return; }
   if (PANIC.capture) {   // Panik-Taste im Menü neu belegen
     e.preventDefault(); e.stopPropagation();
     if (e.code !== 'Escape') { PANIC.key = e.code; try { localStorage.setItem('kraterkriegPanic', e.code); } catch (er) {} }
@@ -568,15 +679,16 @@ addEventListener('keydown', e => {
   if (PANIC.on) { if (!/^(Arrow|Page|Home|End)/.test(e.code)) e.preventDefault(); else { const sh = document.querySelector('#boss .sheet'); if (sh && document.activeElement !== sh) { sh.tabIndex = -1; sh.focus(); } } return; }   // im Panik-Modus keine Spieleingaben
   const tag = e.target.tagName;
   if (tag === 'INPUT' && e.target.id && e.target.id.endsWith('ChatIn')) return;
-  if (e.code === 'KeyT' && !e.repeat && NET.room && state !== 'menu' && tag !== 'INPUT') { e.preventDefault(); openGameChat(); return; }
+  if (keyIs('chat', e.code) && !e.repeat && NET.room && state !== 'menu' && tag !== 'INPUT') { e.preventDefault(); openGameChat(); return; }
   if (state === 'menu' && (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON')) return;
   if (KEY_BLOCK.has(e.code)) e.preventDefault();
   if (e.repeat) return;
-  if (e.code === 'Escape' || e.code === 'KeyP') { togglePause(); return; }
-  if (e.code === 'KeyM') setMuted(!muted);
-  if (e.code === 'KeyF') toggleFS();
+  if (e.code === 'Escape' && state === 'menu' && !$('keys').classList.contains('hidden')) { closeKeys(); return; }
+  if (e.code === 'Escape' || keyIs('pause', e.code)) { togglePause(); return; }
+  if (keyIs('mute', e.code)) setMuted(!muted);
+  if (keyIs('fs', e.code)) toggleFS();
   if (e.code === 'F2') { e.preventDefault(); toggleDebug(); return; }
-  if (state !== 'menu') {
+  if (state !== 'menu' && !Object.values(KEYS).includes(e.code)) {
     if (e.key === '+' || e.key === '=' || e.code === 'NumpadAdd') { userZoom(1.2); return; }
     if (e.key === '-' || e.code === 'NumpadSubtract') { userZoom(1 / 1.2); return; }
     if (e.key === 'z' || e.key === 'Z') { userZoom(0); return; }
@@ -687,24 +799,18 @@ function readInput(pad) {
   let wn = -1;
   const shift = held.has('ShiftLeft') || held.has('ShiftRight');
   for (let i = 0; i < 10; i++) { const k = i < 9 ? String(i + 1) : '0'; if (just.has('Digit' + k) || just.has('Numpad' + k)) wn = shift ? 11 + i : i; }
-  if (just.has('KeyB')) wn = WEAPONS.findIndex(w => w.id === 'buddha');
-  if (just.has('KeyC')) wn = WEAPONS.findIndex(w => w.id === 'chute');
-  if (just.has('KeyK')) wn = WEAPONS.findIndex(w => w.id === 'kick');
-  if (just.has('KeyO')) wn = WEAPONS.findIndex(w => w.id === 'borer');
-  if (just.has('KeyG')) wn = WEAPONS.findIndex(w => w.id === 'sniper');
-  if (just.has('KeyX')) wn = WEAPONS.findIndex(w => w.id === 'taser');
-  if (just.has('KeyV')) wn = WEAPONS.findIndex(w => w.id === 'firearrow');
+  for (const id of ['buddha', 'chute', 'kick', 'borer', 'sniper', 'taser', 'firearrow', 'rope']) if (kJust('w_' + id)) wn = WI[id];
   if (wn >= WEAPONS.length) wn = -1;
   return {
-    left: held.has('ArrowLeft') || pad.held.left, right: held.has('ArrowRight') || pad.held.right,
-    up: held.has('ArrowUp') || pad.held.up, down: held.has('ArrowDown') || pad.held.down,
-    fireHeld: held.has('Space') || pad.held.fire,
-    firePressed: just.has('Space') || pad.just.fire,
-    jump: just.has('Enter') || just.has('NumpadEnter') || pad.just.jump,
-    flip: just.has('Backspace') || pad.just.flip,
-    switchU: just.has('Tab') || pad.just.sw,
-    prevW: just.has('KeyQ') || pad.just.prev, nextW: just.has('KeyE') || pad.just.next,
-    weaponNum: just.has('KeyR') ? WEAPONS.findIndex(w => w.id === 'rope') : wn,
+    left: kHeld('left') || pad.held.left, right: kHeld('right') || pad.held.right,
+    up: kHeld('up') || pad.held.up, down: kHeld('down') || pad.held.down,
+    fireHeld: kHeld('fire') || pad.held.fire,
+    firePressed: kJust('fire') || pad.just.fire,
+    jump: kJust('jump') || pad.just.jump,
+    flip: kJust('flip') || pad.just.flip,
+    switchU: kJust('switchU') || pad.just.sw,
+    prevW: kJust('prevW') || pad.just.prev, nextW: kJust('nextW') || pad.just.next,
+    weaponNum: wn,
     any: just.size > 0 || Object.keys(pad.just).length > 0
   };
 }
@@ -1595,10 +1701,13 @@ function normalAt(x, y) {
   return l ? [nx / l, ny / l] : [0, -1];
 }
 
+const HOME_DELAY = 0.7;   // Lenkrakete: so lange fliegt sie wie eine Bazooka-Rakete, dann steuert sie das Ziel an
 function makeProj(u, wid, facing, angle, power) {
   const dx = facing * Math.cos(angle), dy = -Math.sin(angle);
   const p = {x: u.x + dx * 14, y: u.y - 2 + dy * 14, owner: u, age: 0, rest: false, trail: 0};
   if (wid === 'bazooka') Object.assign(p, {type: 'rocket', contact: true, wind: true, r: 48, dmg: 50, vx: dx * power * MAXV, vy: dy * power * MAXV});
+  else if (wid === 'homing') Object.assign(p, {type: 'homing', contact: true, wind: true, r: 46, dmg: 52, vx: dx * power * MAXV, vy: dy * power * MAXV,
+    home: G && G.homeTgt ? {...G.homeTgt} : null, homeD: HOME_DELAY});
   else if (wid === 'grenade') Object.assign(p, {type: 'grenade', bounce: true, e: 0.45, fr: 0.78, fuse: 3, r: 46, dmg: 48, vx: dx * power * MAXV * 0.8, vy: dy * power * MAXV * 0.8});
   else if (wid === 'cluster') Object.assign(p, {type: 'cluster', bounce: true, e: 0.4, fr: 0.75, fuse: 3, r: 32, dmg: 30, vx: dx * power * MAXV * 0.8, vy: dy * power * MAXV * 0.8});
   else if (wid === 'mortar') Object.assign(p, {type: 'mortar', contact: true, r: 30, dmg: 30, vx: dx * power * MAXV * 0.85, vy: dy * power * MAXV * 0.85});
@@ -1610,11 +1719,18 @@ function stepProj(p, dt, sim) {
   p.age += dt;
   if (p.fuse !== undefined) { p.fuse -= dt; if (p.fuse <= 0) return 'explode'; }
   if (p.rest) { if (solid(p.x, p.y + 3)) return null; p.rest = false; }
-  const homing = p.home && p.age < 6;
-  if (homing && p.age > 0.35) {
+  const homing = p.home && p.age > (p.homeD ?? 0.35) && p.age < (p.homeD ?? 0.35) + 6;
+  if (homing && !p.locked) {   // Zielerfassung: abbremsen und herumschwenken, danach beschleunigt sie aufs Ziel
+    p.locked = true; const v = Math.hypot(p.vx, p.vy) || 1, k = Math.min(1, 240 / v); p.vx *= k; p.vy *= k;
+    if (!sim) { SFX.clink(); SFX.launch(); }
+  }
+  if (homing) {
     const want = Math.atan2(p.home.y - p.y, p.home.x - p.x), cur = Math.atan2(p.vy, p.vx);
     let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
-    const turn = Math.max(-4.2 * dt, Math.min(4.2 * dt, d)), sp = Math.min(720, Math.hypot(p.vx, p.vy) + 320 * dt);
+    // nah am Ziel enger kurven, damit die Rakete nicht um den Zielpunkt kreist
+    const sp = Math.min(720, Math.hypot(p.vx, p.vy) + 520 * dt), dist = Math.hypot(p.home.x - p.x, p.home.y - p.y);
+    if (p.homeD && dist < 10) return 'explode';   // Zielpunkt erreicht (auch mitten in der Luft)
+    const rate = Math.max(p.homeD ? 7 : 4.2, sp / Math.max(25, dist * 0.45)), turn = Math.max(-rate * dt, Math.min(rate * dt, d));
     p.vx = Math.cos(cur + turn) * sp; p.vy = Math.sin(cur + turn) * sp;
   }
   if (p.wind && !homing) p.vx += wind * WIND_K * dt;
@@ -4176,7 +4292,7 @@ function startTurn() {
   const drop = settings.crates > 0 && Math.random() < settings.crates ? spawnCrate() : null;
   if (drop) extra += ' · 📦 Kiste!';
   for (const k in NET.remote) NET.remote[k].acc = {};
-  Object.assign(G, {drillT: 0, borerT: 0, flameT: 0, boomUsed: false, boomProj: null, gAng: 0, quakeT: 0, rope: null, ropeIn: {}, swingT: 0, sheep: null, cur: t.units[t.cursor], phase: drop ? 'drop' : 'turn', dropCrate: drop, dropT: 0, turnTime: settings.turn, fired: false, canFire: true, shots: 2,
+  Object.assign(G, {drillT: 0, borerT: 0, flameT: 0, boomUsed: false, boomProj: null, gAng: 0, quakeT: 0, rope: null, ropeIn: {}, swingT: 0, sheep: null, cur: t.units[t.cursor], phase: drop ? 'drop' : 'turn', dropCrate: drop, dropT: 0, turnTime: settings.turn, fired: false, canFire: true, shots: 2, homeTgt: null,
     retreat: -1, charging: false, power: 0, moved: false, lostControl: false, weapon: 0, prevWeapon: 0, switchOpen: false, settleT: 0,
     banner: `${t.name}: ${t.units[t.cursor].name}${extra}${stunMsg}`, bannerT: stunMsg ? 3 : 2,
     ai: {phase: 'think', t: 0.9, plan: null, replanned: false, lastX: 0, stuckT: 0}});
@@ -4197,8 +4313,10 @@ function isLocalTurn() {
   const t = teams[G.teamIdx];
   return !!t && !t.cpu && (!NET.role || !t.owner || t.owner === NET.myId);
 }
+// Lenkrakete: erst Ziel wählen (Zielmodus), danach wie die Bazooka zielen und abfeuern
+const wTarget = () => WEAPONS[G.weapon].target && !(WEAPONS[G.weapon].id === 'homing' && G.homeTgt);
 function isTargeting() {
-  return G && (state === 'play' || state === 'net') && G.phase === 'turn' && !G.fired && G.canFire && WEAPONS[G.weapon].target;
+  return G && (state === 'play' || state === 'net') && G.phase === 'turn' && !G.fired && G.canFire && wTarget();
 }
 
 function switchMsg(u, text, col = '#93c5fd') {
@@ -4229,6 +4347,7 @@ function selectWeapon(i) {
   if (G.rope && G.rope.state === 'attached' && !(WEAPONS[i].ropeOk || WEAPONS[i].id === 'rope')) return false;
   if (WEAPONS[i].id !== 'switch') G.prevWeapon = i;
   G.weapon = i;
+  G.homeTgt = null;
   if (WEAPONS[i].target) G.tgt = {x: G.cur.x + G.cur.facing * 160, y: G.cur.y - 80};
   return true;
 }
@@ -4239,6 +4358,7 @@ function cycleWeapon(d) {
 
 function useAmmo() { const t = curTeam(); klog('waffe', `${G.cur ? G.cur.name : '?'} (${t.name}) setzt ${WEAPONS[G.weapon].id} ein`); if (t.ammo[G.weapon] !== Infinity) t.ammo[G.weapon]--; }
 
+const BORER_MAX = Math.PI / 4;
 function fire(power) {
   startRecording();
   const u = G.cur, w = WEAPONS[G.weapon];
@@ -4246,6 +4366,11 @@ function fire(power) {
     const dx = u.facing * Math.cos(u.aim), dy = -Math.sin(u.aim), sp = Math.max(0.1, power) * MAXV * 0.95;
     projs.push({type: 'firearrow', x: u.x + dx * 12, y: u.y - 3 + dy * 12, vx: dx * sp, vy: dy * sp, owner: u, age: 0, ang: Math.atan2(dy, dx), rest: false});
     SFX.whoosh(); finishShot(3);
+  } else if (w.id === 'homing') {
+    if (!G.homeTgt) return;
+    projs.push(makeProj(u, 'homing', u.facing, u.aim, Math.max(0.08, power)));
+    SFX.launch();
+    finishShot(3);
   } else if (['bazooka', 'grenade', 'cluster', 'mortar', 'molotov'].includes(w.id)) {
     projs.push(makeProj(u, w.id, u.facing, u.aim, Math.max(0.08, power)));
     SFX.launch();
@@ -4262,6 +4387,7 @@ function fire(power) {
     finishShot(2.5);
   } else if (w.id === 'borer') {
     // Bohrer: bohrt sich in Zielrichtung (gerade oder schräg) durchs Gelände, Leertaste stoppt
+    u.aim = Math.max(-BORER_MAX, Math.min(BORER_MAX, u.aim));
     G.borerT = 4.5; G.borerAge = 0; G.borerAcc = 0; G.borerDir = {x: u.facing * Math.cos(u.aim), y: -Math.sin(u.aim)};
     G.fired = true; G.canFire = false; G.charging = false; G.retreat = -1;
   } else if (w.id === 'sniper') {
@@ -4491,12 +4617,9 @@ function fireTarget() {
       contact: true, wind: true, r: 30, dmg: 28, owner: null, age: 1, rest: false});
     SFX.plane(); useAmmo(); finishShot(3);
   } else if (w.id === 'homing') {
-    startRecording();
-    u.facing = x >= u.x ? 1 : -1; u.aim = 0.9;
-    const dx = u.facing * Math.cos(u.aim), dy = -Math.sin(u.aim);
-    projs.push({type: 'homing', x: u.x + dx * 14, y: u.y - 2 + dy * 14, vx: dx * 420, vy: dy * 420, contact: true, home: {x, y},
-      r: 46, dmg: 52, owner: u, age: 0, rest: false, trail: 0});
-    SFX.launch(); useAmmo(); finishShot(3);
+    // Schritt 1: Zielpunkt merken – abgefeuert wird danach wie mit der Bazooka
+    G.homeTgt = {x, y}; u.facing = x >= u.x ? 1 : -1; G.charging = false;
+    SFX.clink(); texts.push({x, y: y - 22, text: '🎯 Ziel erfasst', color: '#93c5fd', t: 1.1});
   } else if (w.id === 'megabomb') {
     startRecording();
     projs.push({type: 'megabomb', x, y: Math.min(cam.y - 120, y - 400), vx: 0, vy: 120, contact: true, r: 110, dmg: 95, owner: null, age: 1, rest: false});
@@ -4672,8 +4795,11 @@ function unitBumps(dt) {
       const nx = dx / d, ny = dy / d;
       const vrel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;   // > 0: nähern sich
       const sa = Math.hypot(a.vx, a.vy), sb = Math.hypot(b.vx, b.vy);
-      if (vrel > 130 && (a.bumpT || 0) <= 0 && (b.bumpT || 0) <= 0) {
-        const m = sa >= sb ? a : b, t = m === a ? b : a, dir = m === a ? 1 : -1;
+      const mover = sa >= sb ? a : b;
+      // eigene Bewegung (Laufen, Springen, Rückwärtssalto, Seil, Fallschirm) schubst niemanden – nur Treffer/Rückstoß tun das
+      const selfMove = G && mover === G.cur && !mover.knocked;
+      if (vrel > 130 && !selfMove && (a.bumpT || 0) <= 0 && (b.bumpT || 0) <= 0) {
+        const m = mover, t = m === a ? b : a, dir = m === a ? 1 : -1;
         // Stoß: Großteil des Schwungs geht auf die getroffene Figur über
         t.vx = t.vx * 0.3 + m.vx * 0.78 + nx * dir * 60;
         t.vy = Math.min(t.vy, -120 - Math.abs(m.vx) * 0.22, m.vy * 0.5);
@@ -4689,14 +4815,14 @@ function unitBumps(dt) {
         for (let k = 0; k < 8; k++) parts.push({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.5) * 160, life: 0.35, max: 0.35, size: 2.2, color: '#fff7d6'});
       }
       // auseinanderschieben (nicht in den Fels)
-      const both = !a.onGround && !b.onGround, ov = (UR * 2 - 1 - d) / (both ? 2 : 1);
+      const both = !a.onGround && !b.onGround, ov = (UR * 2 - 1 - d) / (both && !selfMove ? 2 : 1);
       const push = (u, s) => {
         if (u.onGround) return;                                  // stehende Figuren lassen sich nicht wegschieben
         if (u === G.cur && G.rope && G.rope.state === 'attached') return;
         const px = u.x + s * nx * ov, py = u.y + s * ny * ov;
         if (!hitsUnit(px, py)) { u.x = px; u.y = py; } else if (!hitsUnit(px, u.y)) u.x = px;
       };
-      push(a, -1); push(b, 1);
+      if (selfMove) push(mover, mover === a ? -1 : 1); else { push(a, -1); push(b, 1); }
       // wer oben liegt, rutscht seitlich herunter
       const top = dy > 0 ? a : b, low = top === a ? b : a;
       if (!top.onGround && Math.abs(nx) < 0.75 && top.y < low.y) {
@@ -4707,7 +4833,10 @@ function unitBumps(dt) {
         top.perchT = (top.perchT || 0) + dt;
         if (top.perchT > 0.8 && low.onGround) { land(top, 0); top.knocked = false; top.perch = low; top.perchT = 0; }
       }
-      if (vrel > 0 && vrel <= 130) {   // sanft: Geschwindigkeit entlang der Normalen aufheben
+      if (vrel > 0 && selfMove) {      // eigene Bewegung: nur die bewegte Figur wird gebremst, die andere bleibt, wo sie ist
+        const sg = mover === a ? 1 : -1;
+        if (!mover.onGround) { mover.vx -= sg * vrel * nx; mover.vy -= sg * vrel * ny; }
+      } else if (vrel > 0 && vrel <= 130) {   // sanft: Geschwindigkeit entlang der Normalen aufheben
         if (!a.onGround) { a.vx -= vrel * nx * 0.6; a.vy -= vrel * ny * 0.6; }
         if (!b.onGround) { b.vx += vrel * nx * 0.6; b.vy += vrel * ny * 0.6; }
       }
@@ -5254,6 +5383,7 @@ function control(dt, inp) {
   if (G.canFire) {
     if (inp.up) u.aim = Math.min(1.5, u.aim + 1.3 * dt);
     if (inp.down) u.aim = Math.max(-1.5, u.aim - 1.3 * dt);
+    if (w.id === 'borer') u.aim = Math.max(-BORER_MAX, Math.min(BORER_MAX, u.aim));   // Bohrer: höchstens 45° schräg
     if (w.id === 'rope') { if (inp.firePressed && !G.rope) shootRope(u); }
     else if (w.id === 'chute') { if (inp.firePressed) openChute(u); }
     else if (u.onGround) {
@@ -5269,6 +5399,16 @@ function control(dt, inp) {
 }
 
 // ============================================================ CPU
+// Lenkrakete (KI): möglichst steiler Abschusswinkel, auf dem die ersten ~110 px frei sind
+function aiHomingAngle(u, fc) {
+  for (const a of [1.15, 0.95, 0.75, 0.55, 0.35, 0.15, -0.1]) {
+    const dx = fc * Math.cos(a), dy = -Math.sin(a);
+    let ok = true;
+    for (let d = 14; d <= 110 && ok; d += 6) if (solid(u.x + dx * d, u.y - 2 + dy * d)) ok = false;
+    if (ok) return a;
+  }
+  return 0.6;
+}
 function gauss() { return (Math.random() + Math.random() + Math.random() - 1.5) / 1.5; }
 
 function scoreBlast(x, y, r, dmg, me) {
@@ -5569,7 +5709,7 @@ function aiEscapePlan(u) {
   if (!avail('borer') && !avail('drill')) return null;
   const pk = aiPocket(u); if (!pk) return null;
   let best = null;
-  if (avail('borer')) for (const facing of [-1, 1]) for (let a = -0.3; a <= 1.46; a += 0.12) {
+  if (avail('borer')) for (const facing of [-1, 1]) for (let a = -0.3; a <= BORER_MAX + 1e-6; a += BORER_MAX / 6) {
     const dx = facing * Math.cos(a), dy = -Math.sin(a);
     for (let s = 8; s <= BORER_V * 4.3; s += 4) {
       const x = u.x + dx * s, y = u.y - 1 + dy * s;
@@ -5776,7 +5916,14 @@ function aiInput(dt) {
     if (ai.walkT <= 0 && u.onGround) { inp.left = inp.right = false; ai.phase = 'think'; ai.t = 0.3; }
     return inp;
   }
-  if (ai.phase === 'target') { ai.phase = 'done'; fireTarget(); return inp; }
+  if (ai.phase === 'target') {
+    ai.phase = 'done'; fireTarget();
+    if (WEAPONS[G.weapon].id === 'homing' && G.homeTgt) {   // Ziel erfasst – jetzt steil in Zielrichtung abfeuern, den Rest erledigt die Lenkung
+      const fc = G.homeTgt.x >= u.x ? 1 : -1, a = aiHomingAngle(u, fc);
+      ai.plan = {...ai.plan, facing: fc}; ai.aimTarget = a; ai.powTarget = 0.55 + Math.random() * 0.15; ai.phase = 'aim'; ai.t = 0.3;
+    }
+    return inp;
+  }
   if (ai.phase === 'reaim') {
     // warten, bis das getroffene Ziel liegt, dann neu zielen (sonst trifft der 2. Schuss ins Leere)
     ai.reaimT += dt;
@@ -5847,17 +5994,17 @@ function showMsg(title, html, buttons) {
 function hideOverlay() { overlay.classList.add('hidden'); }
 function togglePause() {
   if (state === 'net') {
-    if (overlay.classList.contains('hidden')) showMsg('🌐 Mehrspieler', 'Pausieren kann nur der Host. Mit <kbd>T</kbd> öffnest du den Chat.', [['Weiterspielen', hideOverlay], ['📜 Log speichern', klogDownload, true], ['Raum verlassen', netLeave, true]]);
+    if (overlay.classList.contains('hidden')) showMsg('🌐 Mehrspieler', `Pausieren kann nur der Host. Mit <kbd>${esc(kl('chat'))}</kbd> öffnest du den Chat.`, [['Weiterspielen', hideOverlay], ['⌨️ Tasten', () => openKeys('net'), true], ['📜 Log speichern', klogDownload, true], ['Raum verlassen', netLeave, true]]);
     else hideOverlay();
     return;
   }
   if (state === 'play') {
     state = 'pause'; G.charging = false;
-    showMsg('⏸ Pause', `Weiter mit <kbd>P</kbd>, <kbd>Esc</kbd> oder Gamepad-Start
-      <div class="keys"><span>←→ / ↑↓</span><span>laufen / zielen</span><span>Leertaste</span><span>halten = Kraft, loslassen = Feuer</span>
-      <span>Enter / ⌫</span><span>Sprung / Salto</span><span>1–0, Q/E</span><span>Waffe wählen</span><span>Tab</span><span>Figur wechseln (🔄, begrenzt)</span>
-      <span>M / F</span><span>Ton / Vollbild</span><span>F8</span><span>Log speichern (bei Problemen)</span></div>`,
-      [['Weiter', resume], ['📜 Log', klogDownload, true], ['Neu starten', newGame, true], ['Menü', toMenu, true]]);
+    showMsg('⏸ Pause', `Weiter mit ${esc(kl('pause'))}, <kbd>Esc</kbd> oder Gamepad-Start
+      <div class="keys"><span>${esc(kl('left') + kl('right'))} / ${esc(kl('up') + kl('down'))}</span><span>laufen / zielen</span><span>${esc(kl('fire'))}</span><span>halten = Kraft, loslassen = Feuer</span>
+      <span>${esc(kl('jump'))} / ${esc(kl('flip'))}</span><span>Sprung / Salto</span><span>1–0, ${esc(kl('prevW'))}/${esc(kl('nextW'))}</span><span>Waffe wählen</span><span>${esc(kl('switchU'))}</span><span>Figur wechseln (🔄, begrenzt)</span>
+      <span>${esc(kl('mute'))} / ${esc(kl('fs'))}</span><span>Ton / Vollbild</span><span>F8</span><span>Log speichern (bei Problemen)</span></div>`,
+      [['Weiter', resume], ['⌨️ Tasten', () => openKeys('pause'), true], ['📜 Log', klogDownload, true], ['Neu starten', newGame, true], ['Menü', toMenu, true]]);
   }
   else if (state === 'pause') resume();
 }
@@ -6037,6 +6184,10 @@ function updateArsenalBtn() {
 }
 document.getElementById('arsenalBtn').onclick = () => { ac(); renderArsenal(); showPanel('weapons'); };
 document.getElementById('arsenalBack').onclick = () => { showPanel('menu'); };
+document.getElementById('keysBtn').onclick = () => openKeys('menu');
+document.getElementById('keysBack').onclick = () => closeKeys();
+document.getElementById('keysReset').onclick = () => { for (const d of KEYDEF) KEYS[d[0]] = d[2]; KEYUI.capture = null; KEYUI.msg = 'Standardbelegung wiederhergestellt.'; keysChanged(); renderKeys(); updateKeyHelp(); };
+updateKeyHelp();
 updateArsenalBtn();
 
 const pauseBtn = document.getElementById('pauseBtn');
@@ -6128,7 +6279,7 @@ let MENU_MODE = 'local';
 const $ = id => document.getElementById(id);
 function showPanel(name) {
   overlay.classList.remove('hidden');
-  for (const p of ['start', 'lobby', 'menu', 'msg', 'weapons']) $(p).classList.toggle('hidden', p !== name);
+  for (const p of ['start', 'lobby', 'menu', 'msg', 'weapons', 'keys']) $(p).classList.toggle('hidden', p !== name);
 }
 function initStartScreen() {
   showPanel('start');
@@ -6486,7 +6637,7 @@ function sendInit(to) {
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 const UF = ['x', 'y', 'vx', 'vy', 'aim', 'anim', 'spin', 'hurtT', 'landT', 'hopT', 'fearT', 'happyT', 'walkingT', 'dyingT', 'sinkT', 'deathT'];
 const UB = ['alive', 'drowned', 'onGround', 'knocked', 'winner', 'sliding', 'flip', 'chute', 'panic', 'stun', 'berserk'];
-const PK = ['type', 'x', 'y', 'vx', 'vy', 'fuse', 'mode', 'ang', 'dir', 'anim', 'team', 'life', 'spin', 'rest', 'col'];
+const PK = ['type', 'x', 'y', 'vx', 'vy', 'fuse', 'mode', 'ang', 'dir', 'anim', 'team', 'life', 'spin', 'rest', 'col', 'home', 'locked'];
 function packUnit(u) {
   const a = UF.map(k => r2(u[k] || 0));
   a.push(u.hp, u.facing, UB.reduce((m, k, i) => m | (u[k] ? 1 << i : 0), 0));
@@ -6525,7 +6676,7 @@ function netSnapshot() {
     g: {phase: G.phase, turnTime: r2(G.turnTime || 0), retreat: r2(G.retreat || 0), weapon: G.weapon, teamIdx: G.teamIdx, cur: ui.has(G.cur) ? ui.get(G.cur) : -1,
       banner: G.banner, bannerT: r2(G.bannerT || 0), round: G.round, sd: G.sd, sdKind: G.sdKind || '', sdIntroT: r2(G.sdIntroT || 0), sdIntroSeed: G.sdIntroSeed || 0, bzLeft: G.berserk ? G.berserk.left : -1, charging: G.charging, power: r2(G.power || 0), canFire: G.canFire, fired: G.fired,
       shots: G.shots, switchOpen: !!G.switchOpen, ctf: G.ctf ? {score: G.ctf.score, goal: G.ctf.goal, flags: G.ctf.flags.map(f => ({side: f.side, hx: f.hx, hy: f.hy, x: r1(f.x), y: r1(f.y), st: f.st, c: f.c}))} : null, ms: G.ms || null, sheep: G.sheep ? projs.indexOf(G.sheep) : -1, drop: G.dropCrate ? crates.indexOf(G.dropCrate) : -1, drillT: r2(G.drillT || 0), borerT: r2(G.borerT || 0), flameT: r2(G.flameT || 0), gAng: r2(G.gAng || 0), boomUsed: !!G.boomUsed, boomProj: G.boomProj ? 1 : 0,
-      swingT: r2(G.swingT || 0), quakeT: r2(G.quakeT || 0), rope, tgt: G.tgt ? {x: r1(G.tgt.x), y: r1(G.tgt.y)} : null, turnNo: G.turnNo, moved: G.moved,
+      swingT: r2(G.swingT || 0), quakeT: r2(G.quakeT || 0), rope, tgt: G.tgt ? {x: r1(G.tgt.x), y: r1(G.tgt.y)} : null, homeTgt: G.homeTgt ? {x: r1(G.homeTgt.x), y: r1(G.homeTgt.y)} : null, turnNo: G.turnNo, moved: G.moved,
       aiPhase: G.ai && G.ai.phase, waterTarget: G.waterTarget}
   };
 }
@@ -7451,6 +7602,7 @@ function drawChute(u, t, C) {
   inkLine(1.6); path(); ctx.stroke();
   ctx.restore();
 }
+const UNIT_PIVOT = -1.5;   // Körpermitte (Kopf bei −5, Füße bei +9)
 function drawUnit(u, now) {
   if (DEFER_LABELS && !onScreen(u.x, u.y, 70)) return;
   if (!HELL_DRAW && u.alive && hellVictim(u)) return;
@@ -7460,7 +7612,7 @@ function drawUnit(u, now) {
   const isCur = G && u === G.cur && G.phase === 'turn';
   const air = !u.onGround, dying = u.hp <= 0;
   const fear = u.fearT > 0 && !isCur, hurt = u.hurtT > 0, happy = u.happyT > 0 || u.winner;
-  const aiming = isCur && G.canFire && !WEAPONS[G.weapon].target;
+  const aiming = isCur && G.canFire && !wTarget();
   if (u.hpDisp === undefined) u.hpDisp = u.hp;
   u.hpDisp += (u.hp - u.hpDisp) * 0.1; if (Math.abs(u.hp - u.hpDisp) < 0.5) u.hpDisp = u.hp;
 
@@ -7501,7 +7653,9 @@ function drawUnit(u, now) {
   const boomK = dying && u.deathT > 0 && u.deathT < DEATH_ANIM ? 1 - u.deathT / DEATH_ANIM : 0;
   if (boomK > 0) { sx *= 1 + boomK * 0.6; sy *= 1 + boomK * 0.65; rot = (Math.random() - 0.5) * 0.35 * boomK; ctx.translate((Math.random() - 0.5) * 3 * boomK, (Math.random() - 0.5) * 2 * boomK); }
   if (hurt) ctx.translate((Math.random() - 0.5) * 2.2, (Math.random() - 0.5) * 1.2);
-  ctx.translate(0, oy + 9); ctx.rotate(rot); ctx.scale(sx, sy); ctx.translate(0, -9);
+  // Drehpunkt: in der Luft (Salto, Herumwirbeln, Rutschen) um die Körpermitte, am Boden (Wackeln, Tritt) um die Füße
+  const piv = air && (u.knocked || u.flip || u.sliding) ? UNIT_PIVOT : 9;
+  ctx.translate(0, oy + 9); ctx.scale(sx, sy); ctx.translate(0, piv - 9); ctx.rotate(rot); ctx.translate(0, -piv);
   if (kickK) {   // ausgestrecktes Bein mit Schuh in Teamfarbe
     const lx = f * (4 + 13 * kickK), ly = 6 - 3 * kickK;
     inkLine(5.2); ctx.beginPath(); ctx.moveTo(f * 1, 5); ctx.lineTo(lx, ly); ctx.stroke();
@@ -7895,7 +8049,7 @@ function drawUnit(u, now) {
   }
 
   // ---------- vorderer Arm, Waffe + Hand
-  const holding = isCur && !WEAPONS[G.weapon].target && WEAPONS[G.weapon].id !== 'skip' && WEAPONS[G.weapon].id !== 'kick' && (G.canFire || (WEAPONS[G.weapon].id === 'bat' && G.swingT > 0) || G.flameT > 0 || G.borerT > 0);
+  const holding = isCur && !wTarget() && WEAPONS[G.weapon].id !== 'skip' && WEAPONS[G.weapon].id !== 'kick' && (G.canFire || (WEAPONS[G.weapon].id === 'bat' && G.swingT > 0) || G.flameT > 0 || G.borerT > 0);
   if (holding) {
     ctx.translate(0, 2.4);
     ctx.rotate(f > 0 ? -u.aim : Math.PI + u.aim);
@@ -7904,8 +8058,9 @@ function drawUnit(u, now) {
       const sw = G.swingT > 0 ? 1 - G.swingT / 0.3 : 0;
       ctx.rotate(f * (-1.1 + sw * 2.1));
       cel(() => { ctx.beginPath(); ctx.moveTo(2, 0.9); ctx.lineTo(20, -0.4); ctx.arc(20, 2, 2.4, -Math.PI / 2, Math.PI / 2); ctx.lineTo(2, 3.1); ctx.closePath(); }, '#c2772d', '#8a4a17', 0, -0.6, 1);
-    } else if (id === 'bazooka') {
-      cel(() => { ctx.beginPath(); ctx.rect(-1, -0.6, 17, 5.4); }, '#6b7f3a', '#46561f', 0, -1.2, 1);
+    } else if (id === 'bazooka' || id === 'homing') {
+      if (id === 'homing') cel(() => { ctx.beginPath(); ctx.rect(-1, -0.6, 17, 5.4); }, '#3b6fd8', '#1e3a8a', 0, -1.2, 1);
+      else cel(() => { ctx.beginPath(); ctx.rect(-1, -0.6, 17, 5.4); }, '#6b7f3a', '#46561f', 0, -1.2, 1);
       cel(() => { ctx.beginPath(); ctx.rect(14.5, -1.3, 3.4, 6.8); }, '#3b3f46', INK, 0, -0.8, 1);
       ctx.fillStyle = '#e5c33a'; ctx.fillRect(4, -0.6, 1.4, 5.4);
     } else if (id === 'borer') {
@@ -8176,7 +8331,19 @@ function drawProj(p, now) {
   }
 }
 
+// Zielmarke der Lenkrakete (gewählter Punkt beim Zielen und solange eine Rakete unterwegs ist)
+function drawHomeMark(x, y, now, on) {
+  const r = 11 + Math.sin(now * 0.008) * 2;
+  ctx.save(); ctx.strokeStyle = on ? '#f87171' : '#93c5fd'; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.lineDashOffset = -now * 0.02;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; ctx.moveTo(x + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3)); ctx.lineTo(x + Math.cos(a) * (r + 8), y + Math.sin(a) * (r + 8)); }
+  ctx.stroke(); ctx.restore();
+}
 function drawAim(now) {
+  if (G && (state === 'play' || state === 'net')) {
+    for (const p of projs) if (p.type === 'homing' && p.home) drawHomeMark(p.home.x, p.home.y, now, !!p.locked);
+    if (G.phase === 'turn' && !G.fired && G.homeTgt && WEAPONS[G.weapon].id === 'homing') drawHomeMark(G.homeTgt.x, G.homeTgt.y, now, false);
+  }
   if ((state !== 'play' && state !== 'net') || G.phase !== 'turn' || curTeam().cpu && !G.charging) {
     if (!(G.phase === 'turn' && curTeam().cpu)) return;
   }
@@ -8336,7 +8503,8 @@ function drawHud(now) {
       : WEAPONS[G.weapon].id === 'switch' && !G.fired ? `🔄 Figurenwechsel: Leertaste oder Tab = zur nächsten Figur (übrig: ${curTeam().ammo[WI.switch] === Infinity ? '∞' : curTeam().ammo[WI.switch]})`
       : G.drillT > 0 ? 'Presslufthammer bohrt … Leertaste = stoppen'
       : G.borerT > 0 ? 'Bohrer bohrt … Leertaste = stoppen'
-      : WEAPONS[G.weapon].id === 'borer' && G.canFire ? 'Bohrer: ↑↓ Richtung (gerade oder schräg) · Leertaste = losbohren'
+      : WEAPONS[G.weapon].id === 'homing' && G.canFire && !G.fired ? (G.homeTgt ? '🎯 Ziel erfasst – jetzt wie die Bazooka: ↑↓ zielen · Leertaste halten = Kraft · Rakete fliegt danach selbst zum Ziel' : '🎯 Lenkrakete: Ziel wählen (Mausklick oder Pfeiltasten + Leertaste)')
+      : WEAPONS[G.weapon].id === 'borer' && G.canFire ? 'Bohrer: ↑↓ Richtung (gerade bis 45° schräg) · Leertaste = losbohren'
       : WEAPONS[G.weapon].id === 'firearrow' && G.canFire ? 'Flammenpfeil: Leertaste halten = Kraft · entzündet Öl, Flammen und Figuren'
       : WEAPONS[G.weapon].id === 'taser' && G.canFire ? 'Taser: kurze Reichweite · getroffene Figur setzt ihren nächsten Zug aus · Leertaste = Schuss'
       : WEAPONS[G.weapon].id === 'sniper' && G.canFire ? 'Scharfschützengewehr: je weiter das Ziel, desto mehr Schaden · Leertaste = Schuss'
@@ -8348,7 +8516,7 @@ function drawHud(now) {
       : isTargeting() ? 'Ziel mit Maus klicken oder Pfeiltasten + Leertaste'
       : G.fired && !G.canFire ? 'Rückzug! Schnell in Deckung'
       : '←→ laufen · ↑↓ zielen · Leertaste halten = Kraft · Enter Sprung · ⌫ Salto · 1–0 Waffe · Tab Figur wechseln (🔄) · P Pause';
-    ctx.fillText(help, Wc / 2, 74 * s);
+    ctx.fillText(keyText(help), Wc / 2, 74 * s);
   } else if (curTeam().cpu && G.phase === 'turn' && G.ai.phase === 'think') {
     ctx.textAlign = 'center'; ctx.font = `600 ${12 * s}px system-ui`; ctx.fillStyle = 'rgba(255,255,255,.8)';
     ctx.fillText('🤖 überlegt …', Wc / 2, 74 * s);

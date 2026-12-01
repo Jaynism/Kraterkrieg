@@ -596,6 +596,30 @@ Team **sofort** einsetzbar, auch vor ihrer Freischalt-Runde: `team.free` (Liste 
 `weaponLocked()`, im Snapshot (`tm[].free`). Anzeige „+Punkte ⭐ + 🎁 starke Waffe“.
 Tests: tools/msreward.py (Belohnung + Verteilung), tools/msfree.py (sofort frei).
 
+## Seil, Schubsen, Drehpunkt, Lenkrakete, Bohrer, Tastenbelegung (01.12.2026, Teil 45)
+Ab hier liegt das Projekt im GitHub-Repo **Jaynism/Kraterkrieg**; Updates kommen dort als Commits.
+- **Ninja-Seil:** `ropeOk` nur noch bei Wurf-/Abwurfwaffen (Granate, Splittergranate, Dynamit, Landmine, Brandflasche).
+  Schrotflinte, Scharfschützengewehr und Flammenpfeil sind am Seil (und am Fallschirm) gesperrt.
+- **Kein Schubsen durch eigene Bewegung:** in `unitBumps()` gilt `selfMove = mover === G.cur && !mover.knocked`.
+  Dann gibt es keinen „Kegel“-Stoß, die andere Figur wird weder verschoben noch beschleunigt, nur die bewegte Figur wird
+  gebremst bzw. herausgeschoben. Getroffene (knocked) Figuren schubsen weiterhin (Kettenreaktionen bleiben).
+- **Drehpunkt:** `drawUnit` dreht in der Luft (knocked/Salto/Rutschen) um die Körpermitte `UNIT_PIVOT = -1.5` statt um die
+  Füße; Stauchen/Strecken bleibt an den Füßen verankert. Am Boden (Wackeln, Tritt) weiterhin um die Füße.
+- **Lenkrakete neu:** `target:true, charge:true`. Schritt 1 Zielmodus (`wTarget()`/`isTargeting()`), Klick bzw. Leertaste
+  setzt `G.homeTgt` (in `fireTarget`, kostet nichts). Schritt 2 wie Bazooka (`fire()` → `makeProj(u,'homing',…)`, Wind +
+  Schwerkraft). Nach `HOME_DELAY = 0.7` s erfasst sie das Ziel (`p.locked`, Tempo auf 240 gedrosselt), schwenkt mit ≥ 7 rad/s
+  ein (nah am Ziel enger), beschleunigt bis 720 und explodiert spätestens am Zielpunkt (auch in der Luft). Waffe neu wählen
+  = Ziel verwerfen. Zielmarke `drawHomeMark` (blau beim Zielen, rot sobald gelenkt). Sync: `g.homeTgt`, `PK` += `home`,
+  `locked`. KI: Zielphase → `aiHomingAngle()` (steilster freier Winkel) → normales Zielen/Aufladen.
+- **Bohrer:** Winkel auf ±45° begrenzt (`BORER_MAX`), beim Zielen und beim Abfeuern; KI-Ausbruch sucht nur noch in diesem Bereich.
+- **Tastenbelegung:** `KEYDEF` (Aktion, Text, Standardcode, Gruppe), `KEYS` (aktuell, localStorage `kraterkriegKeys`,
+  Beschriftung nach Layout in `kraterkriegKeyLbl`). Panel `#keys` (Menü-Knopf „⌨️ Tastenbelegung …“, im Pause-Menü
+  „⌨️ Tasten“). Belegte Taste → Tausch; fest: Ziffern/Shift+Ziffern, Esc, F2, F8, Panik-Taste. `readInput` nutzt
+  `kHeld/kJust`, Keydown `keyIs()`. Anzeige: `kl(aktion)`, Waffenleiste `HOTKEY`, HUD-Hilfe über `keyText()`,
+  Hilfetabelle über `kbd[data-k]` + `updateKeyHelp()`. Gamepad unverändert.
+Tests: tools/t45.py (Seil, Schubsen, Bohrer, Lenkrakete), tools/pivot.py, tools/homacc.py (Trefferquote Lenkung ~85 %),
+tools/aihoming.py, tools/lan_homing.py, tools/keys.py.
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)

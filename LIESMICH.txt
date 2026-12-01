@@ -55,6 +55,10 @@ Zufall oder nur steigendes Wasser waehlen.
 Panik-Modus: F9 (im Menue unter "Panik-Taste" frei belegbar) zeigt eine Tarn-Tabelle,
 schaltet den Ton aus; deine Zuege werden uebersprungen (Figuren bleiben angreifbar).
 Neu: Fallschirm (Taste C) – wie das Ninja-Seil, danach darf man noch schiessen.
+Tastenbelegung: im Menue unter "⌨️ Tastenbelegung" (oder im Pause-Menue) frei aenderbar, gilt nur auf diesem PC.
+Lenkrakete: erst Ziel anklicken (oder Pfeiltasten + Leertaste), dann wie die Bazooka abfeuern – nach kurzer
+Zeit lenkt sie selbst ins Ziel. Am Ninja-Seil gehen nur Wurf-/Abwurfwaffen. Bohrer: hoechstens 45 Grad schraeg.
+Laufen und Springen schubsen keine anderen Figuren mehr (nur Treffer und der Tritt).
 Ton: Knopf 🔊 oben rechts oder Taste M (wird gespeichert).
 Zoom: Mausrad oder +/- (Z = zurücksetzen) – jeder Rechner zoomt für sich.
 Debug-Modus zum Testen: F2 (nur lokal oder beim Host).
