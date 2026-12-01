@@ -648,6 +648,33 @@ Tests: tools/lan_kick.py, tools/tip.py, tools/megadbg.py (Bildfolge des Pilzes),
   Debug) und den Zugriff des Donnervogels. `xrayT` läuft wie `hurtT` ab und ist im Snapshot (`UF`).
 Tests: tools/megadbg.py (Bildfolge), tools/xray.py.
 
+## Wiederverbindung, weniger Bandbreite, Replay-Häkchen (01.12.2026, Teil 48)
+Ursache des „Crashs“ beim 8-Spieler-Test: Riss die Verbindung des Hosts kurz ab, schloss der Server den Raum sofort für alle
+(Spielstand liegt nur beim Host). Dazu kam sehr hoher Datenverkehr (Replays bis ~600 KB/s je Gast).
+- **Server – Gnadenfrist:** Jeder bekommt in `welcome` ein `token` (Browser: `sessionStorage.kkToken`). Bricht die Verbindung
+  eines Raummitglieds ab (ohne `leave`/Kick), ruft `onClose` `goAway()` auf: Eintrag in `away` (token → id/name/room/host),
+  Platz bleibt `GRACE_MS = 60 s` reserviert, Chat-Hinweis, an Gäste `{t:'hostAway', secs}` bzw. an den Host `{t:'memberAway'}`.
+  `hello` mit `resume: token` → `resume()`: neue Verbindung übernimmt ID/Namen/Raum (`welcome` mit `resumed:true`), danach
+  `hostBack` bzw. `memberBack`. Hängt die alte Verbindung noch (Abbruch nicht bemerkt), wird sie ersetzt (`replaced`).
+  Host mit neu geladener Seite (`hasGame:false`) → Raum wird mit Hinweis geschlossen. Nach Ablauf: normales `leaveRoom`.
+  Tote Verbindungen: Ping alle 5 s, nach 15 s Stille getrennt (vorher 60 s); App-Lebenszeichen `{t:'ping'}` alle 2 s.
+  `roomFull().members[].away` markiert Abwesende; `onClose` löscht nur den eigenen Map-Eintrag.
+- **Client:** `ws.onclose` im Raum/Spiel → bis `RECONNECT_S = 58 s` jede Sekunde neu verbinden (`NET.reconnecting`). Kommt
+  6,5 s nichts vom Server, wird die Verbindung aktiv neu aufgebaut. Host pausiert solange (`netHold()` in `frameBody` und
+  Hintergrund-Worker), nach Rückkehr `sendInit('all')` (Gäste laden Gelände/Stand neu). Gast weg → Host lässt den Computer
+  spielen (`t.cpu = true, t.away = true`), bei Rückkehr zurück + `sendInit(id)`. Gast lädt neu → Seite geht automatisch in
+  die Lobby (`sessionStorage.kkInRoom`) und landet wieder im Spiel. Host: Warnung beim Schließen/Neuladen (`beforeunload`).
+  Banner `drawNetBanner()` (eigene Verbindung weg / Host weg mit Countdown).
+- **Bandbreite:** `SNAP_HZ` 40 → 25. `netDelta()`: Figuren (gepacktes Array) und die Teile `STICKY` (p, c, m, f, tx, tr, pm,
+  ol, pd, tm) werden weggelassen (`0` bzw. fehlend), wenn sie 3 Stände lang gleich waren; jede Sekunde bzw. nach
+  `sendInit` ein Schlüsselbild (`kf`). Gast ergänzt beim Empfang aus `NET.lastRecv`, ohne Vorgänger wartet er aufs nächste
+  `kf`. Replay-Bilder per `packFrame()` (Figuren wie `packUnit`, Gast entpackt mit Team/Name/Seed aus `NET.units`).
+  `UB` += `grabbed`. Gemessen (8 Teams, 1 Gast): Spiel ~12 KB/s statt ~125 KB/s, Replays ~32 KB/s statt ~600 KB/s.
+  `NET_DELAY_MIN` 60 → 80 ms (passend zu 25 Hz).
+- **Replay-Häkchen** `#optReplayOn` in der Modus-Zeile (Lobby/Menü): Kurzform für `optReplay` (aus ↔ zuletzt gewählte Art),
+  wird mit den Raum-Einstellungen synchronisiert (`syncReplayChk`), für Gäste gesperrt.
+Tests: tools/lan_reconnect.py (Gast weg, Host weg, Ersetzen, Neuladen Gast/Host, Häkchen), tools/lan_bw.py, tools/soak8.py.
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)

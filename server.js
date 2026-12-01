@@ -46,6 +46,12 @@ const clients = new Map();
 const rooms = new Map();
 let nextId = 1;
 
+// Kurz weg (WLAN-Aussetzer, Energiesparen, Neuladen beim Gast): Platz/Raum bleibt GRACE_MS lang reserviert.
+// Wer mit seinem Token (aus 'welcome') zurückkommt, übernimmt seine alte ID samt Team; beim Host läuft das Spiel weiter.
+const GRACE_MS = 60000;
+const away = new Map();   // token -> {id, name, room, timer, host}
+const nameOf = id => clients.get(id)?.name || [...away.values()].find(a => a.id === id)?.name || '?';
+const isAway = id => [...away.values()].some(a => a.id === id);
 const clean = (s, n = 24) => String(s == null ? '' : s).replace(/[<>&"]/g, '').trim().slice(0, n);
 
 // ------------------------------------------------------------ WebSocket (RFC 6455, minimal)
@@ -101,7 +107,10 @@ class WSClient {
   onClose() {
     if (!this.alive) return;
     this.alive = false;
-    clients.delete(this.id);
+    if (clients.get(this.id) === this) clients.delete(this.id);
+    if (this.replaced) { try { this.sock.destroy(); } catch (e) {} return; }   // durch neue Verbindung desselben Spielers ersetzt
+    const r = this.room && rooms.get(this.room);
+    if (r && this.token && !this.leaving) { goAway(this, r); try { this.sock.destroy(); } catch (e) {} return; }
     leaveRoom(this);
     broadcastRooms();
     try { this.sock.destroy(); } catch (e) {}
@@ -118,7 +127,7 @@ function roomSummary(r) {
 }
 function roomFull(r) {
   return {id: r.id, name: r.name, host: r.host, state: r.state, settings: r.settings, slots: r.slots,
-    members: [...r.members].map(id => ({id, name: clients.get(id)?.name || '?'}))};
+    members: [...r.members].map(id => ({id, name: nameOf(id), away: isAway(id) || undefined}))};
 }
 function broadcastRooms() {
   const msg = JSON.stringify({t: 'rooms', rooms: [...rooms.values()].map(roomSummary)});
@@ -160,7 +169,7 @@ function joinRoom(c, id) {
   console.log(`  ${c.name} betritt „${r.name}“`);
   slog(`${c.name} betritt „${r.name}“ (${r.state}) · Plätze: ${r.slots.map(s => s.type + (s.playerName ? ':' + s.playerName : '')).join(', ')}`);
 }
-function leaveRoom(c, kicked = false) {
+function leaveRoom(c, kicked = false, closeReason = '') {
   const r = c.room && rooms.get(c.room);
   c.room = null;
   if (!r) return;
@@ -168,8 +177,9 @@ function leaveRoom(c, kicked = false) {
   if (r.host === c.id) {
     for (const id of r.members) {
       const m = clients.get(id);
-      if (m) { m.room = null; m.send({t: 'closed', reason: 'Der Host hat den Raum geschlossen.'}); }
+      if (m) { m.room = null; m.send({t: 'closed', reason: closeReason || 'Der Host hat den Raum geschlossen.'}); }
     }
+    for (const [tk, a] of away) if (a.room === r.id) { clearTimeout(a.timer); away.delete(tk); }
     rooms.delete(r.id);
     console.log(`- Raum „${r.name}“ geschlossen`);
     slog(`Raum „${r.name}“ geschlossen (Host ${c.name} weg)`);
@@ -181,6 +191,55 @@ function leaveRoom(c, kicked = false) {
     roomChat(r, {sys: true, text: kicked ? `${c.name} wurde vom Host aus dem Raum geworfen.` : `${c.name} hat den Raum verlassen.`, ts: Date.now()});
   }
   broadcastRooms();
+}
+function goAway(c, r) {
+  const host = r.host === c.id;
+  const a = {id: c.id, name: c.name, room: r.id, host};
+  a.timer = setTimeout(() => {   // nicht zurückgekommen -> wie Verlassen
+    away.delete(c.token);
+    if (!rooms.has(r.id)) return;
+    slog(`${c.name} ist nicht zurückgekommen (${GRACE_MS / 1000} s) – verlässt „${r.name}“`);
+    leaveRoom({id: c.id, name: c.name, room: r.id, send() {}}, false, host ? 'Der Host ist nicht zurückgekommen – der Raum wurde geschlossen.' : '');
+  }, GRACE_MS);
+  away.set(c.token, a);
+  slog(`${c.name}${host ? ' (Host)' : ''} hat die Verbindung zu „${r.name}“ verloren – Platz bleibt ${GRACE_MS / 1000} s reserviert`);
+  console.log(`  ⚠ ${c.name} weg – wartet ${GRACE_MS / 1000} s auf Rückkehr`);
+  const msg = host ? {t: 'hostAway', secs: GRACE_MS / 1000} : {t: 'memberAway', id: c.id, name: c.name, secs: GRACE_MS / 1000};
+  if (host) for (const id of r.members) clients.get(id)?.send(msg);
+  else clients.get(r.host)?.send(msg);
+  roomChat(r, {sys: true, text: `${c.name}${host ? ' (Host)' : ''} hat die Verbindung verloren – warte bis zu ${GRACE_MS / 1000} s …`, ts: Date.now()});
+  sendRoomState(r); broadcastRooms();
+}
+// Rückkehr: neue Verbindung übernimmt ID, Namen und Raum der alten
+function resume(c, token, hasGame) {
+  let a = away.get(token);
+  const live = !a && [...clients.values()].find(x => x !== c && x.token === token && x.alive);
+  if (live) {   // alte Verbindung hängt noch (Abbruch noch nicht bemerkt) – sie wird ersetzt
+    a = {id: live.id, name: live.name, room: live.room, host: !!(live.room && rooms.get(live.room)?.host === live.id)};
+    live.replaced = true; live.close();
+  }
+  if (!a) return false;
+  if (a.timer) clearTimeout(a.timer);
+  away.delete(token);
+  const r = a.room && rooms.get(a.room);
+  if (!r || !r.members.has(a.id)) return false;
+  if (a.host && !hasGame && r.state === 'playing') {   // Host hat die Seite neu geladen: Spielstand ist weg
+    leaveRoom({id: a.id, name: a.name, room: r.id, send() {}}, false, 'Der Host hat die Seite neu geladen – das Spiel ist leider verloren.');
+    return false;
+  }
+  if (clients.get(c.id) === c) clients.delete(c.id);
+  c.id = a.id; c.name = a.name; c.room = r.id; c.token = token;
+  clients.set(c.id, c);
+  c.send({t: 'welcome', id: c.id, name: c.name, token, resumed: true, host: a.host, state: r.state});
+  c.send({t: 'chatHistory', list: r.chat});
+  sendRoomState(r);
+  if (a.host) { for (const id of r.members) if (id !== c.id) clients.get(id)?.send({t: 'hostBack'}); }
+  else clients.get(r.host)?.send({t: 'memberBack', id: c.id, name: c.name});
+  roomChat(r, {sys: true, text: `${c.name} ist wieder da.`, ts: Date.now()});
+  broadcastRooms();
+  slog(`${c.name}${a.host ? ' (Host)' : ''} ist zurück in „${r.name}“${live ? ' (alte Verbindung ersetzt)' : ''}`);
+  console.log(`  ✓ ${c.name} ist zurück`);
+  return true;
 }
 function roomChat(r, msg) {
   r.chat.push(msg);
@@ -233,8 +292,10 @@ function onMessage(c, str) {
         slog(`Veraltete Seite von ${c.ip} (${m.name || '?'}, Version ${m.build || 'alt'} statt ${BUILD}) – zum Neuladen aufgefordert`);
         break;
       }
+      if (m.resume && typeof m.resume === 'string' && resume(c, m.resume, !!m.hasGame)) break;
       c.name = clean(m.name, 36) || c.name;
-      c.send({t: 'welcome', id: c.id, name: c.name});
+      c.token = crypto.randomBytes(12).toString('hex');
+      c.send({t: 'welcome', id: c.id, name: c.name, token: c.token});
       c.send({t: 'rooms', rooms: [...rooms.values()].map(roomSummary)});
       console.log(`+ ${c.name} verbunden (${clients.size} verbunden)`);
       slog(`+ ${c.name} (${c.id}) verbunden von ${c.ip} · ${clients.size} verbunden`);
@@ -275,7 +336,7 @@ function onMessage(c, str) {
       if (!isHost || m.id === c.id || !r.members.has(m.id)) break;
       const t = clients.get(m.id); if (!t) break;
       slog(`${c.name} wirft ${t.name} aus „${r.name}“`);
-      leaveRoom(t, true);
+      t.leaving = true; leaveRoom(t, true); t.leaving = false;
       t.send({t: 'closed', reason: `Du wurdest vom Host aus dem Raum „${r.name}“ geworfen.`});
       t.send({t: 'rooms', rooms: [...rooms.values()].map(roomSummary)});
       break;
@@ -360,8 +421,10 @@ setInterval(() => {
 }, 50);
 setInterval(() => {
   const now = Date.now();
-  for (const c of clients.values()) { if (now - c.lastSeen > 60000) c.close(); else c.raw(9, Buffer.alloc(0)); }
-}, 20000);
+  for (const c of clients.values()) { if (now - c.lastSeen > 15000) { slog(`${c.name}: seit ${Math.round((now - c.lastSeen) / 1000)} s nichts gehört – Verbindung tot`); c.close(); } else c.raw(9, Buffer.alloc(0)); }
+}, 5000);
+// Lebenszeichen an alle: daran merken die Browser selbst schnell, wenn die Verbindung still gestorben ist
+setInterval(() => { for (const c of clients.values()) c.sendStr('{"t":"ping"}'); }, 2000);
 
 server.on('error', e => {
   if (e.code === 'EADDRINUSE') console.error(`Port ${PORT} ist belegt. Anderen Port wählen:  node server.js 8081`);

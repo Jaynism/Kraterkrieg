@@ -26,6 +26,8 @@ h2{margin:0 0 10px;font-size:30px}
 .modeRow{display:flex;align-items:center;gap:10px;margin:4px 0 10px}
 .modeRow label{font-size:12px;color:var(--muted)}
 .modeRow select{width:auto;min-width:190px}
+.modeRow .replayChk{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text,#e5e7eb);cursor:pointer;white-space:nowrap}
+.modeRow .replayChk input{width:18px;height:18px;margin:0;accent-color:#ffb21e;cursor:pointer}
 .modeHint{font-size:12px;color:var(--muted);flex:1}
 #teams.showAll .team.extra,#roomSlots.showAll .team.extra{display:grid}
 .moreTeams{width:100%;margin:0 0 8px;padding:6px 10px;font-size:13px}
@@ -223,7 +225,7 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
       </div>
       <div id="mapName"></div>
     </div>
-    <div class="modeRow"><label>Spielmodus</label><select id="optMode"><option value="ffa" selected>⚔️ Jeder gegen jeden</option><option value="tdm">🤝 Team Deathmatch</option><option value="ctf">🚩 Capture the Flag</option><option value="missions">📜 Missionen</option></select><span id="modeHint" class="modeHint"></span></div>
+    <div class="modeRow"><label>Spielmodus</label><select id="optMode"><option value="ffa" selected>⚔️ Jeder gegen jeden</option><option value="tdm">🤝 Team Deathmatch</option><option value="ctf">🚩 Capture the Flag</option><option value="missions">📜 Missionen</option></select><span id="modeHint" class="modeHint"></span><label class="replayChk" title="Wiederholung nach jedem Kill an/aus (Feineinstellung unten bei „Kill-Replays“)"><input type="checkbox" id="optReplayOn" checked> 🎬 Kill-Replays</label></div>
     <div id="teams"></div>
     <div id="roomSlots" class="hidden"></div>
     <div class="opts">
@@ -6459,6 +6461,8 @@ $('panicKeyBtn').addEventListener('click', e => { e.preventDefault(); PANIC.capt
 panicKeyLabel();
 $('btnLocal').onclick = () => { ac(); MENU_MODE = 'local'; setMenuMode(); showPanel('menu'); };
 $('btnLan').onclick = () => { ac(); showLobby(); };
+// Gast hat die Seite neu geladen: automatisch zurück in die Lobby – der Server setzt ihn wieder auf seinen Platz
+try { if (NET.available && sessionStorage.getItem('kkToken') && sessionStorage.getItem('kkInRoom')) setTimeout(() => { if (state === 'menu' && !$('start').classList.contains('hidden')) showLobby(); }, 300); } catch (e) {}
 $('menuBack').onclick = () => { if (MENU_MODE === 'room') netLeave(); else showPanel('start'); };
 $('lobbyBack').onclick = () => { showPanel('start'); };
 $('netName').addEventListener('change', () => {
@@ -6478,6 +6482,7 @@ function setMenuMode() {
   $('menuBack').textContent = room ? '← Raum verlassen' : '← Hauptmenü';
   const guest = room && NET.role !== 'host';
   for (const id of OPT_IDS) $(id).disabled = guest;
+  $('optReplayOn').disabled = guest;
   $('rerollBtn').disabled = guest;
   $('startBtn').disabled = guest;
   $('startBtn').textContent = guest ? '⏳ Warte auf den Host …' : room ? '🌐 Spiel für alle starten' : 'Krieg starten';
@@ -6489,9 +6494,15 @@ function netConnect() {
   setStatus('🟡 Verbinde …');
   const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
   NET.ws = ws; NET.lOut = 0; NET.lAck = 0; NET.ackOn = false; NET.lIn = 0; NET.lInSent = 0;
-  ws.onopen = () => { klog('netz', 'Mit Server verbunden: ' + location.host); setStatus('🟢 Verbunden'); netSend({t: 'hello', name: NET.myName, build: KK_BUILD}); };
+  ws.onopen = () => {
+    klog('netz', 'Mit Server verbunden: ' + location.host + (NET.reconnecting ? ' (Wiederverbindung)' : ''));
+    setStatus(NET.reconnecting ? '🟡 Wieder verbunden – kehre ins Spiel zurück …' : '🟢 Verbunden');
+    let tok = NET.token; if (!tok) try { tok = sessionStorage.getItem('kkToken') || ''; } catch (e) {}
+    netSend({t: 'hello', name: NET.myName, build: KK_BUILD, resume: tok || undefined, hasGame: !!(NET.inGame && NET.role === 'host')});
+  };
   ws.onmessage = e => {
     const d = e.data;
+    NET.lastMsgAt = performance.now();
     const c0 = d.charCodeAt(0);
     if (c0 === 65 && d.charCodeAt(1) === 124) { NET.lAck = +d.slice(2) || 0; NET.ackOn = true; return; }   // A|n: Server hat n Snapshots von mir erhalten
     if ((c0 === 82 || c0 === 76) && d.charCodeAt(1) === 124) {
@@ -6503,9 +6514,17 @@ function netConnect() {
   };
   ws.onclose = ev => {
     klog('netz', `Verbindung zum Server getrennt (Code ${ev && ev.code}${ev && ev.reason ? ', ' + ev.reason : ''}) · war ${NET.role || 'in Lobby'}`);
+    if (NET.ws !== ws) return;   // alte, schon ersetzte Verbindung
     NET.ws = null;
+    if (NET.room || NET.inGame || state === 'net') {
+      // im Raum/Spiel: nicht aufgeben – der Server hält den Platz RECONNECT_S lang frei
+      if (!NET.reconnecting) { NET.reconnecting = true; NET.reconnectUntil = performance.now() + RECONNECT_S * 1000; klog('netz', 'Versuche, die Verbindung wiederherzustellen …'); }
+      if (performance.now() < NET.reconnectUntil) { setStatus('🟠 Verbindung unterbrochen – verbinde neu …'); setTimeout(netConnect, 1000); return; }
+      NET.reconnecting = false;
+      leaveNetGame(); showLobby('Verbindung zum Server verloren.');
+    }
+    NET.reconnecting = false;
     setStatus('🔴 Keine Verbindung zum Server – versuche erneut …');
-    if (NET.room || NET.inGame || state === 'net') { leaveNetGame(); showLobby('Verbindung zum Server verloren.'); }
     setTimeout(() => { if (!$('lobby').classList.contains('hidden')) netConnect(); }, 2000);
   };
 }
@@ -6513,6 +6532,34 @@ setInterval(() => {
   if (NET.ws && NET.ws.readyState === 1 && NET.lIn !== NET.lInSent) { NET.lInSent = NET.lIn; NET.ws.send('A|' + NET.lIn); }
 }, 50);
 function setStatus(t) { $('netStatus').textContent = t; }
+const RECONNECT_S = 58;   // etwas kürzer als die Wartezeit des Servers (60 s)
+// still gestorbene Verbindung erkennen: der Server schickt alle 2 s ein Lebenszeichen
+setInterval(() => {
+  if (NET.ws && NET.ws.readyState === 1 && NET.lastMsgAt && performance.now() - NET.lastMsgAt > 6500) {
+    klog('netz', `Seit ${Math.round((performance.now() - NET.lastMsgAt) / 1000)} s nichts vom Server – Verbindung wird neu aufgebaut`);
+    NET.lastMsgAt = 0; try { NET.ws.close(); } catch (e) {}
+  }
+}, 1000);
+// Host: Spiel anhalten, solange die eigene Verbindung weg ist (sonst verpassen die Gäste Züge)
+const netHold = () => NET.role === 'host' && NET.inGame && NET.reconnecting;
+// Hinweis-Banner bei Verbindungsproblemen (Host weg / eigene Verbindung weg / Mitspieler weg)
+function drawNetBanner(now) {
+  if (!NET.room && !NET.reconnecting) return;
+  let txt = '';
+  if (NET.reconnecting) txt = `📡 Verbindung unterbrochen – verbinde neu … (${Math.max(0, Math.ceil((NET.reconnectUntil - performance.now()) / 1000))} s)` + (NET.role === 'host' && NET.inGame ? ' · Spiel pausiert' : '');
+  else if (NET.hostAwayUntil && NET.role === 'client') txt = `⏳ Der Host hat die Verbindung verloren – warte noch ${Math.max(0, Math.ceil((NET.hostAwayUntil - Date.now()) / 1000))} s …`;
+  if (!txt) return;
+  const s = DPR, Wc = cv.width;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.font = `700 ${15 * s}px system-ui`; ctx.textAlign = 'center';
+  const tw = ctx.measureText(txt).width + 34 * s, y = cv.height * 0.32;
+  ctx.fillStyle = 'rgba(15,17,23,.9)'; roundRect(Wc / 2 - tw / 2, y - 24 * s, tw, 40 * s, 10 * s); ctx.fill();
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2 * s; ctx.stroke();
+  ctx.fillStyle = (now / 500 | 0) % 2 ? '#fde68a' : '#fff'; ctx.fillText(txt, Wc / 2, y + 2 * s);
+  ctx.restore();
+}
+// Host: Seite schließen/neu laden würde das laufende Spiel für alle beenden
+addEventListener('beforeunload', e => { if (NET.role === 'host' && NET.inGame) { e.preventDefault(); e.returnValue = ''; } });
 function netSend(o) { if (NET.ws && NET.ws.readyState === 1) NET.ws.send(JSON.stringify(o)); }
 const roundJSON = (k, v) => typeof v === 'number' ? (Number.isInteger(v) ? v : Math.round(v * 100) / 100) : v;
 function netRelay(to, d, lossy) {
@@ -6545,6 +6592,7 @@ function netLeave() {
   showLobby();
 }
 function leaveNetGame() {
+  NET.hostAwayUntil = 0; try { sessionStorage.removeItem('kkInRoom'); } catch (e) {}
   NET.room = null; NET.role = null; NET.inGame = false; NET.remote = {}; NET.out = []; NET.view = 'game';
   NET.chat = []; renderChat();
   REPLAY = null;
@@ -6628,11 +6676,40 @@ function netMsg(m) {
     klog('netz', 'Neue Spielversion auf dem Server – Seite wird neu geladen'); klogSave();
     setStatus('🔄 Neue Version – lade neu …'); setTimeout(() => location.reload(), 300); return;
   }
-  if (m.t === 'welcome') { NET.myId = m.id; }
+  if (m.t === 'ping') return;
+  if (m.t === 'welcome') {
+    NET.myId = m.id;
+    if (m.token) { NET.token = m.token; try { sessionStorage.setItem('kkToken', m.token); } catch (e) {} }
+    const was = NET.reconnecting; NET.reconnecting = false;
+    if (m.resumed) {
+      klog('netz', `Wieder im Raum (${m.host ? 'Host' : 'Gast'}, ${m.state})`); setStatus('🟢 Wieder verbunden');
+      NET.role = m.host ? 'host' : 'client';
+      if (NET.role === 'host' && NET.inGame) { NET.out = []; NET.forceKf = true; sendInit('all'); }   // Gäste bekommen den vollständigen Stand neu
+      else if (!NET.inGame) { MENU_MODE = 'room'; NET.lastSettings = ''; showPanel('menu'); setMenuMode(); }
+    } else if (was && (NET.room || NET.inGame)) {
+      klog('netz', 'Rückkehr ins Spiel nicht möglich (Platz verfallen)');
+      leaveNetGame(); showLobby('Die Verbindung war zu lange weg – zurück ins Spiel ging leider nicht mehr.');
+    }
+  }
+  else if (m.t === 'hostAway') { NET.hostAwayUntil = Date.now() + m.secs * 1000; klog('netz', 'Host hat die Verbindung verloren – warte'); }
+  else if (m.t === 'hostBack') { NET.hostAwayUntil = 0; klog('netz', 'Host ist zurück'); }
+  else if (m.t === 'memberAway') {
+    if (NET.role === 'host' && NET.inGame) for (const t of teams) if (t.owner === m.id && !t.cpu) {
+      t.cpu = true; t.away = true;
+      texts.push({x: G.cur ? G.cur.x : W / 2, y: G.cur ? G.cur.y - 50 : 300, text: `📡 ${m.name} hat die Verbindung verloren – Computer spielt solange für ${t.name}`, color: '#fde68a', t: 3});
+      if (teams[G.teamIdx] === t && G.phase === 'turn') G.ai = {phase: 'think', t: 0.6, plan: null, replanned: false, lastX: 0, stuckT: 0};
+    }
+  }
+  else if (m.t === 'memberBack') {
+    if (NET.role === 'host' && NET.inGame) {
+      for (const t of teams) if (t.owner === m.id && t.away) { t.cpu = false; t.away = false; texts.push({x: G.cur ? G.cur.x : W / 2, y: G.cur ? G.cur.y - 50 : 300, text: `✓ ${m.name} ist zurück`, color: '#86efac', t: 2.5}); }
+      NET.forceKf = true; sendInit(m.id);
+    }
+  }
   else if (m.t === 'rooms') { NET.rooms = m.rooms; renderRoomList(); }
   else if (m.t === 'joined') { if (m.host) { NET.chat = []; renderChat(); } MENU_MODE = 'room'; NET.role = m.host ? 'host' : 'client'; NET.lastSettings = ''; showPanel('menu'); setMenuMode(); if (m.host) roomSettingsChanged(); }
   else if (m.t === 'roomState') {
-    NET.room = m.room;
+    NET.room = m.room; try { sessionStorage.setItem('kkInRoom', '1'); } catch (e) {}
     NET.role = m.room.host === NET.myId ? 'host' : 'client';
     if (MENU_MODE === 'room') { setMenuMode(); renderRoom(); applyRoomSettings(); }
     if (m.room.state === 'playing' && NET.role === 'client' && state === 'menu' && !NET.inGame)
@@ -6643,7 +6720,7 @@ function netMsg(m) {
   else if (m.t === 'memberJoined') { if (NET.role === 'host' && NET.inGame) sendInit(m.id); }
   else if (m.t === 'memberLeft') {
     if (NET.role === 'host' && NET.inGame) for (const t of teams) if (t.owner === m.id) {
-      t.cpu = true; t.owner = null;
+      t.cpu = true; t.owner = null; t.away = false;
       if (t.panic) { t.panic = false; for (const u of t.units) u.panic = false; }
       texts.push({x: G.cur ? G.cur.x : W / 2, y: G.cur ? G.cur.y - 50 : 300, text: `${m.name} ist weg – Computer übernimmt ${t.name}`, color: '#fde68a', t: 3});
       if (teams[G.teamIdx] === t) G.ai = {phase: 'think', t: 0.6, plan: null, replanned: false, lastX: 0, stuckT: 0};
@@ -6751,6 +6828,12 @@ function roomSettingsChanged() {
   netSend({t: 'settings', s: {opts, seed: MAPSEED}});
 }
 for (const id of OPT_IDS) $(id).addEventListener('change', () => roomSettingsChanged());
+// Häkchen „Kill-Replays“ = Kurzform der Auswahl optReplay (aus ↔ zuletzt gewählte Art)
+let replayOnVal = 'kills';
+const syncReplayChk = () => { const v = $('optReplay').value; if (v !== 'off') replayOnVal = v; $('optReplayOn').checked = v !== 'off'; };
+$('optReplayOn').addEventListener('change', () => { $('optReplay').value = $('optReplayOn').checked ? replayOnVal : 'off'; $('optReplay').dispatchEvent(new Event('change')); });
+$('optReplay').addEventListener('change', syncReplayChk);
+syncReplayChk();
 function applyRoomSettings() {
   const r = NET.room;
   if (NET.role === 'host' || !r || !r.settings) return;
@@ -6758,6 +6841,7 @@ function applyRoomSettings() {
   if (key === NET.lastSettings) return;
   NET.lastSettings = key;
   for (const id of OPT_IDS) if (r.settings.opts[id] !== undefined) $(id).value = r.settings.opts[id];
+  syncReplayChk();
   applyModeUI();
   if (r.settings.opts.arsenal) { ARSENAL = r.settings.opts.arsenal; settings.arsenal = ARSENAL; updateArsenalBtn(); if (!$('weapons').classList.contains('hidden')) renderArsenal(); }
   makePreview(r.settings.seed);
@@ -6792,7 +6876,7 @@ function ensureBgWorker() {
     bgLast = performance.now();
     bgWorker.onmessage = () => {
       const now = performance.now(), dt = Math.min(0.05, (now - bgLast) / 1000); bgLast = now;
-      if (!document.hidden || NET.role !== 'host' || !NET.inGame) return;
+      if (!document.hidden || NET.role !== 'host' || !NET.inGame || netHold()) return;
       try {
         if (state === 'play') update(dt, EMPTY_INP());
         else if (state === 'replay' && REPLAY) replayStep(dt);
@@ -6802,13 +6886,14 @@ function ensureBgWorker() {
   } catch (e) { bgWorker = {}; }
 }
 function sendInit(to) {
+  NET.forceKf = true;
   netRelay(to, {k: 'init', seed: MAPSEED, map: MAP_SEL, settings: {...settings},
     teams: teams.map(t => ({idx: t.idx, species: t.species, name: t.name, cpu: t.cpu, owner: t.owner || null, ally: t.ally | 0})), carves: CARVES,
     um: units.map(u => [u.team, u.name, u.seed])});
 }
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 const UF = ['x', 'y', 'vx', 'vy', 'aim', 'anim', 'spin', 'hurtT', 'landT', 'hopT', 'fearT', 'happyT', 'walkingT', 'dyingT', 'sinkT', 'deathT', 'xrayT'];
-const UB = ['alive', 'drowned', 'onGround', 'knocked', 'winner', 'sliding', 'flip', 'chute', 'panic', 'stun', 'berserk'];
+const UB = ['alive', 'drowned', 'onGround', 'knocked', 'winner', 'sliding', 'flip', 'chute', 'panic', 'stun', 'berserk', 'grabbed'];
 const PK = ['type', 'x', 'y', 'vx', 'vy', 'fuse', 'mode', 'ang', 'dir', 'anim', 'team', 'life', 'spin', 'rest', 'col', 'home', 'locked'];
 function packUnit(u) {
   const a = UF.map(k => r2(u[k] || 0));
@@ -6852,7 +6937,32 @@ function netSnapshot() {
       aiPhase: G.ai && G.ai.phase, waterTarget: G.waterTarget}
   };
 }
-const SNAP_HZ = 40;
+// Bandbreite sparen: 25 Spielstände/s statt 40; ruhende Figuren und unveränderte Teile (Munition, Pumpen, Kisten …)
+// werden weggelassen, sobald sie 3 Spielstände lang gleich waren. Jede Sekunde (und nach Beitritt/Rückkehr) kommt ein
+// vollständiges Schlüsselbild (kf), damit verlorene Pakete nie länger als 1 s falsch anzeigen.
+const SNAP_HZ = 25, KF_EVERY = 25;
+const STICKY = ['p', 'c', 'm', 'f', 'tx', 'tr', 'pm', 'ol', 'pd', 'tm'];
+function netDelta(s) {
+  const H = NET.dh || (NET.dh = {n: 0, u: [], k: {}});
+  const kf = NET.forceKf || H.n % KF_EVERY === 0; NET.forceKf = false; H.n++;
+  if (kf) s.kf = 1;
+  s.u = s.u.map((a, i) => {
+    const j = a.join(','), h = H.u[i] || (H.u[i] = {j: '', same: 0});
+    if (h.j === j) h.same++; else { h.j = j; h.same = 0; }
+    return !kf && h.same >= 3 ? 0 : a;
+  });
+  for (const k of STICKY) {
+    const j = JSON.stringify(s[k]), h = H.k[k] || (H.k[k] = {j: '', same: 0});
+    if (h.j === j) h.same++; else { h.j = j; h.same = 0; }
+    if (!kf && h.same >= 3) delete s[k];
+  }
+  return s;
+}
+// Wiederholungsbilder kompakt: Figuren wie im Spielstand gepackt (statt aller ~40 Eigenschaften je Figur)
+function packFrame(F) {
+  return {...F, units: F.units.map(packUnit), projs: F.projs.map(p => packProj({...p})),
+    texts: F.texts.map(t => ({x: r1(t.x), y: r1(t.y), text: t.text, color: t.color, t: r2(t.t), big: t.big || undefined}))};
+}
 NET.snapAcc = 0;
 function netHostTick(dt) {
   if (!NET.ws || NET.ws.readyState !== 1) return;
@@ -6862,9 +6972,9 @@ function netHostTick(dt) {
   NET.snapAcc = Math.min(NET.snapAcc - 1 / SNAP_HZ, 1 / SNAP_HZ);
   if (state === 'replay' && REPLAY) {
     const P = REPLAY;
-    netRelay('all', {k: 'r', F: P.R.frames[P.fi], info: {title: P.title, slow: !!P.slow, pr: r2((P.fi - P.start) / Math.max(1, P.end - P.start)),
+    netRelay('all', {k: 'r', F: packFrame(P.R.frames[P.fi]), info: {title: P.title, slow: !!P.slow, pr: r2((P.fi - P.start) / Math.max(1, P.end - P.start)),
       age: r2(P.age), outT: r2(P.outT), shooter: P.R.shooter, team: P.R.team, focus: replayVictim(P)}}, true);
-  } else netRelay('all', {k: 's', s: netSnapshot()}, true);
+  } else netRelay('all', {k: 's', s: netDelta(netSnapshot())}, true);
 }
 function turnInput(local, dt) {
   const t = teams[G.teamIdx];
@@ -6918,6 +7028,15 @@ function netRelayMsg(from, d) {
   }
   else if (d.k === 's') {
     if (state !== 'net') return;
+    // Weggelassene Teile aus dem letzten Stand ergänzen; ohne Vorgänger auf das nächste Schlüsselbild warten
+    { const sn = d.s, prev = NET.lastRecv;
+      if (!sn.kf && !prev) return;
+      if (!sn.kf) {
+        sn.u = sn.u.map((a, i) => a === 0 ? prev.u[i] : a);
+        if (sn.u.some(a => !a)) return;
+        for (const k of STICKY) if (!(k in sn)) sn[k] = prev[k];
+      }
+      NET.lastRecv = sn; }
     const off = performance.now() - d.s.T;
     if (NET.lastSnapAt && performance.now() - NET.lastSnapAt > 1500) klog('netz', `Nach ${Math.round(performance.now() - NET.lastSnapAt)} ms wieder Daten vom Host`);
     NET.lastSnapAt = performance.now();
@@ -6935,6 +7054,7 @@ function netRelayMsg(from, d) {
     if (state !== 'net') return;
     NET.lastSnapAt = performance.now();   // Wiederholungsbilder sind auch ein Lebenszeichen des Hosts
     if (NET.view !== 'replay') { while (NET.evq.length) clientEvent(NET.evq.shift()); NET.rcx = undefined; NET.rcy = undefined; }
+    if (d.F && d.F.units && Array.isArray(d.F.units[0])) d.F.units = d.F.units.map((a, i) => { const b = NET.units[i] || {}; const u = {team: b.team, name: b.name, seed: b.seed}; unpackUnit(a, u); return u; });
     NET.view = 'replay'; NET.rF = d.F; NET.rinfo = d.info; }
   else if (d.k === 'lobby') { NET.inGame = false; state = 'menu'; showPanel('menu'); setMenuMode(); renderRoom(); }
 }
@@ -6948,7 +7068,7 @@ function clientInit(d) {
   NET.teamMeta = d.teams;
   { const keep = teams; teams = d.teams; setupAlliances(); teams = keep; }   // Allianzen wie beim Host
   NET.units = d.um.map(([team, name, seed]) => ({team, name, seed, hpDisp: settings.hp}));
-  NET.snaps = []; NET.offs = []; NET.lates = []; NET.delay = NET_DELAY_MIN; NET.evq = []; NET.off = 0; NET.lastSent = ''; NET.lastSentT = 0;
+  NET.snaps = []; NET.lastRecv = null; NET.offs = []; NET.lates = []; NET.delay = NET_DELAY_MIN; NET.evq = []; NET.off = 0; NET.lastSent = ''; NET.lastSentT = 0;
   TEAMSP = Array.from({length: MAXT}, (_, i) => i).map(i => (d.teams.find(t => t.idx === i) || {}).species || DEF_SPECIES[i]);
   NET.inGame = true; NET.view = 'game'; NET.lastTurn = -1; NET.base = null; NET.rcv = null;
   parts = []; texts = []; tracers = []; units = []; projs = []; crates = []; mines = []; teams = [];
@@ -6990,7 +7110,7 @@ function clientEvent(e) {
   }
   else if (e.t === 'over') { showMsg(e.title, e.text, [['Raum verlassen', netLeave, true]]); document.getElementById('msg').classList.add('wide'); }
 }
-const NET_DELAY_MIN = 60, NET_DELAY_MAX = 320;   // ms Puffer für gleichmäßige Darstellung (passt sich dem Netz-Jitter an)
+const NET_DELAY_MIN = 80, NET_DELAY_MAX = 320;   // ms Puffer für gleichmäßige Darstellung (passt sich dem Netz-Jitter an)
 const lerp = (a, b, k) => a + (b - a) * k;
 function applyNetState(sa, sb, k) {
   NET.hostState = sa.st;
@@ -8966,7 +9086,7 @@ function frameBody(now) {
     // langsamer Rechner (< 30 FPS): in bis zu 3 Teilschritten rechnen, damit das Spiel in Echtzeit bleibt
     const n = rdt > 0.036 ? Math.min(3, Math.ceil(rdt / 0.033)) : 1, sdt = n > 1 ? rdt / n : dt;
     CRASH.where = 'update';
-    for (let i = 0; i < n && state === 'play'; i++)
+    for (let i = 0; i < n && state === 'play' && !netHold(); i++)
       update(DBG.on && DBG.slow ? sdt * 0.3 : sdt, i === 0 ? inp : {...inp, firePressed: false, jump: false, flip: false, switchU: false, prevW: false, nextW: false, weaponNum: -1, any: false});
     CRASH.where = 'render';
     updateCamera(dt);
@@ -8981,12 +9101,13 @@ function frameBody(now) {
   } else if (state === 'replay') {
     const skip = just.size > 0 || pad.just.fire || pad.just.jump || pad.just.pause;
     if (skip && REPLAY.age > 0.3) endReplay();
-    else { CRASH.where = 'replay'; replayStep(dt); if (REPLAY) renderReplay(now); else render(now); }
+    else { CRASH.where = 'replay'; if (!netHold()) replayStep(dt); if (REPLAY) renderReplay(now); else render(now); }
   } else if (state === 'net') {
     clientFrame(dt, now, pad);
     gfxMonitor(dt);
   } else render(now);
   if (NET.role === 'host' && NET.inGame && state !== 'menu') { netHostTick(dt); ensureBgWorker(); }
+  if (NET.room || NET.reconnecting) drawNetBanner(now);
   const pb = state === 'play' ? 'block' : 'none'; if (pauseBtn.style.display !== pb) pauseBtn.style.display = pb;
   just.clear(); released.clear();
 }
