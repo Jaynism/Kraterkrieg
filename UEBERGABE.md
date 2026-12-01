@@ -635,6 +635,19 @@ tools/aihoming.py, tools/lan_homing.py, tools/keys.py.
   Farbe glühend → Rauchgrau, blendet am Ende aus. Bei „Grafik: schnell“ weniger Wülste, Pilz wird nie weggekürzt.
 Tests: tools/lan_kick.py, tools/tip.py, tools/megadbg.py (Bildfolge des Pilzes), tools/mega.py.
 
+## Realistischerer Atompilz, Röntgen-Skelett (01.12.2026, Teil 47)
+- **Atompilz neu** (`drawMushroom`, `MUSH_T = 7` s): weiche Rauchballen mit Licht von oben (`mushPuff`, radiale Verläufe statt
+  Comic-Kontur), Farbe von Glut (orange/gelb) zu Rauchgrau (`mix3`). Ablauf: weißgelber Feuerball → Stiel als Säule mit
+  nach oben wandernden Wirbeln (unten glüht es länger) → Kappe als rollender Ringwirbel (hinten/Kuppel/vorne) mit Glut an der
+  Unterseite → Kondensationsring (Wilson-Wolke) in den ersten 2 s → Bodenwelle aus Staub in Geländefarbe, die nach außen
+  rollt. Aufstieg bremst ab, Wind verweht die Kappe leicht (`p.wind`), am Ende löst sich alles auf. Nachts beleuchtet
+  der Pilz die Umgebung (`drawMoodOverlay`).
+- **Röntgen-Skelett:** `setXray(u, t)` setzt `u.xrayT` (Standard 1,3 s), `xrayOn()` blinkt ca. 6,5×/s; `drawUnit` zeichnet
+  dann statt Körper/Hut `drawXray()`: durchscheinender, blau leuchtender Umriss mit zitternden Knochen und Schädel.
+  Ausgelöst durch Megabombe (alle im Radius, 1,6 s), Taser-Treffer, Stromschlag in Pfützen, Blitze (Sudden Death,
+  Debug) und den Zugriff des Donnervogels. `xrayT` läuft wie `hurtT` ab und ist im Snapshot (`UF`).
+Tests: tools/megadbg.py (Bildfolge), tools/xray.py.
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)
