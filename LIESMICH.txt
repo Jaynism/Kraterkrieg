@@ -45,7 +45,10 @@ Capture the Flag (eigene CTF-Karten, Seite A links / B rechts, 2 Eroberungen gew
 
 Verbindungsabbruch: Reisst die Verbindung kurz ab, wartet der Server 60 s – das Spiel geht danach weiter
 (beim Host pausiert es solange, fuer einen Gast spielt solange der Computer). Gaeste duerfen die Seite neu laden,
-der HOST NICHT (sonst ist das Spiel weg). Kill-Replays lassen sich in der Lobby per Haekchen abschalten.
+auch der Host (dann uebernimmt sofort der dienstaelteste Spieler). Kill-Replays lassen sich in der Lobby per
+Haekchen abschalten.
+Host-Wechsel: Ist der Host 15 s weg, wird der dienstaelteste verbliebene Spieler neuer Host. Der gerade laufende
+Zug beginnt dann neu, alles davor bleibt erhalten. Kommt der alte Host zurueck, spielt er als normaler Spieler weiter.
 
 Laggt es? Der Host sollte der stärkste Rechner sein, am besten per LAN-Kabel. Nach einem
 Update immer server.js neu starten und alle Browser-Fenster neu laden.

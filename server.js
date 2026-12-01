@@ -49,6 +49,7 @@ let nextId = 1;
 // Kurz weg (WLAN-Aussetzer, Energiesparen, Neuladen beim Gast): Platz/Raum bleibt GRACE_MS lang reserviert.
 // Wer mit seinem Token (aus 'welcome') zurückkommt, übernimmt seine alte ID samt Team; beim Host läuft das Spiel weiter.
 const GRACE_MS = 60000;
+const MIGRATE_MS = 15000;   // so lange wartet ein Raum auf seinen Host, dann übernimmt der dienstälteste verbliebene Spieler
 const away = new Map();   // token -> {id, name, room, timer, host}
 const nameOf = id => clients.get(id)?.name || [...away.values()].find(a => a.id === id)?.name || '?';
 const isAway = id => [...away.values()].some(a => a.id === id);
@@ -179,7 +180,7 @@ function leaveRoom(c, kicked = false, closeReason = '') {
       const m = clients.get(id);
       if (m) { m.room = null; m.send({t: 'closed', reason: closeReason || 'Der Host hat den Raum geschlossen.'}); }
     }
-    for (const [tk, a] of away) if (a.room === r.id) { clearTimeout(a.timer); away.delete(tk); }
+    for (const [tk, a] of away) if (a.room === r.id) { clearTimeout(a.timer); clearTimeout(a.mtimer); away.delete(tk); }
     rooms.delete(r.id);
     console.log(`- Raum „${r.name}“ geschlossen`);
     slog(`Raum „${r.name}“ geschlossen (Host ${c.name} weg)`);
@@ -201,6 +202,7 @@ function goAway(c, r) {
     slog(`${c.name} ist nicht zurückgekommen (${GRACE_MS / 1000} s) – verlässt „${r.name}“`);
     leaveRoom({id: c.id, name: c.name, room: r.id, send() {}}, false, host ? 'Der Host ist nicht zurückgekommen – der Raum wurde geschlossen.' : '');
   }, GRACE_MS);
+  if (host) a.mtimer = setTimeout(() => migrateHost(r, a), MIGRATE_MS);
   away.set(c.token, a);
   slog(`${c.name}${host ? ' (Host)' : ''} hat die Verbindung zu „${r.name}“ verloren – Platz bleibt ${GRACE_MS / 1000} s reserviert`);
   console.log(`  ⚠ ${c.name} weg – wartet ${GRACE_MS / 1000} s auf Rückkehr`);
@@ -208,6 +210,20 @@ function goAway(c, r) {
   if (host) for (const id of r.members) clients.get(id)?.send(msg);
   else clients.get(r.host)?.send(msg);
   roomChat(r, {sys: true, text: `${c.name}${host ? ' (Host)' : ''} hat die Verbindung verloren – warte bis zu ${GRACE_MS / 1000} s …`, ts: Date.now()});
+  sendRoomState(r); broadcastRooms();
+}
+// Host-Wechsel: der dienstälteste noch verbundene Teilnehmer (Reihenfolge des Beitritts) wird Host.
+// Er baut das Spiel aus der letzten Sicherung (Zugbeginn) neu auf; der alte Host wird bei Rückkehr normaler Spieler.
+function migrateHost(r, a, force = false) {
+  if (!rooms.has(r.id) || r.host !== a.id || (!force && ![...away.values()].includes(a))) return;
+  const next = [...r.members].find(id => id !== a.id && clients.get(id) && !isAway(id));
+  if (!next) { slog(`Raum „${r.name}“: Host weg, aber niemand da, der übernehmen könnte`); return; }
+  r.host = next; a.host = false;
+  const nn = clients.get(next).name;
+  slog(`Raum „${r.name}“: Host ${a.name} seit ${MIGRATE_MS / 1000} s weg – ${nn} übernimmt als Host`);
+  console.log(`  ⇄ ${nn} ist jetzt Host von „${r.name}“`);
+  for (const id of r.members) clients.get(id)?.send({t: 'hostChanged', host: next, name: nn, old: a.id, oldName: a.name});
+  roomChat(r, {sys: true, text: `${a.name} ist nicht zurückgekommen – ${nn} ist jetzt Host. Der laufende Zug beginnt neu.`, ts: Date.now()});
   sendRoomState(r); broadcastRooms();
 }
 // Rückkehr: neue Verbindung übernimmt ID, Namen und Raum der alten
@@ -219,7 +235,10 @@ function resume(c, token, hasGame) {
     live.replaced = true; live.close();
   }
   if (!a) return false;
+  // Host hat die Seite neu geladen (Spielstand weg): sofort an den dienstältesten Spieler übergeben, er selbst steigt als Gast ein
+  { const r0 = a.room && rooms.get(a.room); if (a.host && !hasGame && r0 && r0.state === 'playing' && r0.host === a.id) migrateHost(r0, a, true); }
   if (a.timer) clearTimeout(a.timer);
+  if (a.mtimer) clearTimeout(a.mtimer);
   away.delete(token);
   const r = a.room && rooms.get(a.room);
   if (!r || !r.members.has(a.id)) return false;

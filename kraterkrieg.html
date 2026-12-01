@@ -4421,6 +4421,7 @@ function startSuddenDeath(fx) {
   return ' · ☠️ SUDDEN DEATH' + (G.sdKind ? ': ' + SD_NAMES[G.sdKind] : '') + '!';
 }
 function startTurn() {
+  if (NET.role === 'host' && NET.inGame) netBackup();   // Sicherung für einen möglichen Host-Wechsel (alles liegt still)
   const prevIdx = G.teamIdx;
   // alle verbliebenen Teams machen Pause? → warten, bis jemand zurückkommt
   if (teams.every(t => !t.units.some(u => u.alive) || teamPanic(t))) { G.phase = 'panic'; G.banner = '☕ Alle machen Pause …'; G.bannerT = 2; return; }
@@ -6683,12 +6684,29 @@ function netMsg(m) {
     const was = NET.reconnecting; NET.reconnecting = false;
     if (m.resumed) {
       klog('netz', `Wieder im Raum (${m.host ? 'Host' : 'Gast'}, ${m.state})`); setStatus('🟢 Wieder verbunden');
+      if (!m.host && NET.role === 'host' && NET.inGame) {   // inzwischen hat ein anderer übernommen: als Gast neu einsteigen
+        klog('netz', 'Ein anderer Spieler ist inzwischen Host – steige als Gast wieder ein');
+        NET.inGame = false; REPLAY = null; state = 'menu'; MENU_MODE = 'room'; showPanel('menu'); setMenuMode();
+        $('err').textContent = 'Während du weg warst, hat ein anderer Spieler als Host übernommen – du steigst gleich wieder ein …';
+      }
       NET.role = m.host ? 'host' : 'client';
       if (NET.role === 'host' && NET.inGame) { NET.out = []; NET.forceKf = true; sendInit('all'); }   // Gäste bekommen den vollständigen Stand neu
       else if (!NET.inGame) { MENU_MODE = 'room'; NET.lastSettings = ''; showPanel('menu'); setMenuMode(); }
     } else if (was && (NET.room || NET.inGame)) {
       klog('netz', 'Rückkehr ins Spiel nicht möglich (Platz verfallen)');
       leaveNetGame(); showLobby('Die Verbindung war zu lange weg – zurück ins Spiel ging leider nicht mehr.');
+    }
+  }
+  else if (m.t === 'hostChanged') {
+    NET.hostAwayUntil = 0;
+    klog('netz', `Host-Wechsel: ${m.name} übernimmt (vorher ${m.oldName})`);
+    if (m.host === NET.myId) {
+      if (NET.inGame || state === 'net') {
+        let ok = false;
+        try { ok = hostTakeover(m.old, m.oldName); } catch (e) { klog('netz', 'Übernahme fehlgeschlagen: ' + (e && e.stack || e)); console.error(e); }
+        if (!ok) { NET.inGame = false; NET.role = 'host'; state = 'menu'; MENU_MODE = 'room'; showPanel('menu'); setMenuMode(); netSend({t: 'state', s: 'lobby'});
+          $('err').textContent = 'Der Host ist weg und das Spiel ließ sich nicht wiederherstellen – du bist jetzt Host und kannst neu starten.'; }
+      } else NET.role = 'host';
     }
   }
   else if (m.t === 'hostAway') { NET.hostAwayUntil = Date.now() + m.secs * 1000; klog('netz', 'Host hat die Verbindung verloren – warte'); }
@@ -6885,8 +6903,78 @@ function ensureBgWorker() {
     };
   } catch (e) { bgWorker = {}; }
 }
+// ---------- Host-Wechsel: Sicherung des vollständigen Spielstands zu jedem Zugbeginn
+// Verweise auf Figuren/Teams/Öl/Kisten werden als Index gespeichert ({$u: i} …), Infinity als {$inf: 1}.
+function bkClone(v, R, depth = 0) {
+  if (v === Infinity) return {$inf: 1};
+  if (v === -Infinity) return {$inf: -1};
+  if (v === null || typeof v !== 'object') return typeof v === 'function' ? undefined : (typeof v === 'number' && !isFinite(v) ? 0 : v);
+  if (depth > 0) for (const [k, arr] of R) { const i = arr.indexOf(v); if (i >= 0) return {[k]: i}; }
+  if (depth > 6) return null;
+  if (Array.isArray(v)) return v.map(x => bkClone(x, R, depth + 1));
+  if (v instanceof HTMLElement || v instanceof CanvasRenderingContext2D || v instanceof Map || v instanceof Set) return undefined;
+  const o = {};
+  for (const k in v) { const c = bkClone(v[k], R, depth + 1); if (c !== undefined) o[k] = c; }
+  return o;
+}
+// Objekt selbst kopieren (nicht durch einen Verweis ersetzen), seine Felder mit Verweisen
+function bkTop(o, R) { const r = {}; for (const k in o) { const c = bkClone(o[k], R, 1); if (c !== undefined) r[k] = c; } return r; }
+function bkRevive(v, L) {
+  if (v === null || typeof v !== 'object') return v;
+  if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) v[i] = bkRevive(v[i], L); return v; }
+  const ks = Object.keys(v);
+  if (ks.length === 1 && ks[0][0] === '$') { const k = ks[0]; if (k === '$inf') return v.$inf * Infinity; if (L[k]) return L[k][v[k]] || null; }
+  for (const k of ks) v[k] = bkRevive(v[k], L);
+  return v;
+}
+function makeBackup() {
+  const R = [['$u', units], ['$t', teams], ['$o', oils], ['$c', crates]];
+  const g = {};
+  for (const k in G) if (!['cur', 'sheep', 'dropCrate', 'rope', 'ropeIn', 'ai', 'berserk', 'boomProj'].includes(k)) g[k] = G[k];
+  return {v: 1, seed: MAPSEED, map: MAP_SEL, carves: CARVES, settings: bkClone(settings, []),
+    units: units.map(u => bkTop({...u, perch: null, lastDmgText: null}, R)),
+    teams: teams.map(t => bkTop(t, R)), crates: crates.map(c => bkTop(c, R)), mines: bkClone(mines, R),
+    oils: oils.map(o => bkTop(o, R)), pumps: bkClone(pumps, R), puddles: bkClone(puddles, R),
+    G: bkTop(g, R), waterY, wind, host: NET.myId};
+}
+function netBackup() {
+  try { NET.lastBk = makeBackup(); netRelay('all', {k: 'bk', s: NET.lastBk}); } catch (e) { klog('netz', 'Sicherung fehlgeschlagen: ' + e.message); }
+}
+// Übernahme: dieser Gast wird Host und setzt das Spiel am Beginn des unterbrochenen Zugs fort
+function hostTakeover(oldId, oldName) {
+  const B = NET.backup;
+  if (!B) { klog('netz', 'Host-Wechsel: keine Sicherung vorhanden'); return false; }
+  klog('netz', `Übernehme als Host (Sicherung von Zug ${B.G.turnNo})`);
+  const b = JSON.parse(JSON.stringify(B));
+  Object.assign(settings, bkRevive(b.settings, {}));
+  genMap(b.map.typeSel, b.map.themeSel, b.map.sizeSel, b.seed);
+  for (const c of b.carves) { if (c[0] === 'g') placeGirder(c[1], c[2], c[3], true); else if (c[0] === 's') placeSpike(c[1], c[2], c[3], c[4], true); else carve(c[0], c[1], c[2]); }
+  units = b.units; teams = b.teams; crates = b.crates; oils = b.oils;
+  const L = {$u: units, $t: teams, $o: oils, $c: crates};
+  bkRevive(units, L); bkRevive(teams, L); bkRevive(crates, L); bkRevive(oils, L);
+  mines = bkRevive(b.mines, L) || []; pumps = bkRevive(b.pumps, L) || []; puddles = bkRevive(b.puddles, L) || [];
+  for (const u of units) u.hpDisp = u.hp;
+  for (const t of teams) {
+    if (t.owner === oldId) { t.cpu = true; t.away = true; }   // Team des alten Hosts spielt der Computer, bis er zurück ist
+  }
+  TEAMSP = Array.from({length: MAXT}, (_, i) => i).map(i => (teams.find(t => t.idx === i) || {}).species || DEF_SPECIES[i]);
+  setupAlliances();
+  projs = []; parts = []; texts = []; tracers = []; foes = [];
+  waterY = b.waterY; wind = b.wind;
+  G = Object.assign(bkRevive(b.G, L), {cur: null, sheep: null, dropCrate: null, rope: null, ropeIn: {}, berserk: null, boomProj: null});
+  clouds = Array.from({length: MAP.theme.clouds}, () => ({x: Math.random() * 3000, y: 40 + Math.random() * 220, s: 0.6 + Math.random() * 0.9}));
+  REPLAY = null; REC = {active: false}; NET.lastBk = null;
+  NET.role = 'host'; NET.inGame = true; NET.out = []; NET.remote = {}; NET.dh = null; NET.view = 'game'; NET.hostAwayUntil = 0;
+  state = 'play'; hideOverlay();
+  startTurn();   // derselbe Zug beginnt neu (Sicherung stammt vom Zugbeginn)
+  G.banner = `⇄ Neuer Host: ${NET.myName} · ${G.banner}`; G.bannerT = 3;
+  cam.x = G.cur.x - viewW() / 2; cam.y = G.cur.y - viewH() / 2;
+  sendInit('all');
+  return true;
+}
 function sendInit(to) {
   NET.forceKf = true;
+  if (NET.lastBk) netRelay(to, {k: 'bk', s: NET.lastBk});   // auch (wieder) Beigetretene brauchen die Sicherung für einen Host-Wechsel
   netRelay(to, {k: 'init', seed: MAPSEED, map: MAP_SEL, settings: {...settings},
     teams: teams.map(t => ({idx: t.idx, species: t.species, name: t.name, cpu: t.cpu, owner: t.owner || null, ally: t.ally | 0})), carves: CARVES,
     um: units.map(u => [u.team, u.name, u.seed])});
@@ -7021,6 +7109,7 @@ function netRelayMsg(from, d) {
     else if (d.k === 'panic') { if (NET.inGame && G) setTeamPanic(from, !!d.on); }
     return;
   }
+  if (d.k === 'bk') { NET.backup = d.s; return; }
   if (d.k === 'init') clientInit(d);
   else if (d.k === 'e') {
     if (state !== 'net') return;

@@ -675,6 +675,25 @@ Ursache des „Crashs“ beim 8-Spieler-Test: Riss die Verbindung des Hosts kurz
   wird mit den Raum-Einstellungen synchronisiert (`syncReplayChk`), für Gäste gesperrt.
 Tests: tools/lan_reconnect.py (Gast weg, Host weg, Ersetzen, Neuladen Gast/Host, Häkchen), tools/lan_bw.py, tools/soak8.py.
 
+## Host-Wechsel (01.12.2026, Teil 49)
+Ist der Host 15 s weg (`MIGRATE_MS`), übernimmt der dienstälteste noch verbundene Teilnehmer (Beitrittsreihenfolge
+`r.members`) als Host; das Spiel läuft ab dem Beginn des unterbrochenen Zugs weiter.
+- **Sicherung:** `startTurn()` ruft beim Host zuerst `netBackup()` auf (alles liegt still): `makeBackup()` = Karten-Seed,
+  `CARVES`, Einstellungen, alle Figuren/Teams/Kisten/Minen/Öl/Pumpen/Pfützen, `G` (ohne Laufzeit-Verweise), Wasser, Wind.
+  Verweise werden als Index gespeichert (`bkClone`/`bkTop`: `{$u|$t|$o|$c: i}`, Infinity `{$inf}`), `bkRevive` stellt sie
+  wieder her. Größe ~11–15 KB, 1× pro Zug als `{k:'bk'}` an alle; Gäste merken sich `NET.backup`. `sendInit` schickt die
+  letzte Sicherung (`NET.lastBk`) mit, damit auch (wieder) Beigetretene übernehmen können.
+- **Server:** `goAway` des Hosts startet `a.mtimer` → `migrateHost(r, a)`: `r.host` = neuer Host, `a.host = false`,
+  `{t:'hostChanged', host, name, old, oldName}` an alle, Chat-Hinweis. Lädt der Host die Seite neu (`hello` mit
+  `hasGame:false`), wird sofort übergeben (`force`) und er steigt als Gast wieder ein; nur ohne andere Spieler wird der
+  Raum geschlossen. Kommt der alte Host später zurück, ist er normaler Spieler (`memberBack` → Team zurück, `sendInit`).
+- **Client:** `hostChanged` an mich → `hostTakeover(old)`: Karte neu erzeugen + Geländeänderungen, Stand aus der Sicherung,
+  Team des alten Hosts spielt der Computer (`cpu + away`), `startTurn()` (gleiche Mannschaft wie im abgebrochenen Zug),
+  `sendInit('all')`. Ohne Sicherung: zurück in den Raum, neuer Host kann neu starten. Alter Host, der als Gast
+  zurückkehrt, verwirft sein lokales Spiel und wartet auf `init`.
+Tests: tools/lan_migrate.py (Host weg → Anna übernimmt, Spiel läuft weiter, alter Host kommt als Gast zurück),
+tools/bkround.py (Sicherung/Wiederherstellung in FFA, Missionen, CTF), tools/lan_reconnect.py (Host lädt neu → Gast übernimmt).
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)

@@ -47,7 +47,8 @@ try:
     if H.evaluate("!document.getElementById('lobby').classList.contains('hidden') || state !== 'menu'") is False: pass
     H.click('#btnLan') if H.is_visible('#btnLan') else None
     H.wait_for_timeout(3000)
-    print('Host neu geladen -> Gast', C.evaluate("[state, NET.inGame, document.getElementById('netStatus').textContent]"))
+    H.wait_for_timeout(3000)
+    print('Host neu geladen -> Gast', C.evaluate("[state, NET.role, NET.inGame, G && G.turnNo]"), '| alter Host', H.evaluate("[state, NET.role, NET.inGame, G && G.turnNo]"))
     print('Server:', *[l for l in out if '⚠' in l or '✓' in l or 'Raum' in l][-8:], sep='\n  ')
     print('errors', errs); b.close()
 finally:
