@@ -87,3 +87,5 @@ Neuer Sudden Death "Spinnenwald": gruseliger Wald voller Spinnweben, klebrige Ne
 steckt bis zum naechsten Zug fest) und eine Riesenspinne, die Festhaengende manchmal einspinnt und mitnimmt.
 Sudden Death: die Kamera springt nicht mehr zu Lavabrocken & Co., sie schwenkt nur kurz hin, wenn etwas ins Bild kommt.
 Vulkan theatralischer; Spinnenwald faerbt das Gelaende und laesst Baeume wachsen; Computergegner suchen sich bessere Schusspositionen.
+Spinnenwald-Baeume sind feste Hindernisse; Bohrer nur direkt am Fels; KI kann Lenkrakete und Super-Schaf; Kamera bleibt
+bei Zielwaffen (Luftschlag, Buddha, Lenkrakete) beim Zielkreuz und schiebt am Bildrand weiter.

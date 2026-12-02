@@ -841,7 +841,7 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('mousemove', e => {
   mouse.x = e.clientX * DPR; mouse.y = e.clientY * DPR;
   WUI.hover = weaponAt(mouse.x, mouse.y); cv.style.cursor = WUI.hover >= 0 ? 'pointer' : '';
-  mouse.wx = cam.x + mouse.x / zoom; mouse.wy = cam.y + mouse.y / zoom;
+  mouse.wx = cam.x + mouse.x / zoom; mouse.wy = cam.y + mouse.y / zoom; mouse.t = performance.now();
   if (mouse.drag) {
     cam.x -= (e.clientX - mouse.lx) * DPR / zoom; cam.y -= (e.clientY - mouse.ly) * DPR / zoom;
     cam.manual = 3; mouse.lx = e.clientX; mouse.ly = e.clientY;
@@ -940,7 +940,7 @@ function voice(u, kind, cd = 0.45) {
   rawVoice(u.team, kind);
 }
 let settings = {unlock: 'delay', replay: 'kills', units: 4, turn: 45, hp: 150, aiNoise: 0.045, sdRound: 10, sdMode: 'water', sdFx: 'zufall', crates: 0.55, weather: 'zufall', mood: 'zufall'};
-let crates = [], mines = [], webs = [], WEB_ID = 0;
+let crates = [], mines = [], webs = [], WEB_ID = 0, sptrees = [];
 let teams = [], units = [], projs = [], parts = [], texts = [], tracers = [], foes = [], puddles = [];
 let mask = null, decoMask = null, waterY = H - 80, wind = 0;
 let G = null;
@@ -1652,7 +1652,7 @@ function carveCanvas(c, x, y, r) {
   c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
   c.restore();
 }
-function terrCanvas(c, e) { if (e[0] === 'g') girderCanvas(c, e[1], e[2], e[3]); else if (e[0] === 's') spikeCanvas(c, e[1], e[2], e[3], e[4]); else carveCanvas(c, e[0], e[1], e[2]); }
+function terrCanvas(c, e) { if (e[0] === 't') treeCanvas(c, e[1], e[2], e[3], e[4], e[5]); else if (e[0] === 'g') girderCanvas(c, e[1], e[2], e[3]); else if (e[0] === 's') spikeCanvas(c, e[1], e[2], e[3], e[4]); else carveCanvas(c, e[0], e[1], e[2]); }
 // ---------- Knochen & Knochentürme (Blutregen): wachsen aus dem Boden und bleiben als festes Gelände stehen
 // h < 52: ein einzelner riesiger Knochen (schräg), sonst ein Turm aus Wirbeln mit Rippen und Schädel obendrauf
 const BONE_PAL = {bone: '#ece0c8', shade: '#b8a684', dark: '#8a7a5c', ink: '#1a1325', sock: '#1a0306', horn: '#3b2620', eye: 'rgba(248,113,113,.9)', blood: '#9f1239', lash: '#5b1a1a'};
@@ -3328,7 +3328,7 @@ function sdStep(dt) {
     G.sdSpikeT = (G.sdSpikeT === undefined ? 4 : G.sdSpikeT) - dt;
     if (G.sdSpikeT <= 0) { G.sdSpikeT = 26 + Math.random() * 8; const n = Math.random() < 0.35 ? 2 : 1; for (let i = 0; i < n; i++) spawnSdSpike(); }
   }   // Uhr für echte Einschläge, läuft über Züge weiter
-  if (G.sdKind === 'spider') return;   // Netze entstehen zu Zugbeginn, die Spinne kommt nur zu Festhängenden
+  if (G.sdKind === 'spider') { if (sptrees.length) stepSpiderTrees(dt); return; }   // Netze entstehen zu Zugbeginn, die Spinne kommt nur zu Festhängenden
   if (G.sdKind === 'deep') {   // etwa alle 30 s Zugzeit kommt das Monster aus der Tiefe
     G.deepT = (G.deepT === undefined ? 6 : G.deepT) - dt;
     if (G.deepT <= 0 && !foes.some(f => f.kind === 'deep')) { G.deepT = 26 + Math.random() * 8; spawnDeep(); }
@@ -4902,7 +4902,7 @@ function newGame() {
   if (!mapReady) genMap(settings.mapType, settings.mapTheme, settings.mapSize);
   mapReady = false;
   waterY = H - 80;
-  units = []; projs = []; parts = []; texts = []; tracers = []; crates = []; mines = []; webs = []; foes = []; puddles = []; pumps = []; oils = []; PUD.t = 0; PUD.scanT = 0;
+  units = []; projs = []; parts = []; texts = []; tracers = []; crates = []; mines = []; webs = []; sptrees = []; foes = []; puddles = []; pumps = []; oils = []; PUD.t = 0; PUD.scanT = 0;
   TEAMSP = Array.from({length: MAXT}, (_, i) => i).map(i => (teams.find(t => t.idx === i) || {}).species || DEF_SPECIES[i]);
   setupAlliances(); interleaveTeams();
   const total = teams.length * settings.units;
@@ -5533,7 +5533,7 @@ function startSuddenDeath(fx) {
   if (settings.sdMode === 'onehp' && !SD_DMG.includes(G.sdKind)) for (const u of units) if (u.alive && u.hp > 0) u.hp = 1;
   if (G.sdKind === 'eruption') G.sdRockT = 3;
   if (G.sdKind === 'deep') G.deepT = 6;
-  if (G.sdKind === 'spider') { const n = webMax(); for (let i = 0; i < n; i++) spawnWeb(); }
+  if (G.sdKind === 'spider') { const n = webMax(); for (let i = 0; i < n; i++) spawnWeb(); spawnSpiderTrees(); }
   return ' · ☠️ SUDDEN DEATH' + (G.sdKind ? ': ' + SD_NAMES[G.sdKind] : '') + '!';
 }
 function startTurn() {
@@ -5681,7 +5681,10 @@ function fire(power) {
   } else if (w.id === 'borer') {
     // Bohrer: bohrt sich in Zielrichtung (gerade oder schräg) durchs Gelände, Leertaste stoppt
     u.aim = Math.max(-BORER_MAX, Math.min(BORER_MAX, u.aim));
-    G.borerT = 4.5; G.borerAge = 0; G.borerAcc = 0; G.borerDir = {x: u.facing * Math.cos(u.aim), y: -Math.sin(u.aim)};
+    if (!borerRock(u, {x: u.facing * Math.cos(u.aim), y: -Math.sin(u.aim)}, 6, 24)) {   // nur, wenn die Spitze am Fels ansetzt
+      texts.push({x: u.x, y: u.y - 30, text: 'Kein Fels zum Bohren!', color: '#fca5a5', t: 1.3}); SFX.clink(); return;
+    }
+    G.borerT = 4.5; G.borerAir = 0; G.borerAge = 0; G.borerAcc = 0; G.borerDir = {x: u.facing * Math.cos(u.aim), y: -Math.sin(u.aim)};
     G.fired = true; G.canFire = false; G.charging = false; G.retreat = -1;
   } else if (w.id === 'sniper') {
     sniper(u);
@@ -5745,8 +5748,15 @@ function batSwing(u) {
 
 // Bohrer: Figur wird in Bohrrichtung mitgezogen, vorne wird ein Tunnel freigefräst
 const BORER_V = 52;
+// Fels vor der Bohrerspitze? (Strahl in Bohrrichtung, etwas Breite links/rechts)
+function borerRock(u, d, from, to) {
+  for (let r = from; r <= to; r += 2) for (const o of [-5, 0, 5]) if (solid(u.x + d.x * r - d.y * o, u.y - 1 + d.y * r + d.x * o)) return true;
+  return false;
+}
 function borerStep(dt) {
   const u = G.cur, d = G.borerDir;
+  // durchgebrochen (vor der Spitze nur noch Luft)? -> aufhören, nicht in die Luft weiterbohren
+  if (borerRock(u, d, 10, 30)) G.borerAir = 0; else if ((G.borerAir = (G.borerAir || 0) + dt) > 0.12) { borerStop(); return; }
   G.borerAcc += dt;
   while (G.borerAcc > 0.05) {
     G.borerAcc -= 0.05;
@@ -6464,9 +6474,9 @@ function startReplay(R, next) {
   const start = Math.max(0, first - 150, end - 480);   // höchstens ~8 s Material (lange Fallen-Szenen)
   const c = R.tcv.getContext('2d');
   let ei = 0;
-  while (ei < R.events.length && R.events[ei].f <= start) { const e = R.events[ei++]; if (e.t === 'carve') carveCanvas(c, e.x, e.y, e.r); else if (e.t === 'girder') girderCanvas(c, e.x, e.y, e.a); else if (e.t === 'spike') spikeCanvas(c, e.x, e.y, e.h, e.dir); }
+  while (ei < R.events.length && R.events[ei].f <= start) { const e = R.events[ei++]; if (e.t === 'carve') carveCanvas(c, e.x, e.y, e.r); else if (e.t === 'tree') treeCanvas(c, e.x, e.y, e.n, e.k, e.dir); else if (e.t === 'girder') girderCanvas(c, e.x, e.y, e.a); else if (e.t === 'spike') spikeCanvas(c, e.x, e.y, e.h, e.dir); }
   REPLAY = {R, next, start, end, fi: start, t: start, ei, ctx: c, parts: [], shake: 0, imp, title: replayTitle(R), age: 0, outT: 0};
-  if (NET.role === 'host' && NET.inGame) NET.out.push({t: 'rs', ht: performance.now(), ci: R.carveIdx, pre: R.events.filter(e => (e.t === 'carve' || e.t === 'girder' || e.t === 'spike') && e.f <= start).map(e => e.t === 'girder' ? ['g', e.x, e.y, e.a] : e.t === 'spike' ? ['s', e.x, e.y, e.h, e.dir] : [e.x, e.y, e.r])});
+  if (NET.role === 'host' && NET.inGame) NET.out.push({t: 'rs', ht: performance.now(), ci: R.carveIdx, pre: R.events.filter(e => (e.t === 'carve' || e.t === 'girder' || e.t === 'spike' || e.t === 'tree') && e.f <= start).map(e => e.t === 'girder' ? ['g', e.x, e.y, e.a] : e.t === 'spike' ? ['s', e.x, e.y, e.h, e.dir] : e.t === 'tree' ? ['t', e.x, e.y, e.n, e.k, e.dir] : [e.x, e.y, e.r])});
   state = 'replay';
   tone(880, 0.08, 'square', 0.05); tone(1320, 0.12, 'square', 0.05, null, 0.08);
 }
@@ -6490,6 +6500,7 @@ function replayStep(dt) {
       if (NET.role === 'host' && NET.inGame && e.t !== 'kill' && e.t !== 'hit') NET.out.push({...e, rp: 1, ht: performance.now()});
       if (e.t === 'carve') carveCanvas(P.ctx, e.x, e.y, e.r);
       else if (e.t === 'girder') girderCanvas(P.ctx, e.x, e.y, e.a);
+      else if (e.t === 'tree') treeCanvas(P.ctx, e.x, e.y, e.n, e.k, e.dir);
       else if (e.t === 'spike') spikeCanvas(P.ctx, e.x, e.y, e.h, e.dir);
       else if (e.t === 'boom') { explodeFx(e.x, e.y, e.r, P.parts); P.shake = Math.min(18, P.shake + e.r / 5); }
       else if (e.t === 'mush') mushroomFx(e.x, e.y, e.r, P.parts);
@@ -6729,6 +6740,7 @@ function control(dt, inp) {
     const sp = 520 * dt;
     if (inp.left) G.tgt.x -= sp; if (inp.right) G.tgt.x += sp;
     if (inp.up) G.tgt.y -= sp; if (inp.down) G.tgt.y += sp;
+    if (inp.left || inp.right || inp.up || inp.down) G.tgtKeyT = performance.now();
     G.tgt.x = Math.max(0, Math.min(W, G.tgt.x)); G.tgt.y = Math.max(-200, Math.min(waterY, G.tgt.y));
     if (w.id === 'girder') {   // Träger drehen: Enter / ⌫
       if (inp.jump) G.gAng = ((G.gAng || 0) + Math.PI / 8) % Math.PI;
@@ -6835,6 +6847,60 @@ function rayHit(u, facing, angle) {
 }
 
 function openSky(x, y) { for (let yy = y - 14; yy > 0; yy -= 3) if (solid(x, yy)) return false; return true; }
+// ---------- KI: Lenkrakete – Abschusswinkel und Kraft per Flugsimulation suchen (Ballistik bis HOME_DELAY, dann Lenkung)
+let AI_FAST = false;
+function aiHomingPlan(u, v) {
+  let best = null;
+  const fc0 = v.x >= u.x ? 1 : -1;
+  for (const facing of [fc0, -fc0]) for (let a = -0.1; a <= 1.5; a += 0.2) for (const pw of [0.45, 0.65, 0.85]) {
+    const p = makeProj(u, 'homing', facing, a, pw); p.home = {x: v.x, y: v.y}; p.homeD = HOME_DELAY;
+    let end = null;
+    for (let t = 0; t < 6.5; t += 1 / 30) { const r = stepProj(p, 1 / 30, true); if (r) { end = r === 'explode' ? p : null; break; } }
+    if (!end) continue;
+    const d = Math.hypot(end.x - v.x, end.y - v.y), selfD = Math.hypot(end.x - u.x, end.y - u.y);
+    if (selfD < 60) continue;   // trifft sich selbst
+    if (!best || d < best.d) best = {d, facing, angle: a, power: pw, x: end.x, y: end.y};
+    if (best.d < 12) return best;
+  }
+  return best && best.d < 60 ? best : null;
+}
+// ---------- KI: Super-Schaf – Steuerung (Ziel anfliegen, Hindernissen ausweichen) und Probeflug für die Planung
+const angDiff = (a, b) => { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
+function sheepClear(s, a, L) {
+  const ca = Math.cos(a), sa = Math.sin(a);
+  for (let r = 8; r <= L; r += 4) { const x = s.x + ca * r, y = s.y + sa * r; if (solid(x, y) || solid(x - sa * 6, y + ca * 6) || solid(x + sa * 6, y - ca * 6) || y > waterY - 6) return r; }
+  return L + 1;
+}
+function sheepSteer(s, tx, ty) {
+  const want = Math.atan2(ty - s.y, tx - s.x), dist = Math.hypot(tx - s.x, ty - s.y), L = Math.max(24, Math.min(dist - 12, 100));
+  let goal = want;
+  if (sheepClear(s, want, L) <= L || sheepClear(s, s.ang, 60) <= 60) {   // Weg versperrt: freieste Richtung nahe dem Kurs
+    let best = null;
+    for (const da of [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2, -1.7, 1.7, -2.3, 2.3]) {
+      const a = s.ang + da, c = Math.min(110, sheepClear(s, a, 110)), sc = c * 2 - Math.abs(angDiff(a, want)) * 22 - Math.abs(da) * 6;
+      if (!best || sc > best.sc) best = {a, sc};
+    }
+    if (sheepClear(s, want, L) <= L) goal = best.a;
+    else goal = Math.abs(angDiff(best.a, s.ang)) < 0.3 ? want : best.a;
+  }
+  const d = angDiff(goal, s.ang);
+  return Math.abs(d) < 0.06 ? 0 : Math.sign(d);
+}
+function aiSheepSim(u, v, facing) {
+  const s = {x: u.x + facing * 34, y: u.y - 10, ang: -Math.PI / 2 + facing * 0.35};
+  if (hitsCirc(s.x, s.y, 5)) return null;
+  for (let t = 0; t < 6.8; t += 1 / 30) {
+    s.ang += sheepSteer(s, v.x, v.y) * 3.2 / 30;
+    for (let k = 0; k < 4; k++) {
+      s.x += Math.cos(s.ang) * 310 / 120; s.y += Math.sin(s.ang) * 310 / 120;
+      if (Math.hypot(s.x - v.x, s.y - v.y) < UR + 8) return {x: s.x, y: s.y, hit: true};
+      if (hitsCirc(s.x, s.y, 5) || s.y > waterY) return {x: s.x, y: s.y, hit: false};
+      if (units.some(o => o !== u && o.alive && Math.hypot(o.x - s.x, o.y - s.y) < UR + 6)) return {x: s.x, y: s.y, hit: false};
+    }
+    if (s.x < -300 || s.x > W + 300 || s.y < -800) return null;
+  }
+  return null;
+}
 function planShot(u) {
   const t = curTeam();
   const avail = id => WI[id] !== undefined && t.ammo[WI[id]] > 0 && !weaponLocked(WI[id]);
@@ -6896,9 +6962,22 @@ function planShot(u) {
     const sky = openSky(v.x, v.y);
     if (avail('airstrike') && sky) consider(scoreBlast(v.x, v.y, 30, 28, u) * 2.1 * pref.airstrike * limited('airstrike'), {weapon: WI.airstrike, target: {x: v.x + wind * 40, y: v.y}});
     if (avail('megabomb') && sky) consider(scoreBlast(v.x, v.y, 110, 95, u) * pref.megabomb, {weapon: WI.megabomb, target: {x: v.x, y: v.y}});
-    if (avail('homing') && Math.hypot(v.x - u.x, v.y - u.y) > 250) consider(scoreBlast(v.x, v.y, 46, 52, u) * 0.85 * pref.homing, {weapon: WI.homing, target: {x: v.x, y: v.y}});
-    if (avail('sheep') && Math.abs(v.y - u.y) < 60 && Math.abs(v.x - u.x) > 70 && Math.abs(v.x - u.x) < 520)
-      consider(scoreBlast(v.x, v.y, 55, 65, u) * 0.7 * pref.sheep, {weapon: WI.sheep, facing: v.x >= u.x ? 1 : -1, angle: u.aim, power: 1});
+  }
+  // Lenkrakete und Super-Schaf: Flug wird simuliert (nur für die nächsten Gegner, bei der Stellungssuche ausgelassen)
+  if (!AI_FAST) for (const v of enemies.slice().sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y)).slice(0, 3)) {
+    const dist = Math.hypot(v.x - u.x, v.y - u.y);
+    if (avail('homing') && dist > 120) {
+      const h = aiHomingPlan(u, v);
+      if (h) consider(scoreBlast(h.x, h.y, 46, 52, u) * 0.95 * pref.homing * limited('homing'), {weapon: WI.homing, target: {x: v.x, y: v.y}, facing: h.facing, hangle: h.angle, hpower: h.power, victim: v});
+    }
+    if (avail('sheep') && dist > 60 && dist < 1300) {
+      for (const facing of [v.x >= u.x ? 1 : -1, v.x >= u.x ? -1 : 1]) {
+        const e = aiSheepSim(u, v, facing);
+        if (e) { consider(scoreBlast(e.x, e.y, 55, 65, u) * 0.9 * pref.sheep * limited('sheep'), {weapon: WI.sheep, facing, angle: u.aim, power: 1, victim: v}); if (e.hit) break; }
+      }
+    }
+  }
+  for (const v of enemies) {
   }
   // Flammenwerfer auf kurze Distanz
   if (avail('flamer')) for (const v of enemies) {
@@ -7096,6 +7175,7 @@ function aiEscapePlan(u) {
   let best = null;
   if (avail('borer')) for (const facing of [-1, 1]) for (let a = -0.3; a <= BORER_MAX + 1e-6; a += BORER_MAX / 6) {
     const dx = facing * Math.cos(a), dy = -Math.sin(a);
+    if (!borerRock(u, {x: dx, y: dy}, 6, 24)) continue;   // Bohrer setzt nur direkt am Fels an
     for (let s = 8; s <= BORER_V * 4.3; s += 4) {
       const x = u.x + dx * s, y = u.y - 1 + dy * s;
       if (x < 10 || x > W - 10 || y > waterY - 30) break;
@@ -7141,10 +7221,18 @@ function aiShotgunSpot(u) {
 }
 
 function aiSheepInput() {
-  const s = G.sheep, plan = G.ai.plan;
-  if (s && s.mode === 'walk') {
-    const near = units.some(v => v.alive && isFoe(v, s) && Math.hypot(v.x - s.x, v.y - s.y) < 26);
-    if (near || s.life < 1.2 || (plan && s.dir !== plan.facing && s.age > 0.6)) s.detonate = true;
+  const s = G.sheep, plan = G.ai.plan; if (!s) return {};
+  let v = plan && plan.victim && plan.victim.alive ? plan.victim : null;
+  if (!v) { let nd = 1e9; for (const o of units) if (o.alive && isFoe(o, s)) { const d = Math.hypot(o.x - s.x, o.y - s.y); if (d < nd) { nd = d; v = o; } } }
+  if (s.mode === 'walk') {
+    if (v && Math.hypot(v.x - s.x, v.y - s.y) < 24) return {firePressed: true, left: false, right: false};
+    return s.age > 0.25 ? {firePressed: true} : {};   // gleich abheben und fliegen
+  }
+  if (s.mode === 'fly' && v) {
+    const d = Math.hypot(v.x - s.x, v.y - s.y);
+    if (d < 20 || (s.fuel < 0.3 && d < 80)) return {firePressed: true};
+    const tr = sheepSteer(s, v.x, v.y);
+    return {left: tr < 0, right: tr > 0};
   }
   return {};
 }
@@ -7164,7 +7252,7 @@ function aiScoutEval(u, S) {
   const ox = u.x, oy = u.y, of = u.facing, sy = path.y - UR - 1;
   if (solid(cx, sy) || units.some(v => v !== u && v.alive && Math.hypot(v.x - cx, v.y - sy) < UR * 2)) return;
   u.x = cx; u.y = sy;
-  let pl; try { pl = planShot(u); } finally { u.x = ox; u.y = oy; u.facing = of; }
+  let pl; AI_FAST = true; try { pl = planShot(u); } finally { AI_FAST = false; u.x = ox; u.y = oy; u.facing = of; }
   if (!pl || pl.weapon < 0) return;
   let cost = Math.abs(cx - ox) / WALK * 1.1 + Math.min(300, path.climb) * 0.04;
   for (const v of units) if (v.alive && isFoe(v, u) && Math.hypot(v.x - cx, v.y - sy) < 70) cost += 10;   // nicht direkt neben den Gegner stellen
@@ -7373,9 +7461,10 @@ function aiInput(dt) {
   }
   if (ai.phase === 'target') {
     ai.phase = 'done'; fireTarget();
-    if (WEAPONS[G.weapon].id === 'homing' && G.homeTgt) {   // Ziel erfasst – jetzt steil in Zielrichtung abfeuern, den Rest erledigt die Lenkung
-      const fc = G.homeTgt.x >= u.x ? 1 : -1, a = aiHomingAngle(u, fc);
-      ai.plan = {...ai.plan, facing: fc}; ai.aimTarget = a; ai.powTarget = 0.55 + Math.random() * 0.15; ai.phase = 'aim'; ai.t = 0.3;
+    if (WEAPONS[G.weapon].id === 'homing' && G.homeTgt) {   // Ziel erfasst – jetzt mit dem simulierten Winkel/der Kraft abfeuern, den Rest erledigt die Lenkung
+      const P = ai.plan || {}, fc = P.hangle !== undefined ? P.facing : G.homeTgt.x >= u.x ? 1 : -1;
+      ai.plan = {...P, facing: fc}; ai.aimTarget = P.hangle !== undefined ? P.hangle : aiHomingAngle(u, fc);
+      ai.powTarget = P.hpower !== undefined ? P.hpower : 0.55 + Math.random() * 0.15; ai.phase = 'aim'; ai.t = 0.3;
     }
     return inp;
   }
@@ -8238,7 +8327,7 @@ function hostTakeover(oldId, oldName) {
   const b = JSON.parse(JSON.stringify(B));
   Object.assign(settings, bkRevive(b.settings, {}));
   genMap(b.map.typeSel, b.map.themeSel, b.map.sizeSel, b.seed);
-  for (const c of b.carves) { if (c[0] === 'g') placeGirder(c[1], c[2], c[3], true); else if (c[0] === 's') placeSpike(c[1], c[2], c[3], c[4], true); else carve(c[0], c[1], c[2]); }
+  for (const c of b.carves) { if (c[0] === 't') placeTree(c[1], c[2], c[3], c[4], c[5], true); else if (c[0] === 'g') placeGirder(c[1], c[2], c[3], true); else if (c[0] === 's') placeSpike(c[1], c[2], c[3], c[4], true); else carve(c[0], c[1], c[2]); }
   units = b.units; teams = b.teams; crates = b.crates; oils = b.oils;
   const L = {$u: units, $t: teams, $o: oils, $c: crates};
   bkRevive(units, L); bkRevive(teams, L); bkRevive(crates, L); bkRevive(oils, L);
@@ -8301,6 +8390,7 @@ function netSnapshot() {
     c: crates.map(c => ({x: r1(c.x), y: r1(c.y), type: c.type, para: c.para, onGround: c.onGround, sway: r2(c.sway)})),
     m: mines.map(m => ({x: r1(m.x), y: r1(m.y), armT: r2(m.armT), trig: r2(m.trig)})),
     wb: webs.map(w => ({id: w.id, x: w.x, y: w.y, r: w.r, a: w.a})),
+    st: sptrees.map(t => ({x: t.x, y: t.y, n: t.n, k: t.k, dir: t.dir, g: r2(t.g)})),
     f: foes.map(f => ({kind: f.kind, x: r1(f.x), y: r1(f.y), t: r2(f.t), dir: f.dir, a: r2(f.a || 0), life: f.life, cats: f.cats, gi: f.grab ? units.indexOf(f.grab.u) : -1, gt: f.grab ? r2(f.grab.t) : 0, gs: f.grab ? f.grab.side : 0, chewT: r2(f.chewT || 0)})),
     tx: texts.map(t => ({x: r1(t.x), y: r1(t.y), text: t.text, color: t.color, t: r2(t.t), big: t.big || undefined})),
     tr: tracers.map(t => ({x1: r1(t.x1), y1: r1(t.y1), x2: r1(t.x2), y2: r1(t.y2), t: r2(t.t)})),
@@ -8320,7 +8410,7 @@ function netSnapshot() {
 // werden weggelassen, sobald sie 3 Spielstände lang gleich waren. Jede Sekunde (und nach Beitritt/Rückkehr) kommt ein
 // vollständiges Schlüsselbild (kf), damit verlorene Pakete nie länger als 1 s falsch anzeigen.
 const SNAP_HZ = 25, KF_EVERY = 25;
-const STICKY = ['p', 'c', 'm', 'f', 'tx', 'tr', 'pm', 'ol', 'pd', 'tm', 'wb'];
+const STICKY = ['p', 'c', 'm', 'f', 'tx', 'tr', 'pm', 'ol', 'pd', 'tm', 'wb', 'st'];
 function netDelta(s) {
   const H = NET.dh || (NET.dh = {n: 0, u: [], k: {}});
   const kf = NET.forceKf || H.n % KF_EVERY === 0; NET.forceKf = false; H.n++;
@@ -8444,14 +8534,14 @@ function clientInit(d) {
   klog('netz', `Spielstart vom Host empfangen (${d.carves.length} Geländeänderungen, ${d.um.length} Figuren)`);
   Object.assign(settings, d.settings);
   genMap(d.map.typeSel, d.map.themeSel, d.map.sizeSel, d.seed);
-  for (const c of d.carves) { if (c[0] === 'g') placeGirder(c[1], c[2], c[3], true); else if (c[0] === 's') placeSpike(c[1], c[2], c[3], c[4], true); else carve(c[0], c[1], c[2]); }
+  for (const c of d.carves) { if (c[0] === 't') placeTree(c[1], c[2], c[3], c[4], c[5], true); else if (c[0] === 'g') placeGirder(c[1], c[2], c[3], true); else if (c[0] === 's') placeSpike(c[1], c[2], c[3], c[4], true); else carve(c[0], c[1], c[2]); }
   NET.teamMeta = d.teams;
   { const keep = teams; teams = d.teams; setupAlliances(); teams = keep; }   // Allianzen wie beim Host
   NET.units = d.um.map(([team, name, seed]) => ({team, name, seed, hpDisp: settings.hp}));
   NET.snaps = []; NET.lastRecv = null; NET.offs = []; NET.lates = []; NET.delay = NET_DELAY_MIN; NET.evq = []; NET.off = 0; NET.lastSent = ''; NET.lastSentT = 0;
   TEAMSP = Array.from({length: MAXT}, (_, i) => i).map(i => (d.teams.find(t => t.idx === i) || {}).species || DEF_SPECIES[i]);
   NET.inGame = true; NET.view = 'game'; NET.lastTurn = -1; NET.base = null; NET.rcv = null;
-  parts = []; texts = []; tracers = []; units = []; projs = []; crates = []; mines = []; webs = []; teams = [];
+  parts = []; texts = []; tracers = []; units = []; projs = []; crates = []; mines = []; webs = []; sptrees = []; teams = [];
   waterY = H - 80;
   clouds = Array.from({length: MAP.theme.clouds}, () => ({x: Math.random() * 3000, y: 40 + Math.random() * 220, s: 0.6 + Math.random() * 0.9}));
   G = {phase: 'wait', cur: null, bannerT: 0, tgt: {x: 0, y: 0}, teamIdx: 0};
@@ -8464,6 +8554,7 @@ function clientEvent(e) {
     if (!NET.rctx) return;
     if (e.t === 'carve') carveCanvas(NET.rctx, e.x, e.y, e.r);
     else if (e.t === 'girder') girderCanvas(NET.rctx, e.x, e.y, e.a);
+    else if (e.t === 'tree') treeCanvas(NET.rctx, e.x, e.y, e.n, e.k, e.dir);
     else if (e.t === 'spike') spikeCanvas(NET.rctx, e.x, e.y, e.h, e.dir);
     else if (e.t === 'boom') { explodeFx(e.x, e.y, e.r, NET.rparts); NET.rshake = Math.min(18, NET.rshake + e.r / 5); }
     else if (e.t === 'mush') mushroomFx(e.x, e.y, e.r, NET.rparts);
@@ -8474,6 +8565,7 @@ function clientEvent(e) {
   }
   if (e.t === 'carve') carve(e.x, e.y, e.r);
   else if (e.t === 'girder') placeGirder(e.x, e.y, e.a, true);
+  else if (e.t === 'tree') placeTree(e.x, e.y, e.n, e.k, e.dir, true);
   else if (e.t === 'spike') placeSpike(e.x, e.y, e.h, e.dir, true);
   else if (e.t === 'boom') { explodeFx(e.x, e.y, e.r, parts); cam.shake = Math.min(18, cam.shake + e.r / 5); }
   else if (e.t === 'mush') { mushroomFx(e.x, e.y, e.r, parts); cam.shake = 18; }
@@ -8510,7 +8602,7 @@ function applyNetState(sa, sb, k) {
     return o;
   });
   crates = sa.c.map((c, i) => { const o = {...c}, q = sb && sb.c[i]; if (q) { o.x = lerp(c.x, q.x, k); o.y = lerp(c.y, q.y, k); } return o; });
-  mines = sa.m; webs = sa.wb || []; texts = sa.tx; tracers = sa.tr; puddles = sa.pd || []; pumps = sa.pm || []; oils = sa.ol || [];
+  mines = sa.m; webs = sa.wb || []; sptrees = sa.st || []; texts = sa.tx; tracers = sa.tr; puddles = sa.pd || []; pumps = sa.pm || []; oils = sa.ol || [];
   foes = (sa.f || []).map((f, i) => { const o = {...f}, q = sb && sb.f && sb.f[i]; if (q && q.kind === f.kind) { o.x = lerp(f.x, q.x, k); o.t = lerp(f.t, q.t, k); o.a = lerp(f.a, q.a, k); } return o; });
   waterY = sb ? lerp(sa.wy, sb.wy, k) : sa.wy; wind = sa.wd;
   teams = NET.teamMeta.map((m, i) => ({...m, cpu: sa.tm[i].cpu, owner: sa.tm[i].owner, free: sa.tm[i].free, ammo: sa.tm[i].ammo.map(a => a < 0 ? Infinity : a),
@@ -8684,6 +8776,23 @@ function updateCamera(dt) {
     cam.envVis = vis.length;
   }
   let target = null;
+  // Zielwaffen (Luftschlag, Lenkrakete-Zielwahl, Buddha, Teleporter …): Kamera bleibt, wo sie ist, und schiebt am Bildrand
+  // weiter – so kann man weit entfernte Ziele anpeilen, ohne dass sie zur Figur zurückspringt
+  const tgtMode = G && G.tgt && isTargeting() && (state === 'net' ? isLocalTurn() : !curTeam().cpu);
+  if (tgtMode) {
+    const vw = viewW(), vh = viewH(), fx = (G.tgt.x - cam.x) / vw, fy = (G.tgt.y - cam.y) / vh, m = 0.1, sp = 1100 * dt;
+    let px = 0, py = 0;
+    if (fx < m) px = -(m - Math.max(-0.2, fx)) / m; else if (fx > 1 - m) px = (Math.min(1.2, fx) - (1 - m)) / m;
+    if (fy < m) py = -(m - Math.max(-0.2, fy)) / m; else if (fy > 1 - m) py = (Math.min(1.2, fy) - (1 - m)) / m;
+    if (px || py) {
+      cam.x += px * sp; cam.y += py * sp;
+      if ((mouse.t || 0) > (G.tgtKeyT || 0) && !mouse.drag) {   // mit der Maus gezielt: Zielpunkt wandert mit dem Bild mit
+        G.tgt.x = Math.max(0, Math.min(W, cam.x + mouse.x / zoom)); G.tgt.y = Math.max(-200, Math.min(waterY, cam.y + mouse.y / zoom));
+        if (state === 'net') NET.myTgt = {x: G.tgt.x, y: G.tgt.y};
+      }
+    }
+    cam.manual = Math.max(cam.manual, 0.3);
+  }
   if (cam.manual <= 0) {
     const kn = foes.find(f => f.kind === 'knight');
     if (kn) target = {x: kn.x + kn.dir * 120, y: kn.y - 20};
@@ -8923,8 +9032,7 @@ function hellTowerSprite(i, n, dir, hh, col, ink) {
   return c;
 }
 // ---------- Spinnenwald auf der Karte: Gelände wird fahl-violett eingefärbt, gruselige Bäume wachsen aus dem Boden (nur Optik)
-let TT = null, spiderTreesT0 = 0, spiderTreesKey = '';
-const spiderMapTrees = [];
+let TT = null;
 // eingefärbte Kopie des ganzen Geländes; neu erzeugt nur, wenn sich das Gelände ändert (Krater, Träger …)
 let TTsrc = null, TTkey = '';
 function drawTerrainTint(img, col, k) {
@@ -8944,35 +9052,79 @@ function drawTerrainTint(img, col, k) {
   }
   ctx.save(); ctx.globalAlpha = k; drawVisible(TT); ctx.restore();
 }
-function drawSpiderMapTrees(now) {
-  const key = MAP.bgSeed + '|' + W;
-  if (spiderTreesKey !== key) {   // Standorte aus dem Karten-Seed: bei Host und Gästen gleich
-    spiderTreesKey = key; spiderMapTrees.length = 0; spiderTreesT0 = now;
-    const n = Math.max(6, Math.round(W / 150));
-    for (let i = 0; i < n * 3 && spiderMapTrees.length < n; i++) {
-      const x = Math.round(40 + hash1(i * 31 + 7) * (W - 80));
-      if (spiderMapTrees.some(t => Math.abs(t.x - x) < 70)) continue;
-      const ss = surfacesAt(x).filter(y => y < waterY - 20);
-      if (!ss.length) continue;
-      spiderMapTrees.push({x, y: ss[0], n: 5000 + i, k: 0.32 + hash1(i * 13 + 3) * 0.2, dir: hash1(i * 7) < 0.5 ? -1 : 1, d: hash1(i * 17) * 2.2});
+// Gruselbäume auf der Karte: wachsen sichtbar aus dem Boden (sptrees, vom Host gesteuert) und werden ausgewachsen zu
+// festem Gelände (wie Träger: ins Gelände gemalt, Kollisionsmaske aus dem Holz, CARVES-Eintrag 't' für Gäste/Wiederholung)
+const TREE_COL = '#241c2b', TREE_INK = '#0c080f';
+function treeCanvas(c, x, y, n, k, dir) {
+  const spr = spiderTreeSprite(2, n, TREE_COL, TREE_INK);
+  c.save(); c.translate(x, y + 4); c.scale(dir, 1); c.drawImage(spr, -120 * k, -360 * k, 240 * k, 360 * k); c.restore();
+}
+const TREE_MASK = new Map();
+function treeMaskData(n, k, dir) {
+  const key = MAP.bgSeed + '|' + n + '|' + k + '|' + dir;
+  let m = TREE_MASK.get(key); if (m) return m;
+  const w = Math.ceil(240 * k) + 2, h = Math.ceil(360 * k) + 2, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'); x.translate(w / 2, h - 1); x.scale(dir, 1); x.drawImage(spiderTreeSprite(2, n, TREE_COL, TREE_INK, true), -120 * k, -360 * k, 240 * k, 360 * k);
+  const d = x.getImageData(0, 0, w, h).data, a = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) a[i] = d[i * 4 + 3] > 110 ? 1 : 0;
+  m = {w, h, a}; TREE_MASK.set(key, m); return m;
+}
+function treeHits(t) {   // stünde der Baum in einer Figur?
+  const m = treeMaskData(t.n, t.k, t.dir), x0 = Math.round(t.x - m.w / 2), y0 = Math.round(t.y + 4 - (m.h - 1));
+  for (const u of units) {
+    if (!u.alive || u.drowned) continue;
+    for (let yy = Math.floor(u.y - UR - 2); yy <= u.y + UR + 2; yy++) for (let xx = Math.floor(u.x - UR - 2); xx <= u.x + UR + 2; xx++) {
+      const i = xx - x0, j = yy - y0; if (i < 0 || j < 0 || i >= m.w || j >= m.h) continue;
+      if (m.a[j * m.w + i] && (xx - u.x) ** 2 + (yy - u.y) ** 2 <= (UR + 2) ** 2) return true;
     }
   }
-  const age = (now - spiderTreesT0) / 1000, fade = sdIntroFade();
-  for (const t of spiderMapTrees) {
-    if (!solid(t.x, t.y + 2)) { const g = groundBelow(t.x, t.y); if (g > waterY - 10) continue; t.y = g; }   // Boden weggesprengt: Baum sackt nach
-    const g = Math.max(0, Math.min(1, (age - t.d) / 2.5)) * fade; if (g <= 0.01) continue;
-    const e = 1 - (1 - g) ** 3, spr = spiderTreeSprite(2, t.n, '#241c2b', '#0c080f'), k = t.k;
-    const sway = Math.sin(now * 0.0008 + t.n) * 0.02;
-    ctx.save(); ctx.translate(t.x, t.y + 4); ctx.rotate(sway); ctx.scale(t.dir, 1);
+  return false;
+}
+function treeMask(x, y, n, k, dir) {
+  const m = treeMaskData(n, k, dir), x0 = Math.round(x - m.w / 2), y0 = Math.round(y + 4 - (m.h - 1));
+  for (let j = 0; j < m.h; j++) { const yy = y0 + j; if (yy < 0 || yy >= H) continue; for (let i = 0; i < m.w; i++) { const xx = x0 + i; if (xx >= 0 && xx < W && m.a[j * m.w + i]) mask[yy * W + xx] = 1; } }
+}
+function placeTree(x, y, n, k, dir, quiet) {
+  treeCanvas(tctx, x, y, n, k, dir); treeMask(x, y, n, k, dir);
+  CARVES.push(['t', x, y, n, k, dir]);
+  recEv({t: 'tree', x, y, n, k, dir});
+  if (!quiet) { SFX.thud(); cam.shake = Math.min(10, cam.shake + 2); }
+}
+function spawnSpiderTrees() {
+  sptrees = [];
+  const n = Math.max(5, Math.round(W / 220));
+  for (let i = 0; i < n * 4 && sptrees.length < n; i++) {
+    const x = Math.round(40 + Math.random() * (W - 80));
+    if (sptrees.some(t => Math.abs(t.x - x) < 90)) continue;
+    const ss = surfacesAt(x).filter(y => y < waterY - 20);
+    if (!ss.length || units.some(u => u.alive && Math.abs(u.x - x) < 30 && Math.abs(u.y - ss[0]) < 60)) continue;
+    sptrees.push({x, y: ss[0], n: 5000 + ((Math.random() * 4000) | 0), k: Math.round((0.26 + Math.random() * 0.16) * 100) / 100, dir: Math.random() < 0.5 ? -1 : 1, g: 0, d: Math.random() * 2.5, w: 0});
+  }
+}
+function stepSpiderTrees(dt) {
+  for (const t of sptrees) {
+    if (t.d > 0) { t.d -= dt; continue; }
+    if (!solid(t.x, t.y + 2)) { const g = groundBelow(t.x, t.y); if (g > waterY - 10) { t.gone = true; continue; } t.y = g; }
+    if (t.g < 1) { if (t.g === 0) SFX.rumble(); t.g = Math.min(1, t.g + dt / 2.5); continue; }
+    if (treeHits(t)) { t.w += dt; if (t.w > 8) t.gone = true; continue; }   // Figur im Weg: warten (sonst steckt sie im Holz)
+    placeTree(t.x, t.y, t.n, t.k, t.dir); t.gone = true;
+  }
+  sptrees = sptrees.filter(t => !t.gone);
+}
+function drawSpiderMapTrees(now) {
+  for (const t of sptrees) {
+    const g = t.g || 0; if (g <= 0.01) continue;
+    const e = 1 - (1 - g) ** 3, spr = spiderTreeSprite(2, t.n, TREE_COL, TREE_INK), k = t.k;
+    ctx.save(); ctx.translate(t.x, t.y + 4); ctx.scale(t.dir, 1); ctx.globalAlpha = g >= 1 ? 0.75 + 0.25 * Math.sin(now * 0.01) : 1;
     ctx.drawImage(spr, -120 * k, -360 * k * e, 240 * k, 360 * k * e);
     ctx.restore();
-    if (g < 1) for (let j = 0; j < 2; j++) parts.length < 400 && Math.random() < 0.15 && parts.push({x: t.x + (Math.random() - 0.5) * 16, y: t.y, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 40, life: 0.5, max: 0.5, size: 1.6, color: '#3a2e26', grav: true});
+    if (g < 1 && Math.random() < 0.3 && parts.length < 400) parts.push({x: t.x + (Math.random() - 0.5) * 16, y: t.y, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 40, life: 0.5, max: 0.5, size: 1.6, color: '#3a2e26', grav: true});
   }
 }
 // ---------- Spinnenwald-Hintergrund: knorrige tote Bäume mit Spinnweben auf den Hügel-Ebenen, Mond, Augen im Dunkeln
 const SPIDER_SPR = new Map();
-function spiderTreeSprite(i, n, col, ink) {
-  const key = `${MAP.bgSeed}|${i}|${n}|${col}`;
+function spiderTreeSprite(i, n, col, ink, bare) {
+  const key = `${MAP.bgSeed}|${i}|${n}|${col}|${bare ? 1 : 0}`;
   let c = SPIDER_SPR.get(key);
   if (c) return c;
   if (SPIDER_SPR.size > 160) SPIDER_SPR.clear();
@@ -9003,6 +9155,7 @@ function spiderTreeSprite(i, n, col, ink) {
   for (const [x0, y0, cx, cy, x1, y1, w] of segs) if (w > 6) { x.beginPath(); x.moveTo(x0 + w * 0.15, y0); x.quadraticCurveTo(cx + w * 0.1, cy, x1, y1); x.stroke(); }
   // Astloch
   x.fillStyle = ink; x.beginPath(); x.ellipse(Wt / 2 + 2, Ht - 60 * tall, 4, 6, 0, 0, Math.PI * 2); x.fill();
+  if (bare) { SPIDER_SPR.set(key, c); return c; }   // nur Holz (für die Kollisionsmaske)
   // Spinnweben in den Astgabeln
   const wc = mixCol('#e6e9f0', col, [0.6, 0.45, 0.3][i]);
   x.strokeStyle = wc; x.lineWidth = 0.7; x.globalAlpha = 0.6;

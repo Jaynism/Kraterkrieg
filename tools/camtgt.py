@@ -1,0 +1,20 @@
+import sys
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome')
+    pg = b.new_page(viewport={'width': 1100, 'height': 650})
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+    pg.goto('file://' + sys.argv[1]); pg.wait_for_timeout(800)
+    pg.click('#btnLocal'); pg.wait_for_timeout(300)
+    pg.evaluate("() => { for (let i = 0; i < 4; i++) document.getElementById('tt' + i).value = i < 2 ? 'human' : 'off'; $('optReplay').value = 'off'; $('optUnlock').value = 'all'; $('optMap').value = 'huegel'; makePreview(); }")
+    pg.click('#startBtn'); pg.wait_for_function("typeof G !== 'undefined' && G.phase === 'turn' && G.cur && G.cur.onGround", timeout=20000)
+    pg.evaluate("() => { G.turnTime = 99; const u = G.cur; u.x = 300; u.y = groundBelow(300, 0) - UR - 1; curTeam().ammo[WI.airstrike] = 3; selectWeapon(WI.airstrike); }"); pg.wait_for_timeout(1500)
+    c = lambda: pg.evaluate("[Math.round(cam.x + viewW() / 2 - G.cur.x), Math.round(G.tgt.x - G.cur.x)]")
+    print('Start (Kamera-Mitte − Figur, Ziel − Figur):', c())
+    pg.keyboard.down('ArrowRight'); pg.wait_for_timeout(2500); pg.keyboard.up('ArrowRight')
+    print('nach 2,5 s Pfeil rechts:', c())
+    pg.wait_for_timeout(4000); print('4 s später (bleibt?):', c())
+    pg.mouse.move(1095, 300); pg.wait_for_timeout(1500); print('Maus am rechten Rand 1,5 s:', c())
+    pg.mouse.move(550, 300); pg.wait_for_timeout(3000); print('Maus Mitte, 3 s:', c())
+    pg.mouse.click(550, 300); pg.wait_for_timeout(4000); print('nach dem Abwurf:', c(), pg.evaluate("G.fired"))
+    print(errs); b.close()

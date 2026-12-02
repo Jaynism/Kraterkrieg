@@ -894,3 +894,24 @@ Tests: tools/spintro.py, spgame.py, spcap.py, lan_spider.py, spsoak.py, spfps.py
   weggesprengt wird).
 Tests: tools/camsd.py, volcbg.py, aibench.py, tint.py.
 
+## Bäume als Hindernis, Bohrer nur am Fels, KI mit Lenkrakete/Super-Schaf, Kamera bei Zielwaffen (02.12.2026, Teil 62)
+- **Gruselbäume (Spinnenwald) sind festes Gelände**: Host legt beim Start `sptrees` an (Zufallsplätze auf Oberflächen, nicht
+  bei Figuren), sie wachsen 2,5 s sichtbar (`stepSpiderTrees` im `sdStep`, Snapshot-Teil `st`, STICKY), ausgewachsen →
+  `placeTree`: ins Gelände gemalt (`treeCanvas`), Kollisionsmaske aus der Holz-Variante des Sprites (`spiderTreeSprite(…, bare)`,
+  `treeMaskData`, Alpha > 110), neuer Gelände-Eintrag `CARVES ['t', x, y, n, k, dir]` bzw. Ereignis `tree` – überall
+  ergänzt, wo Träger/Knochen behandelt werden (Gäste, Sicherung/Host-Wechsel, Wiederholung). Stünde der Baum in einer Figur
+  (`treeHits`), wartet er (max. 8 s). Äste sind begehbar; Explosionen sprengen Bäume wie Fels.
+- **Bohrer**: setzt nur an, wenn direkt vor der Spitze Fels ist (`borerRock`, 6–24 px, sonst „Kein Fels zum Bohren!“, keine
+  Munition verbraucht); bricht er durch (vor der Spitze nur Luft, > 0,12 s), hört er auf – kein Bohren/Aufsteigen durch die
+  Luft mehr. KI-Ausbruch (`aiEscapePlan`) wählt nur Richtungen mit Fels vor der Spitze.
+- **KI Lenkrakete**: `aiHomingPlan` simuliert die Rakete (Ballistik bis `HOME_DELAY`, dann Lenkung) über Richtung/Winkel/Kraft
+  und nimmt nur Schüsse, die nahe ans Ziel kommen; Winkel und Kraft werden genau so abgefeuert. **KI Super-Schaf**: hebt
+  sofort ab und wird geflogen (`sheepSteer`: Kurs aufs Ziel, bei versperrtem Weg freieste Richtung nahe dem Kurs; zündet nah
+  am Ziel); `aiSheepSim` fliegt das vorher probeweise. Beides nur für die 3 nächsten Gegner, in der Stellungssuche aus
+  (`AI_FAST`). Messung tools/aiweap.py (6 Karten × 2): Lenkrakete vorher 1 Treffer bei 10 Einsätzen → jetzt 4/4,
+  Super-Schaf vorher 0/2 → 6/6.
+- **Kamera bei Zielwaffen** (Luftschlag, Lenkrakete-Zielwahl, Buddha, Teleporter …): springt nicht mehr zur Figur zurück,
+  solange die Waffe gewählt ist; Zielkreuz (Pfeiltasten) oder Maus am Bildrand schiebt die Kamera weiter (`tgtMode` in
+  `updateCamera`; mit der Maus wandert der Zielpunkt mit).
+Tests: tools/trees.py, borer2.py, aiweap.py, aitime2.py, camtgt.py.
+
