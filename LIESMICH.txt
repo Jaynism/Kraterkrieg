@@ -83,3 +83,5 @@ Debug-Modus zum Testen: F2 (nur lokal oder beim Host).
 
 Ohne Server funktioniert kraterkrieg.html weiterhin per Doppelklick für
 lokales Spielen an einem Rechner.
+Neuer Sudden Death "Spinnenwald": gruseliger Wald voller Spinnweben, klebrige Netze auf der Karte (wer hineinlaeuft,
+steckt bis zum naechsten Zug fest) und eine Riesenspinne, die Festhaengende manchmal einspinnt und mitnimmt.

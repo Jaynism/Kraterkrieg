@@ -234,7 +234,7 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
       <label>Lebenspunkte<select id="optHp"><option>100</option><option selected>150</option><option>200</option></select></label>
       <label>Sudden Death ab Runde<select id="optSd"><option value="5">5</option><option value="8">8</option><option value="10" selected>10</option><option value="15">15</option><option value="0">nie</option></select></label>
       <label>Sudden-Death-Art<select id="optSdMode"><option value="water" selected>Wasser steigt</option><option value="onehp">Alle auf 1 LP + Wasser</option></select></label>
-      <label>Sudden-Death-Spektakel<select id="optSdFx"><option value="zufall" selected>🎲 Zufall</option><option value="storm">⛈️ Gewitter</option><option value="blood">🩸 Blutregen</option><option value="blizzard">🌨️ Schneesturm</option><option value="eruption">🌋 Vulkanausbruch</option><option value="deep">🕳️ Die Tiefe erwacht</option><option value="none">nur Wasser</option></select></label>
+      <label>Sudden-Death-Spektakel<select id="optSdFx"><option value="zufall" selected>🎲 Zufall</option><option value="storm">⛈️ Gewitter</option><option value="blood">🩸 Blutregen</option><option value="blizzard">🌨️ Schneesturm</option><option value="eruption">🌋 Vulkanausbruch</option><option value="deep">🕳️ Die Tiefe erwacht</option><option value="spider">🕷️ Spinnenwald</option><option value="none">nur Wasser</option></select></label>
       <label>Versorgungskisten<select id="optCrates"><option value="0">aus</option><option value="0.3">selten</option><option value="0.55" selected>normal</option><option value="0.85">oft</option></select></label>
       <label>Waffen<select id="optUnlock"><option value="delay" selected>nach Runden freischalten</option><option value="all">alle sofort</option></select></label>
       <label>Kill-Replays<select id="optReplay"><option value="kills" selected>bei jedem Kill</option><option value="multi">nur spektakuläre</option><option value="off">aus</option></select></label>
@@ -895,6 +895,9 @@ SFX.zap = () => { noise(0.3, 0.45, 8000, 1200, 'highpass'); tone(1800, 0.2, 'saw
 SFX.heart = () => { tone(62, 0.16, 'sine', 0.4, 38); noise(0.12, 0.2, 300, 60); tone(56, 0.2, 'sine', 0.32, 36, 0.2); };
 SFX.howl = () => { noise(2.6, 0.32, 280, 1600, 'bandpass'); tone(430, 2.2, 'sine', 0.035, 250); tone(610, 1.8, 'sine', 0.02, 380, 0.3); };
 SFX.flood = () => { noise(2.2, 0.45, 160, 1100); tone(68, 2, 'sine', 0.16, 36); };
+SFX.hiss = () => { noise(1.1, 0.32, 5200, 1800, 'highpass'); noise(0.8, 0.18, 2400, 700, 'bandpass'); };
+SFX.skitter = () => { for (let k = 0; k < 9; k++) tone(900 + Math.random() * 900, 0.03, 'square', 0.025, 300, k * 0.06 + Math.random() * 0.03); };
+SFX.webstick = () => { tone(220, 0.35, 'sine', 0.07, 90); noise(0.3, 0.12, 1500, 300, 'bandpass'); };
 SFX.sdHit = () => { tone(58, 1.5, 'sawtooth', 0.12, 32); noise(1.3, 0.45, 1100, 50); tone(116, 0.6, 'square', 0.04, 58); };
 const RAW_SFX = {...SFX};
 for (const k of Object.keys(SFX)) SFX[k] = (...a) => { recEv({t: 'sfx', k, a}); RAW_SFX[k](...a); };
@@ -937,7 +940,7 @@ function voice(u, kind, cd = 0.45) {
   rawVoice(u.team, kind);
 }
 let settings = {unlock: 'delay', replay: 'kills', units: 4, turn: 45, hp: 150, aiNoise: 0.045, sdRound: 10, sdMode: 'water', sdFx: 'zufall', crates: 0.55, weather: 'zufall', mood: 'zufall'};
-let crates = [], mines = [];
+let crates = [], mines = [], webs = [], WEB_ID = 0;
 let teams = [], units = [], projs = [], parts = [], texts = [], tracers = [], foes = [], puddles = [];
 let mask = null, decoMask = null, waterY = H - 80, wind = 0;
 let G = null;
@@ -1981,6 +1984,7 @@ function unstick(u) {
 }
 function physUnit(u, dt) {
   if (u.drowned || u.grabbed) return;
+  if (u.webbed) { u.vx = 0; u.vy = 0; return; }   // klebt im Spinnennetz
   if (G && G.borerT > 0 && u === G.cur) return;   // wird vom Bohrer geführt
   if (u.onGround) {
     u.perchT = 0;
@@ -2315,6 +2319,7 @@ function quakeStep(dt) {
 }
 
 function explode(x, y, r, dmg) {
+  for (const w of webs.slice()) if (Math.hypot(w.x - x, w.y - y) < r + w.r * 0.5) tearWeb(w, true);   // Explosion zerfetzt Netze
   carve(x, y, r);
   for (const u of units) if (u.alive && Math.hypot(u.x - x, u.y - y) < 260) u.noise = Math.min(12, (u.noise || 0) + 2);   // Explosionen sind laut
   for (const u of units) {
@@ -2686,6 +2691,7 @@ function stepFoes(dt) {
     else if (f.kind === 'sdspike') stepSdSpike(f, dt);
     else if (f.kind === 'thunderbird') stepThunderbird(f, dt);
     else if (f.kind === 'deep') stepDeep(f, dt);
+    else if (f.kind === 'spider') stepSpider(f, dt);
   }
   foes = foes.filter(f => !f.done);
 }
@@ -2856,6 +2862,7 @@ function drawFoe(f, now) {
   else if (f.kind === 'sdspike') drawSdSpike(f, now);
   else if (f.kind === 'thunderbird') drawThunderbird(f, now);
   else if (f.kind === 'deep') drawDeep(f, now);
+  else if (f.kind === 'spider') drawSpider(f, now);
 }
 // Opfer der Höllenhand wird von der Hand selbst (mit Bodenclip) gezeichnet
 function hellVictim(u) { for (const f of foes) if (f.kind === 'hellhand') { const gi = f.grab ? units.indexOf(f.grab.u) : f.gi; if (gi >= 0 && units[gi] === u) return f; } return null; }
@@ -2906,7 +2913,7 @@ function drawHellHand(f, now) {
 }
 
 // ============================================================ Sudden-Death-Spektakel
-const SD_NAMES = {storm: '⛈️ Gewitter', blood: '🩸 Blutregen', blizzard: '🌨️ Schneesturm', eruption: '🌋 Vulkanausbruch', deep: '🕳️ Die Tiefe erwacht'};
+const SD_NAMES = {storm: '⛈️ Gewitter', blood: '🩸 Blutregen', blizzard: '🌨️ Schneesturm', eruption: '🌋 Vulkanausbruch', deep: '🕳️ Die Tiefe erwacht', spider: '🕷️ Spinnenwald'};
 const BOLT_WARN = 1.1, SDT_UP = 0.85, SDT_WHIP = 1.15, SDT_END = 3.9;
 // Schaden durch Gewitter/Blutregen: bis zu 50, kann töten
 function sdHurt(u, amt) { DMG_ENV = true; damage(u, amt); DMG_ENV = false; }
@@ -3088,12 +3095,240 @@ function sdTarget() {
   const alive = units.filter(u => u.alive && !u.drowned && !u.grabbed);
   return alive.length ? alive[(Math.random() * alive.length) | 0] : null;
 }
+// ---------- Spinnenwald: klebrige Netze auf der Karte, eine Riesenspinne holt sich manchmal, wer festhängt.
+// Wer in ein Netz gerät, steckt fest (kann aber noch schießen) und reißt sich zu Beginn des nächsten Zuges los.
+const SPIDER_P = 0.2, SP_DOWN = 1.4, SP_WRAP = 1.9, SP_UP = 1.8, SP_END = SP_DOWN + SP_WRAP + SP_UP;
+const webMax = () => Math.max(5, Math.min(12, Math.round(W / 260)));
+function webSpot() {
+  let best = null;
+  for (let tries = 0; tries < 40; tries++) {
+    const x = 60 + Math.random() * (W - 120), ss = surfacesAt(x | 0).filter(y => y < waterY - 30 && y > 50);
+    if (!ss.length) continue;
+    const gy = ss[(Math.random() * ss.length) | 0], r = 24 + Math.random() * 14, cy = gy - r * 0.7;
+    if (solid(x, cy) || solid(x, cy - r * 0.5)) continue;
+    if (units.some(u => u.alive && Math.hypot(u.x - x, u.y - cy) < r + UR + 16)) continue;
+    if (webs.some(w => Math.hypot(w.x - x, w.y - cy) < w.r + r + 24)) continue;
+    // Speichen: bis zum nächsten Fels (dort verankert), sonst frei endend
+    const a = []; let hold = 0, up = 0;
+    for (let k = 0; k < 9; k++) {
+      const an = k / 9 * Math.PI * 2 + (Math.random() - 0.5) * 0.35, dx = Math.cos(an), dy = Math.sin(an);
+      let d = 4; while (d < r * 2 && !solid(x + dx * d, cy + dy * d)) d += 2;
+      const fix = d < r * 2; if (fix) { hold++; if (dy < -0.3) up++; } else d = r * (0.85 + Math.random() * 0.2);
+      a.push(Math.round(dx * d), Math.round(dy * d));
+    }
+    const sc = hold + up * 2 + Math.random();
+    if (!best || sc > best.sc) best = {sc, x: Math.round(x), y: Math.round(cy), r: Math.round(r), a};
+  }
+  return best && best.sc >= 3 ? best : null;
+}
+function spawnWeb(spot) {
+  const s = spot || webSpot(); if (!s) return null;
+  const w = {id: ++WEB_ID, x: s.x, y: s.y, r: s.r, a: s.a};
+  webs.push(w); return w;
+}
+function tearWeb(w, quiet) {
+  webs = webs.filter(o => o !== w);
+  for (const u of units) if (u.webbed && u.webId === w.id) { u.webbed = false; u.webId = 0; u.onGround = false; u.vx = 0; u.vy = 0; }
+  if (!quiet) SFX.whoosh();
+  for (let k = 0; k < 16; k++) parts.push({x: w.x + (Math.random() - 0.5) * w.r * 1.4, y: w.y + (Math.random() - 0.5) * w.r * 1.4, vx: (Math.random() - 0.5) * 80, vy: -20 - Math.random() * 60, life: 0.9, max: 0.9, size: 1.3, color: 'rgba(235,235,245,.9)', grav: true});
+}
+function stickWeb(u, w) {
+  u.webbed = true; u.webId = w.id; u.vx = 0; u.vy = 0; u.slide = false; u.sliding = false; u.knocked = false; u.flip = false;
+  if (u.chute) u.chute = false;
+  if (G && u === G.cur && G.rope) releaseRope();
+  texts.push({x: u.x, y: u.y - 30, text: u.name + ' klebt fest!', color: '#e5e7eb', t: 1.6});
+  SFX.webstick(); voice(u, 'uhoh', 0.3);
+  if (G && G.sd && G.sdKind === 'spider' && u.hp > 0 && !hellLast(u) && !foes.some(f => f.kind === 'spider') && Math.random() < SPIDER_P) spawnSpider(u);
+}
+function webStep() {
+  for (const u of units) {
+    if (!u.alive || u.drowned) { u.webbed = false; continue; }
+    if (u.webbed) {   // Netz weg oder Figur woanders (z. B. teleportiert)? -> frei
+      const w = webs.find(o => o.id === u.webId);
+      if (!w || Math.hypot(u.x - w.x, u.y - w.y) > w.r * 1.1) { u.webbed = false; u.webId = 0; if (!u.grabbed) u.onGround = false; }
+      continue;
+    }
+    if (u.grabbed) continue;
+    for (const w of webs) if (Math.hypot(u.x - w.x, u.y - w.y) < w.r * 0.72) { stickWeb(u, w); break; }
+  }
+}
+function websNewTurn() {
+  for (const u of units) if (u.webbed && u.alive && !u.grabbed) {
+    const w = webs.find(o => o.id === u.webId);
+    texts.push({x: u.x, y: u.y - 30, text: u.name + ' reißt sich los!', color: '#e5e7eb', t: 1.6});
+    if (w) tearWeb(w); else u.webbed = false;
+  }
+  if (G.sd && G.sdKind === 'spider' && webs.length < webMax() + 3 && Math.random() < 0.65) spawnWeb();
+}
+// Riesenspinne: seilt sich ab, spinnt das Opfer ein und zieht den Kokon nach oben davon
+function spawnSpider(v) {
+  v.grabbed = true;
+  foes.push({kind: 'spider', x: v.x, y: v.y, y0: v.y, t: 0, dir: Math.random() < 0.5 ? -1 : 1, a: 0, life: SP_END, hit: new Map(), v});
+  if (G && v === G.cur) { G.lostControl = true; if (G.rope) releaseRope(); }
+  G.banner = '🕷️ Die Riesenspinne kommt!'; G.bannerT = 2;
+  SFX.hiss(); SFX.skitter();
+  return true;
+}
+function stepSpider(f, dt) {
+  const v = f.v, t = f.t;
+  if (!v || !v.alive) { f.done = true; if (v) v.grabbed = false; return; }
+  f.a = Math.max(0, Math.min(1, (t - SP_DOWN) / SP_WRAP));   // Kokon-Fortschritt
+  if (t < SP_DOWN + SP_WRAP) {
+    f.x = v.x; f.y = v.y; v.fearT = 0.5;
+    if (t > SP_DOWN) { v.spin = Math.sin(t * 9) * 0.35 * (1 - f.a); if (Math.random() < dt * 6) SFX.whoosh(); }
+    if (t >= SP_DOWN && t - dt < SP_DOWN) { SFX.hiss(); voice(v, 'ouch', 0); cam.shake = Math.min(14, cam.shake + 4); }
+    if (Math.random() < dt * 2.5) voice(v, 'uhoh', 0.5);
+    return;
+  }
+  // hochziehen
+  if (t - dt < SP_DOWN + SP_WRAP) {
+    const w = webs.find(o => o.id === v.webId); if (w) tearWeb(w, true);
+    v.webbed = false; v.webId = 0; SFX.skitter();
+  }
+  const q = (t - SP_DOWN - SP_WRAP) / SP_UP;
+  v.y = f.y0 - 700 * q * q; v.x = f.x + Math.sin(t * 3) * 4 * q; v.vx = 0; v.vy = 0; v.onGround = false; v.spin = Math.sin(t * 2.2) * 0.25;
+  f.y = v.y;
+  if (t >= SP_END) {
+    v.grabbed = false; v.eaten = true; v.alive = false; v.drowned = true; v.sinkT = 99; v.hp = 0;
+    recEv({t: 'kill', i: units.indexOf(v), eaten: true});
+    texts.push({x: f.x, y: f.y0 - 50, text: v.name + ' wurde eingesponnen!', color: '#d8b4fe', t: 2.4, big: true});
+    f.done = true;
+  }
+}
+// ---------- Netze zeichnen (nach den Figuren: wer festhängt, sitzt sichtbar im Netz)
+const WEB_SEEN = new Map();
+function drawWebs(now) {
+  for (const w of webs) {
+    if (!WEB_SEEN.has(w.id)) { WEB_SEEN.set(w.id, now); if (WEB_SEEN.size > 300) WEB_SEEN.delete(WEB_SEEN.keys().next().value); }
+    const g = Math.min(1, (now - WEB_SEEN.get(w.id)) / 700), e = 1 - (1 - g) ** 3;
+    const stuck = units.some(u => u.webbed && u.alive && Math.hypot(u.x - w.x, u.y - w.y) < w.r * 1.1);
+    const jig = stuck ? Math.sin(now * 0.025) * 1.2 : Math.sin(now * 0.0015 + w.id) * 0.4;
+    const n = w.a.length / 2, P = [];
+    for (let k = 0; k < n; k++) P.push([w.a[k * 2] * e, w.a[k * 2 + 1] * e]);
+    ctx.save(); ctx.translate(w.x, w.y + jig * 0.5);
+    const lens = P.map(([x, y]) => Math.hypot(x, y)), rr = w.r * e;
+    for (const [lw, col] of [[1.8, 'rgba(10,8,14,.35)'], [0.8, 'rgba(236,236,246,.85)']]) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round'; ctx.beginPath();
+      for (const [x, y] of P) { ctx.moveTo(0, 0); ctx.lineTo(x, y); }   // Speichen
+      for (let ring = 1; ring <= 6; ring++) {   // Spirale aus durchhängenden Bögen
+        const q = ring / 6.6;
+        for (let k = 0; k <= n; k++) {
+          const i = k % n, L = Math.min(lens[i], rr) * q + jig * 0.3 * (ring % 2 ? 1 : -1), x = P[i][0] / (lens[i] || 1) * L, y = P[i][1] / (lens[i] || 1) * L;
+          if (k === 0) ctx.moveTo(x, y);
+          else {
+            const j = (k - 1) % n, L2 = Math.min(lens[j], rr) * q, px = P[j][0] / (lens[j] || 1) * L2, py = P[j][1] / (lens[j] || 1) * L2;
+            ctx.quadraticCurveTo((x + px) * 0.42, (y + py) * 0.42 + 1.5, x, y);
+          }
+        }
+      }
+      ctx.stroke();
+    }
+    // Tautropfen glitzern
+    for (let k = 0; k < 5; k++) {
+      const i = (k * 2 + w.id) % n, q = 0.3 + ((k * 37 + w.id * 13) % 50) / 100, tw = 0.5 + 0.5 * Math.sin(now * 0.004 + k * 2 + w.id);
+      ctx.fillStyle = `rgba(220,240,255,${0.35 + tw * 0.55})`; ctx.beginPath(); ctx.arc(P[i][0] * Math.min(1, rr / (lens[i] || 1)) * q, P[i][1] * Math.min(1, rr / (lens[i] || 1)) * q, 0.9 + tw * 0.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+// Riesenspinne (hängt kopfüber am Faden, Kopf zum Opfer)
+function drawGiantSpider(x, y, sc, now, grab, open) {
+  const T = now * 0.001;
+  ctx.save(); ctx.translate(x, y); ctx.scale(sc, sc);
+  // Faden nach oben
+  ctx.strokeStyle = 'rgba(230,230,240,.85)'; ctx.lineWidth = 0.9 / sc + 0.4; ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(0, -1400); ctx.stroke();
+  // Beine: 4 je Seite, Hüfte am Vorderleib, Knie nach außen oben, Fuß nach unten (beim Einspinnen um das Opfer)
+  const leg = (side, k, back) => {
+    const rx = side * 5, ry = 3 + k * 2.6, w = Math.sin(T * 9 + k * 1.7 + (side > 0 ? 0 : 2)) * (grab ? 0.25 : 0.12);
+    const aK = [-0.45, 0.15, 0.7, 1.15][k] + w, L1 = [24, 25, 23, 21][k], L2 = [30, 27, 25, 24][k];
+    const kx = rx + side * Math.cos(aK) * L1, ky = ry - Math.sin(aK) * L1;
+    let fx = kx + side * Math.cos(aK - 1.9) * L2 * 0.55, fy = ky - Math.sin(aK - 1.9) * L2;
+    if (grab && k < 2) { fx = side * (10 - k * 2) + Math.sin(T * 14 + k) * 2; fy = 34 + k * 8; }   // Vorderbeine umklammern
+    if (back) { ctx.strokeStyle = INK; ctx.lineWidth = 5.2; } else { ctx.strokeStyle = '#3b2a45'; ctx.lineWidth = 3.2; }
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+    if (!back) {
+      ctx.fillStyle = '#5b3f6b'; ctx.beginPath(); ctx.arc(kx, ky, 1.9, 0, Math.PI * 2); ctx.fill();   // Kniegelenk
+      ctx.strokeStyle = 'rgba(20,12,24,.8)'; ctx.lineWidth = 0.7; ctx.beginPath();   // Borsten
+      for (let h = 0.25; h < 1; h += 0.25) { const hx = kx + (fx - kx) * h, hy = ky + (fy - ky) * h; ctx.moveTo(hx, hy); ctx.lineTo(hx + side * 2.2, hy - 1.4); }
+      ctx.stroke();
+      ctx.fillStyle = '#c084fc'; ctx.beginPath(); ctx.arc(fx, fy, 0.9, 0, Math.PI * 2); ctx.fill();   // Klauenspitze
+    }
+  };
+  for (const back of [true, false]) for (let k = 3; k >= 0; k--) { leg(-1, k, back); leg(1, k, back); }
+  // Hinterleib (oben) mit roter Sanduhr und Borstenrand
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, -17, 17.5, 21.5, 0, 0, Math.PI * 2); ctx.fill();
+  const ab = ctx.createRadialGradient(-5, -24, 2, 0, -17, 22); ab.addColorStop(0, '#5b4468'); ab.addColorStop(1, '#22152a');
+  ctx.fillStyle = ab; ctx.beginPath(); ctx.ellipse(0, -17, 15.5, 19.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#1a1020'; ctx.lineWidth = 1; ctx.beginPath();
+  for (let k = 0; k < 26; k++) { const a = k / 26 * Math.PI * 2, x0 = Math.cos(a) * 15.5, y0 = -17 + Math.sin(a) * 19.5; ctx.moveTo(x0, y0); ctx.lineTo(x0 * 1.14, -17 + (y0 + 17) * 1.12); }
+  ctx.stroke();
+  ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.moveTo(-5, -27); ctx.lineTo(5, -27); ctx.lineTo(0, -19); ctx.lineTo(5, -11); ctx.lineTo(-5, -11); ctx.lineTo(0, -19); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.ellipse(-6, -26, 4, 6, -0.4, 0, Math.PI * 2); ctx.fill();
+  // Vorderleib
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, 6, 11.5, 10.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#3b2a45'; ctx.beginPath(); ctx.ellipse(0, 6, 9.8, 8.8, 0, 0, Math.PI * 2); ctx.fill();
+  // Augen: zwei große glühende, sechs kleine
+  const gl = 0.75 + 0.25 * Math.sin(now * 0.008);
+  ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 8;
+  for (const sx of [-1, 1]) {
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(sx * 3.6, 9.5, 3.1, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(239,68,68,${gl})`; ctx.beginPath(); ctx.arc(sx * 3.6, 9.5, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.shadowBlur = 0;
+  for (const sx of [-1, 1]) {
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(sx * 3.1, 8.6, 0.8, 0, Math.PI * 2); ctx.fill();
+    for (const [ex, ey, er] of [[7.2, 6.4, 1.3], [6.6, 10.6, 1.1], [2.2, 4.8, 1]]) { ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(sx * ex, ey, er + 0.5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = `rgba(248,113,113,${gl * 0.8})`; ctx.beginPath(); ctx.arc(sx * ex, ey, er, 0, Math.PI * 2); ctx.fill(); }
+  }
+  // Kieferklauen
+  const o = open * 0.45 + Math.sin(now * 0.02) * 0.06;
+  for (const sx of [-1, 1]) {
+    ctx.save(); ctx.translate(sx * 3.4, 14); ctx.rotate(sx * o);
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(-2.4, 0); ctx.quadraticCurveTo(-3, 6, sx > 0 ? -1 : 1, 9.5); ctx.quadraticCurveTo(2.6, 5, 2.4, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#4a3456'; ctx.beginPath(); ctx.moveTo(-1.5, 0.5); ctx.quadraticCurveTo(-1.9, 5, sx > 0 ? -0.6 : 0.6, 7); ctx.quadraticCurveTo(1.7, 4, 1.5, 0.5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#e5e7eb'; ctx.beginPath(); ctx.arc(sx > 0 ? -0.9 : 0.9, 8.6, 0.8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+// Kokon um das Opfer (p = 0 … 1, wächst von unten nach oben)
+function drawCocoon(x, y, p, now, wig) {
+  if (p <= 0) return;
+  const hw = UR * 1.2, hh = UR * 1.75;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(wig);
+  ctx.beginPath(); ctx.rect(-hw - 4, hh + 4 - (hh * 2 + 8) * p, hw * 2 + 8, (hh * 2 + 8) * p); ctx.clip();
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0, hw + 1.6, hh + 1.6, 0, 0, Math.PI * 2); ctx.fill();
+  const g = ctx.createLinearGradient(-hw, 0, hw, 0); g.addColorStop(0, '#d6d3e0'); g.addColorStop(0.45, '#f4f3f8'); g.addColorStop(1, '#a9a4b8');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, hw, hh, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(120,112,140,.55)'; ctx.lineWidth = 0.7; ctx.beginPath();
+  for (let k = -5; k <= 5; k++) { const yy = k * hh / 5.5; ctx.moveTo(-hw, yy - 3); ctx.quadraticCurveTo(0, yy + 3 + Math.sin(now * 0.004 + k) * 0.8, hw, yy - 2); }
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(-hw * 0.55, -hh * 0.6); ctx.quadraticCurveTo(-hw * 0.8, 0, -hw * 0.5, hh * 0.6); ctx.stroke();
+  ctx.restore();
+}
+function drawSpider(f, now) {
+  const t = f.t, x = f.x, vy = f.y;
+  let sy;
+  const SC = 1.6, off = 18 + 30 * SC;
+  if (t < SP_DOWN) sy = vy - off - 600 * (1 - easeOut(t / SP_DOWN));
+  else sy = vy - off + Math.sin(now * 0.006) * 1.5;
+  const wrap = t > SP_DOWN && t < SP_DOWN + SP_WRAP;
+  // Spinnfäden zum Opfer während des Einspinnens
+  if (wrap) {
+    ctx.strokeStyle = 'rgba(240,240,250,.75)'; ctx.lineWidth = 0.7; ctx.beginPath();
+    for (let k = 0; k < 6; k++) { const ph = now * 0.012 + k * 1.1; ctx.moveTo(x + Math.sin(ph) * 4, sy + 22 * SC); ctx.lineTo(x + Math.cos(ph * 1.3) * UR * 1.1, vy + Math.sin(ph * 0.7) * UR * 1.2); }
+    ctx.stroke();
+  }
+  const p = Math.min(1, Math.max(0, f.a || 0)), wig = p >= 1 ? Math.sin(now * 0.02) * 0.12 : 0;
+  drawCocoon(x, vy, p, now, wig);
+  drawGiantSpider(x, sy, SC, now, wrap || t >= SP_DOWN + SP_WRAP, t > SP_DOWN - 0.3 && t < SP_DOWN + 0.4 ? 1 : 0.3);
+}
 function sdStep(dt) {
   if (G.sdKind === 'storm') G.sdBoltT = (G.sdBoltT === undefined ? 5 : G.sdBoltT) - dt;
   if (G.sdKind === 'blood') {   // Knochen haben eine eigene Uhr (etwa alle 30 s Zugzeit, 1–2 Stück)
     G.sdSpikeT = (G.sdSpikeT === undefined ? 4 : G.sdSpikeT) - dt;
     if (G.sdSpikeT <= 0) { G.sdSpikeT = 26 + Math.random() * 8; const n = Math.random() < 0.35 ? 2 : 1; for (let i = 0; i < n; i++) spawnSdSpike(); }
   }   // Uhr für echte Einschläge, läuft über Züge weiter
+  if (G.sdKind === 'spider') return;   // Netze entstehen zu Zugbeginn, die Spinne kommt nur zu Festhängenden
   if (G.sdKind === 'deep') {   // etwa alle 30 s Zugzeit kommt das Monster aus der Tiefe
     G.deepT = (G.deepT === undefined ? 6 : G.deepT) - dt;
     if (G.deepT <= 0 && !foes.some(f => f.kind === 'deep')) { G.deepT = 26 + Math.random() * 8; spawnDeep(); }
@@ -3985,6 +4220,25 @@ function drawSdAmbient(now, dt) {
       if (p.y > 1) p.y -= 1; if (p.x > 1) p.x -= 1; if (p.x < 0) p.x += 1;
       ctx.fillStyle = `rgba(150,125,95,${0.25 + p.s * 0.35})`; ctx.fillRect(p.x * Wc, p.y * Hc, (1 + p.s * 2) * DPR, (1 + p.s * 2) * DPR);
     }
+  } else if (k === 'spider') {
+    // Nebel am Boden, Sporen in der Luft, Spinnweben in den Bildecken, dunkler Rand
+    const g = ctx.createLinearGradient(0, 0, 0, Hc); g.addColorStop(0, 'rgba(6,8,10,.35)'); g.addColorStop(0.55, 'rgba(20,30,25,0)'); g.addColorStop(1, 'rgba(150,180,160,.24)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, Wc, Hc);
+    for (let b = 0; b < (GFX.low ? 0 : 2); b++) {   // Nebelbänke ziehen vorbei
+      const x = ((now * 0.00002 * (b + 1) + b * 0.3) % 1.6 - 0.3) * Wc, y = Hc * (0.78 + b * 0.06);
+      ctx.fillStyle = 'rgba(170,195,180,.08)'; ctx.beginPath(); ctx.ellipse(x, y, Wc * 0.4, Hc * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    const N = GFX.low ? 40 : 90;
+    if (sdAmb.length !== N || sdAmb.kind !== k) { sdAmb = Array.from({length: N}, () => ({x: Math.random(), y: Math.random(), s: Math.random()})); sdAmb.kind = k; }
+    for (const p of sdAmb) {
+      p.y -= dt * (0.004 + p.s * 0.01); p.x += dt * Math.sin(now * 0.0007 + p.s * 30) * 0.008;
+      if (p.y < 0) p.y += 1; if (p.x > 1) p.x -= 1; if (p.x < 0) p.x += 1;
+      ctx.fillStyle = `rgba(200,225,190,${0.15 + p.s * 0.3 * (0.5 + 0.5 * Math.sin(now * 0.003 + p.s * 50))})`;
+      ctx.beginPath(); ctx.arc(p.x * Wc, p.y * Hc, (0.8 + p.s * 1.4) * DPR, 0, Math.PI * 2); ctx.fill();
+    }
+    const fd = sdIntroFade();
+    drawCornerWeb(0, 0, 0, Math.PI / 2, Hc * 0.3, fd, 0.32, now);
+    drawCornerWeb(Wc, 0, Math.PI / 2, Math.PI, Hc * 0.24, fd, 0.28, now);
   } else if (k === 'eruption') {
     // roter Dunst, fallende Asche, aufsteigende Funken; Schein von unten, wenn die Lava steigt
     const g = ctx.createLinearGradient(0, 0, 0, Hc); g.addColorStop(0, 'rgba(70,20,10,.35)'); g.addColorStop(0.55, 'rgba(120,40,10,.12)'); g.addColorStop(1, 'rgba(255,90,20,.22)');
@@ -4563,7 +4817,7 @@ function newGame() {
   if (!mapReady) genMap(settings.mapType, settings.mapTheme, settings.mapSize);
   mapReady = false;
   waterY = H - 80;
-  units = []; projs = []; parts = []; texts = []; tracers = []; crates = []; mines = []; foes = []; puddles = []; pumps = []; oils = []; PUD.t = 0; PUD.scanT = 0;
+  units = []; projs = []; parts = []; texts = []; tracers = []; crates = []; mines = []; webs = []; foes = []; puddles = []; pumps = []; oils = []; PUD.t = 0; PUD.scanT = 0;
   TEAMSP = Array.from({length: MAXT}, (_, i) => i).map(i => (teams.find(t => t.idx === i) || {}).species || DEF_SPECIES[i]);
   setupAlliances(); interleaveTeams();
   const total = teams.length * settings.units;
@@ -4889,9 +5143,9 @@ function sideLabel(side) { return allyMode() ? `Allianz ${ALLY_NAMES[side] || '?
 // ============================================================ Sudden-Death-Eröffnung (Kino-Intro je Szenario)
 // Läuft ~4,6 s, das Spiel pausiert solange. Alles wird nur aus G.sdIntroT/G.sdIntroSeed berechnet → im LAN überall gleich.
 const SD_INTRO = 4.6, TITLE_Y = 0.47, DEEP_INTRO_BURST = 2.1;
-const SD_DMG = ['storm', 'blood', 'eruption', 'deep'];   // Spektakel mit eigenem Schaden: dort kein „alle auf 1 LP“
+const SD_DMG = ['storm', 'blood', 'eruption', 'deep', 'spider'];   // Spektakel mit eigenem Schaden: dort kein „alle auf 1 LP“
 const SD_TAG = {storm: ['⚡ GEWITTER', 'Der Himmel schlägt zurück'], blood: ['🩸 BLUTREGEN', 'Die Hölle erwacht'],
-  blizzard: ['❄️ SCHNEESTURM', 'Eiszeit für alle'], eruption: ['🌋 VULKANAUSBRUCH', 'Die Erde spuckt Feuer – und das Meer wird Lava'], deep: ['🕳️ DIE TIEFE ERWACHT', 'Wer sich bewegt, wird gehört'], '': ['🌊 DIE FLUT', 'Das Wasser steigt – und steigt']};
+  blizzard: ['❄️ SCHNEESTURM', 'Eiszeit für alle'], eruption: ['🌋 VULKANAUSBRUCH', 'Die Erde spuckt Feuer – und das Meer wird Lava'], deep: ['🕳️ DIE TIEFE ERWACHT', 'Wer sich bewegt, wird gehört'], spider: ['🕷️ SPINNENWALD', 'Wer im Netz hängt, wird eingesponnen'], '': ['🌊 DIE FLUT', 'Das Wasser steigt – und steigt']};
 const sdIntroOn = () => !!(G && G.sdIntroT > 0 && G.sdIntroT < SD_INTRO);
 function sdIntroFade() { return sdIntroOn() ? Math.max(0, Math.min(1, (G.sdIntroT - 1.2) / 2.2)) : 1; }
 const easeOut = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
@@ -4905,6 +5159,7 @@ function sdIntroStep(dt) {
   else if (k === 'blood') { for (const x of [0.3, 1.1, 1.9, 2.7]) if (at(x)) SFX.heart(); if (at(0.5)) SFX.rumble(); if (at(3.4)) SFX.squish(); }
   else if (k === 'blizzard') { if (at(0.2)) SFX.howl(); if (at(1.9)) SFX.howl(); if (at(0.9)) SFX.glass(); }
   else if (k === 'deep') { if (at(0.1)) SFX.rumble(); if (at(1.2)) SFX.rumble(); if (at(DEEP_INTRO_BURST)) { SFX.thud(); SFX.boom(); cam.shake = Math.max(cam.shake, 16); } if (at(DEEP_INTRO_BURST + 0.55)) { SFX.squish(); cam.shake = Math.max(cam.shake, 10); } }
+  else if (k === 'spider') { for (const x of [0.2, 0.9, 1.6]) if (at(x)) SFX.heart(); if (at(1.2)) SFX.skitter(); if (at(2.35)) { SFX.hiss(); SFX.thud(); cam.shake = Math.max(cam.shake, 10); } if (at(2.9)) SFX.skitter(); }
   else if (k === 'eruption') { if (at(0.15)) SFX.rumble(); if (at(0.62)) SFX.boom(true); if (at(1.5)) SFX.boom(true); if (at(2.3)) SFX.rumble(); if (at(1.5)) cam.shake = Math.max(cam.shake, 16); }
   else { if (at(0.25)) SFX.flood(); if (at(2.2)) SFX.splash(); }
   if (t1 >= SD_INTRO) G.sdIntroT = SD_INTRO;
@@ -5070,6 +5325,40 @@ function drawSdIntro(now) {
       }
     };
     ctx.restore();
+  } else if (k === 'spider') {
+    // Dunkler Wald: Spinnweben wachsen in den Ecken, rote Augen öffnen sich, dann fällt die Riesenspinne am Faden herab
+    ctx.fillStyle = `rgba(5,7,8,${0.74 * out})`; ctx.fillRect(0, 0, Wc, Hc);
+    ctx.globalAlpha = out;
+    const fog = ctx.createLinearGradient(0, Hc * 0.55, 0, Hc); fog.addColorStop(0, 'rgba(150,180,160,0)'); fog.addColorStop(1, 'rgba(150,180,160,.3)');
+    ctx.fillStyle = fog; ctx.fillRect(0, 0, Wc, Hc);
+    const tk = Hc / 360 * 1.05;
+    for (const [fx, n] of [[0.03, 11], [0.15, 23], [0.88, 37], [0.99, 41]]) {
+      const spr = spiderTreeSprite(2, 9000 + n, '#0f120f', INK), rise = easeOut(t / 0.9);
+      ctx.drawImage(spr, Wc * fx - 120 * tk, Hc * (1.02 + (1 - rise) * 0.3) - 360 * tk, 240 * tk, 360 * tk);
+    }
+    drawCornerWeb(0, 0, 0, Math.PI / 2, Hc * 0.5, easeOut(t / 1.7), 0.7 * out, now);
+    drawCornerWeb(Wc, 0, Math.PI / 2, Math.PI, Hc * 0.42, easeOut((t - 0.35) / 1.7), 0.7 * out, now);
+    for (let i = 0; i < 16; i++) {   // Augenpaare im Dunkeln
+      const te = 0.8 + sdRnd(i + 3000) * 1.4; if (t < te) continue;
+      const op = Math.min(1, (t - te) / 0.15), bl = Math.sin(now * 0.004 + i * 7) > 0.96 ? 0.15 : 1;
+      const ex = Wc * (0.06 + sdRnd(i + 3100) * 0.88), ey = Hc * (0.5 + sdRnd(i + 3200) * 0.42), es = (2 + sdRnd(i + 3300) * 3) * s;
+      ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 8 * s; ctx.fillStyle = `rgba(248,90,90,${0.85 * op})`;
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(ex + d * es * 2.2, ey, es, es * op * bl, 0, 0, Math.PI * 2); ctx.fill(); }
+      ctx.shadowBlur = 0;
+    }
+    ctx.globalAlpha = 1;
+    const D = 2.35;
+    if (t > D) fg = () => {   // vor dem Titel: Riesenspinne fällt herab, federt am Faden nach und faucht
+      const a = t - D, e = Math.min(1, a / 0.32), ty = Hc * 0.36;
+      const y = a < 0.32 ? -Hc * 0.4 + (ty + Hc * 0.4) * e * e : ty + Math.sin((a - 0.32) * 13) * Math.exp(-(a - 0.32) * 3.5) * Hc * 0.05;
+      ctx.globalAlpha = out;
+      drawGiantSpider(Wc * 0.7, y, Hc / 210, now, false, a > 0.35 && a < 1.5 ? 1 : 0.3);
+      if (a > 0.35 && a < 1.2) {
+        const fs = Math.round(Hc * 0.07); ctx.globalAlpha = out * Math.min(1, (1.2 - a) / 0.25);
+        ctx.font = `900 ${fs}px system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 6 * s; ctx.strokeStyle = INK;
+        ctx.save(); ctx.translate(Wc * 0.42, Hc * 0.2); ctx.rotate(-0.12); ctx.strokeText('SSSSS!', 0, 0); ctx.fillStyle = '#c084fc'; ctx.fillText('SSSSS!', 0, 0); ctx.restore();
+      }
+    };
   } else if (k === 'eruption') {
     // Himmel glüht, Vulkan explodiert in der Bildmitte, Lavabrocken fliegen über den Schirm
     ctx.fillStyle = `rgba(30,6,2,${0.7 * out})`; ctx.fillRect(0, 0, Wc, Hc);
@@ -5115,7 +5404,7 @@ function drawSdIntro(now) {
   const bar = Hc * 0.11 * easeOut(t / 0.35) * out;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, Wc, bar); ctx.fillRect(0, Hc - bar, Wc, bar);
   // ---------- Titel: wird eingestempelt
-  const col = {storm: ['#e0f2fe', '#1e3a8a', '#60a5fa'], blood: ['#fee2e2', '#450a0a', '#ef4444'], blizzard: ['#f0f9ff', '#0c4a6e', '#7dd3fc'], eruption: ['#ffedd5', '#7c2d12', '#f97316'], deep: ['#fef3c7', '#422006', '#d97706'], '': ['#e0f2fe', '#082f49', '#38bdf8']}[k] || ['#e0f2fe', '#082f49', '#38bdf8'];
+  const col = {storm: ['#e0f2fe', '#1e3a8a', '#60a5fa'], blood: ['#fee2e2', '#450a0a', '#ef4444'], blizzard: ['#f0f9ff', '#0c4a6e', '#7dd3fc'], eruption: ['#ffedd5', '#7c2d12', '#f97316'], deep: ['#fef3c7', '#422006', '#d97706'], spider: ['#f3e8ff', '#1e0b2e', '#c084fc'], '': ['#e0f2fe', '#082f49', '#38bdf8']}[k] || ['#e0f2fe', '#082f49', '#38bdf8'];
   const ts = t - 0.5;
   if (ts > 0) {
     const e = easeOut(ts / 0.18), sc = 1 + 2.4 * (1 - e), fs = Math.min(Wc / 9, 88 * s);
@@ -5151,7 +5440,7 @@ function drawSdIntro(now) {
 }
 function startSuddenDeath(fx) {
   G.sd = true; SFX.alarm(); cam.shake = 6;
-  G.sdKind = fx === 'none' ? '' : fx === 'zufall' ? ['storm', 'blood', 'blizzard', 'eruption', 'deep'][(Math.random() * 5) | 0] : fx;
+  G.sdKind = fx === 'none' ? '' : fx === 'zufall' ? ['storm', 'blood', 'blizzard', 'eruption', 'deep', 'spider'][(Math.random() * 6) | 0] : fx;
   G.sdT = 1.5;
   G.sdIntroT = 0.0001; G.sdIntroSeed = 1 + Math.floor(Math.random() * 9999);   // Kino-Eröffnung (Töne im Ablauf, s. sdIntroStep)
   if (G.sdKind === 'blizzard') wind = (Math.random() < 0.5 ? -1 : 1) * 0.9;
@@ -5159,6 +5448,7 @@ function startSuddenDeath(fx) {
   if (settings.sdMode === 'onehp' && !SD_DMG.includes(G.sdKind)) for (const u of units) if (u.alive && u.hp > 0) u.hp = 1;
   if (G.sdKind === 'eruption') G.sdRockT = 3;
   if (G.sdKind === 'deep') G.deepT = 6;
+  if (G.sdKind === 'spider') { const n = webMax(); for (let i = 0; i < n; i++) spawnWeb(); }
   return ' · ☠️ SUDDEN DEATH' + (G.sdKind ? ': ' + SD_NAMES[G.sdKind] : '') + '!';
 }
 function startTurn() {
@@ -5166,6 +5456,7 @@ function startTurn() {
   const prevIdx = G.teamIdx;
   // alle verbliebenen Teams machen Pause? → warten, bis jemand zurückkommt
   if (teams.every(t => !t.units.some(u => u.alive) || teamPanic(t))) { G.phase = 'panic'; G.banner = '☕ Alle machen Pause …'; G.bannerT = 2; return; }
+  if (webs.length || units.some(u => u.webbed) || G.sdKind === 'spider') websNewTurn();   // Netze: Festhängende reißen sich los, ggf. neues Netz
   // nächstes Team mit Überlebenden, das nicht gerade Pause macht
   for (let k = 0; k < teams.length; k++) {
     G.teamIdx = (G.teamIdx + 1) % teams.length;
@@ -5645,7 +5936,7 @@ function shotgun(u) {
 }
 
 function settled() {
-  return projs.length === 0 && units.every(u => u.drowned || u.onGround) && crates.every(c => c.onGround && !c.boom)
+  return projs.length === 0 && units.every(u => u.drowned || u.onGround || u.webbed) && crates.every(c => c.onGround && !c.boom)
     && mines.every(m => m.onGround && m.trig < 0) && !(G.quakeT > 0) && foes.length === 0 && !units.some(u => u.alive && !u.drowned && u.hp <= 0)
     && waterY <= G.waterTarget + 0.5;
 }
@@ -5910,6 +6201,7 @@ function update(dt, inp) {
     else physUnit(u, dt);
   }
   unitBumps(dt);
+  if (webs.length || units.some(u => u.webbed)) webStep();
   if (G.rope && G.rope.state === 'fly') ropeHookStep(dt);
   for (let i = projs.length - 1; i >= 0; i--) {
     const p = projs[i];
@@ -6029,7 +6321,7 @@ function recordFrame() {
   // Verschicken der Wiederholung im LAN scheiterte -> Host hing (gegenseitige Treffer, spät im Spiel)
   REC.frames.push({units: units.map(u => ({...u, lastHitBy: null, perch: null, lastDmgText: null, st: null})), projs: projs.map(p => ({...p, owner: null, feared: null})),
     rope: G.rope ? {...G.rope, anchors: G.rope.anchors.map(a => ({...a}))} : null,
-    mines: mines.map(m => ({...m})),
+    mines: mines.map(m => ({...m})), webs: webs.map(w => ({...w})),
     foes: foes.map(f => ({kind: f.kind, x: f.x, y: f.y, t: f.t, dir: f.dir, a: f.a, life: f.life, cats: f.cats, gi: f.grab ? units.indexOf(f.grab.u) : -1, gt: f.grab ? f.grab.t : 0, gs: f.grab ? f.grab.side : 0, chewT: f.chewT || 0})),
     crates: crates.map(c => ({...c})), texts: texts.map(t => ({...t})), tracers: tracers.map(t => ({...t})),
     waterY, wind, cx: cam.x + viewW() / 2, cy: cam.y + viewH() / 2});
@@ -6141,8 +6433,8 @@ function endReplay() {
 }
 function renderReplay(now) {
   const P = REPLAY, F = P.R.frames[P.fi];
-  const sv = {mines, foes, units, projs, crates, parts, texts, tracers, waterY, wind, cur: G.cur, phase: G.phase, zoom, cx: cam.x, cy: cam.y, shake: cam.shake};
-  mines = F.mines || []; foes = F.foes || []; units = F.units; projs = F.projs; crates = F.crates; parts = P.parts; texts = F.texts; tracers = F.tracers; waterY = F.waterY; wind = F.wind;
+  const sv = {webs, mines, foes, units, projs, crates, parts, texts, tracers, waterY, wind, cur: G.cur, phase: G.phase, zoom, cx: cam.x, cy: cam.y, shake: cam.shake};
+  webs = F.webs || []; mines = F.mines || []; foes = F.foes || []; units = F.units; projs = F.projs; crates = F.crates; parts = P.parts; texts = F.texts; tracers = F.tracers; waterY = F.waterY; wind = F.wind;
   const svRope = G.rope; G.rope = F.rope;
   G.cur = units[P.R.shooter] || null; G.phase = 'replay';
   zoom = sv.zoom * (P.slow ? 1.3 : 1.15);
@@ -6152,7 +6444,7 @@ function renderReplay(now) {
   if (P.cx === undefined) { P.cx = tx; P.cy = ty; } else { P.cx += (tx - P.cx) * 0.12; P.cy += (ty - P.cy) * 0.12; }
   cam.x = P.cx - viewW() / 2; cam.y = P.cy - viewH() * 0.55; cam.shake = P.shake;
   render(now, P.R.tcv, true);
-  mines = sv.mines; foes = sv.foes; units = sv.units; projs = sv.projs; crates = sv.crates; parts = sv.parts; texts = sv.texts; tracers = sv.tracers;
+  webs = sv.webs; mines = sv.mines; foes = sv.foes; units = sv.units; projs = sv.projs; crates = sv.crates; parts = sv.parts; texts = sv.texts; tracers = sv.tracers;
   waterY = sv.waterY; wind = sv.wind; G.cur = sv.cur; G.phase = sv.phase; G.rope = svRope; zoom = sv.zoom; cam.x = sv.cx; cam.y = sv.cy; cam.shake = sv.shake;
   // Overlay
   const Wc = cv.width, Hc = cv.height, s = DPR, bar = Hc * 0.09;
@@ -6377,7 +6669,10 @@ function control(dt, inp) {
     else if (inp.firePressed) { if (w.id === 'chute') closeChute(u); else if (G.canFire && w.ropeOk) fireFromRope(); }
     return;
   }
-  if (!G.charging && u.onGround) {
+  if (u.webbed && (inp.left || inp.right || inp.jump || inp.flip) && !(G.webMsgT > performance.now())) {
+    G.webMsgT = performance.now() + 1500; texts.push({x: u.x, y: u.y - 30, text: 'Steckt im Netz fest!', color: '#e5e7eb', t: 1.2}); u.hopT = 0.2;
+  }
+  if (!G.charging && u.onGround && !u.webbed) {
     if (inp.left && !inp.right) { if (walk(u, -1, dt)) G.moved = true; }
     else if (inp.right && !inp.left) { if (walk(u, 1, dt)) G.moved = true; }
     if (inp.jump) { u.vy = -235; u.vx = u.facing * 135; u.onGround = false; u.y -= 1; G.moved = true; SFX.jump(); voice(u, 'hup', 0.2); }
@@ -6387,9 +6682,9 @@ function control(dt, inp) {
     if (inp.up) u.aim = Math.min(1.5, u.aim + 1.3 * dt);
     if (inp.down) u.aim = Math.max(-1.5, u.aim - 1.3 * dt);
     if (w.id === 'borer') u.aim = Math.max(-BORER_MAX, Math.min(BORER_MAX, u.aim));   // Bohrer: höchstens 45° schräg
-    if (w.id === 'rope') { if (inp.firePressed && !G.rope) shootRope(u); }
-    else if (w.id === 'chute') { if (inp.firePressed) openChute(u); }
-    else if (u.onGround) {
+    if (w.id === 'rope') { if (inp.firePressed && !G.rope && !u.webbed) shootRope(u); }
+    else if (w.id === 'chute') { if (inp.firePressed && !u.webbed) openChute(u); }
+    else if (u.onGround || u.webbed) {
       if (w.charge) {
         if (inp.firePressed && !G.charging) { G.charging = true; G.power = 0; }
         if (G.charging) {
@@ -7819,7 +8114,7 @@ function sendInit(to) {
 }
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 const UF = ['x', 'y', 'vx', 'vy', 'aim', 'anim', 'spin', 'hurtT', 'landT', 'hopT', 'fearT', 'happyT', 'walkingT', 'dyingT', 'sinkT', 'deathT', 'xrayT'];
-const UB = ['alive', 'drowned', 'onGround', 'knocked', 'winner', 'sliding', 'flip', 'chute', 'panic', 'stun', 'berserk', 'grabbed'];
+const UB = ['alive', 'drowned', 'onGround', 'knocked', 'winner', 'sliding', 'flip', 'chute', 'panic', 'stun', 'berserk', 'grabbed', 'webbed'];
 const PK = ['type', 'x', 'y', 'vx', 'vy', 'fuse', 'mode', 'ang', 'dir', 'anim', 'team', 'life', 'spin', 'rest', 'col', 'home', 'locked', 'dep', 'dfuse'];
 function packUnit(u) {
   const a = UF.map(k => r2(u[k] || 0));
@@ -7848,6 +8143,7 @@ function netSnapshot() {
     p: projs.map(packProj),
     c: crates.map(c => ({x: r1(c.x), y: r1(c.y), type: c.type, para: c.para, onGround: c.onGround, sway: r2(c.sway)})),
     m: mines.map(m => ({x: r1(m.x), y: r1(m.y), armT: r2(m.armT), trig: r2(m.trig)})),
+    wb: webs.map(w => ({id: w.id, x: w.x, y: w.y, r: w.r, a: w.a})),
     f: foes.map(f => ({kind: f.kind, x: r1(f.x), y: r1(f.y), t: r2(f.t), dir: f.dir, a: r2(f.a || 0), life: f.life, cats: f.cats, gi: f.grab ? units.indexOf(f.grab.u) : -1, gt: f.grab ? r2(f.grab.t) : 0, gs: f.grab ? f.grab.side : 0, chewT: r2(f.chewT || 0)})),
     tx: texts.map(t => ({x: r1(t.x), y: r1(t.y), text: t.text, color: t.color, t: r2(t.t), big: t.big || undefined})),
     tr: tracers.map(t => ({x1: r1(t.x1), y1: r1(t.y1), x2: r1(t.x2), y2: r1(t.y2), t: r2(t.t)})),
@@ -7867,7 +8163,7 @@ function netSnapshot() {
 // werden weggelassen, sobald sie 3 Spielstände lang gleich waren. Jede Sekunde (und nach Beitritt/Rückkehr) kommt ein
 // vollständiges Schlüsselbild (kf), damit verlorene Pakete nie länger als 1 s falsch anzeigen.
 const SNAP_HZ = 25, KF_EVERY = 25;
-const STICKY = ['p', 'c', 'm', 'f', 'tx', 'tr', 'pm', 'ol', 'pd', 'tm'];
+const STICKY = ['p', 'c', 'm', 'f', 'tx', 'tr', 'pm', 'ol', 'pd', 'tm', 'wb'];
 function netDelta(s) {
   const H = NET.dh || (NET.dh = {n: 0, u: [], k: {}});
   const kf = NET.forceKf || H.n % KF_EVERY === 0; NET.forceKf = false; H.n++;
@@ -7998,7 +8294,7 @@ function clientInit(d) {
   NET.snaps = []; NET.lastRecv = null; NET.offs = []; NET.lates = []; NET.delay = NET_DELAY_MIN; NET.evq = []; NET.off = 0; NET.lastSent = ''; NET.lastSentT = 0;
   TEAMSP = Array.from({length: MAXT}, (_, i) => i).map(i => (d.teams.find(t => t.idx === i) || {}).species || DEF_SPECIES[i]);
   NET.inGame = true; NET.view = 'game'; NET.lastTurn = -1; NET.base = null; NET.rcv = null;
-  parts = []; texts = []; tracers = []; units = []; projs = []; crates = []; mines = []; teams = [];
+  parts = []; texts = []; tracers = []; units = []; projs = []; crates = []; mines = []; webs = []; teams = [];
   waterY = H - 80;
   clouds = Array.from({length: MAP.theme.clouds}, () => ({x: Math.random() * 3000, y: 40 + Math.random() * 220, s: 0.6 + Math.random() * 0.9}));
   G = {phase: 'wait', cur: null, bannerT: 0, tgt: {x: 0, y: 0}, teamIdx: 0};
@@ -8057,7 +8353,7 @@ function applyNetState(sa, sb, k) {
     return o;
   });
   crates = sa.c.map((c, i) => { const o = {...c}, q = sb && sb.c[i]; if (q) { o.x = lerp(c.x, q.x, k); o.y = lerp(c.y, q.y, k); } return o; });
-  mines = sa.m; texts = sa.tx; tracers = sa.tr; puddles = sa.pd || []; pumps = sa.pm || []; oils = sa.ol || [];
+  mines = sa.m; webs = sa.wb || []; texts = sa.tx; tracers = sa.tr; puddles = sa.pd || []; pumps = sa.pm || []; oils = sa.ol || [];
   foes = (sa.f || []).map((f, i) => { const o = {...f}, q = sb && sb.f && sb.f[i]; if (q && q.kind === f.kind) { o.x = lerp(f.x, q.x, k); o.t = lerp(f.t, q.t, k); o.a = lerp(f.a, q.a, k); } return o; });
   waterY = sb ? lerp(sa.wy, sb.wy, k) : sa.wy; wind = sa.wd;
   teams = NET.teamMeta.map((m, i) => ({...m, cpu: sa.tm[i].cpu, owner: sa.tm[i].owner, free: sa.tm[i].free, ammo: sa.tm[i].ammo.map(a => a < 0 ? Infinity : a),
@@ -8248,7 +8544,8 @@ function skyCols() {
   if (MAP.weather === 'regen') sky = sky.map(c => mixCol(c, '#4b5563', 0.5));
   if (MAP.weather === 'nebel') sky = sky.map(c => mixCol(c, MAP.mood === 'nacht' ? '#2b3445' : '#c4ccd6', 0.5));
   if (MAP.weather === 'schnee') sky = sky.map(c => mixCol(c, '#9aa7b8', 0.3));
-  if (G && G.sd && G.sdKind === 'eruption') { const f = 0.8 * sdIntroFade(); sky = sky.map((c, i) => mixCol(c, ['#1c0805', '#5a160a', '#b4400f'][i], f)); }   // Himmel glüht
+  if (G && G.sd && G.sdKind === 'eruption') { const f = 0.8 * sdIntroFade(); sky = sky.map((c, i) => mixCol(c, ['#1c0805', '#5a160a', '#b4400f'][i], f)); }
+  if (G && G.sd && G.sdKind === 'spider') { const f = 0.85 * sdIntroFade(); sky = sky.map((c, i) => mixCol(c, ['#06080a', '#121a18', '#25302a'][i], f)); }   // fahler Waldhimmel   // Himmel glüht
   return sky;
 }
 // Farbe einer Hintergrund-Ebene (0 = fern … 2 = nah), angepasst an Stimmung & Dunst
@@ -8259,6 +8556,7 @@ function layerCol(i) {
   if (MAP.weather === 'nebel') c = mixCol(c, sky[1], [0.75, 0.55, 0.35][i]);
   else if (MAP.weather === 'regen') c = mixCol(c, sky[1], [0.45, 0.25, 0.1][i]);
   if (G && G.sd && G.sdKind === 'eruption') c = mixCol(c, ['#4a1d12', '#3a1810', '#2a120c'][i], 0.6 * sdIntroFade());
+  if (G && G.sd && G.sdKind === 'spider') c = mixCol(c, ['#2a3530', '#1b241f', '#111814'][i], 0.7 * sdIntroFade());
   return c;
 }
 function hash1(n) { const x = Math.sin(n * 127.1 + MAP.bgSeed * 311.7) * 43758.5453; return x - Math.floor(x); }
@@ -8368,7 +8666,7 @@ function drawBackground(now) {
     }
   }
   // Wolken (hinter den Bergen)
-  const ash = G && G.sd && G.sdKind === 'eruption';
+  const ash = G && G.sd && (G.sdKind === 'eruption' || G.sdKind === 'spider');
   const cloudBase = ash ? '#5b4a44' : MAP.weather === 'regen' ? '#9aa3af' : MAP.mood === 'nacht' ? '#3a4566' : MAP.mood === 'abend' ? '#f7c3a0' : MAP.themeId === 'winter' ? '#eef3f9' : '#ffffff';
   const cloudShade = ash ? '#3a2a26' : MAP.weather === 'regen' ? '#6b7380' : MAP.mood === 'nacht' ? '#283250' : MAP.mood === 'abend' ? '#c9708a' : '#c9d6e6';
   const cloudInk = mixCol(cloudShade, '#000000', 0.45);
@@ -8377,6 +8675,7 @@ function drawBackground(now) {
     drawCloud(sx * zoom * 0.7, (c.y - cam.y * 0.1) * zoom * 0.7, c.s * zoom * 0.8, cloudBase, cloudShade, cloudInk);
   }
   if (G && G.sd && G.sdKind === 'eruption') drawEruptionBg(now, Wc, Hc);
+  if (G && G.sd && G.sdKind === 'spider') drawSpiderSky(now, Wc, Hc);
   // Parallax-Ebenen: fern → nah, mit Kontur und Silhouetten
   const step = Math.max(6, Math.round(8 * DPR));
   for (let i = 0; i < 3; i++) {
@@ -8413,6 +8712,7 @@ function drawBackground(now) {
       }
     }
     if (G && G.sd && G.sdKind === 'blood') drawHellGrowth(i, lx0, col, ink, now);
+    if (G && G.sd && G.sdKind === 'spider') drawSpiderForest(i, lx0, col, ink, now);
   }
   // Abendrot / Nacht: Horizontdunst
   if (MAP.themeId === 'vulkan' || MAP.mood === 'abend') {
@@ -8436,6 +8736,124 @@ function hellTowerSprite(i, n, dir, hh, col, ink) {
     blood: mk('#9f1239'), lash: mk('#5b1a1a'), seed: (n * 7 + i * 131) & 65535, earth: mixCol('#3a1f14', col, 0.5), earthDk: mixCol('#24120b', col, 0.45), grass: mixCol('#4a1a1a', col, 0.5)});
   HELL_SPR.set(key, c);
   return c;
+}
+// ---------- Spinnenwald-Hintergrund: knorrige tote Bäume mit Spinnweben auf den Hügel-Ebenen, Mond, Augen im Dunkeln
+const SPIDER_SPR = new Map();
+function spiderTreeSprite(i, n, col, ink) {
+  const key = `${MAP.bgSeed}|${i}|${n}|${col}`;
+  let c = SPIDER_SPR.get(key);
+  if (c) return c;
+  if (SPIDER_SPR.size > 160) SPIDER_SPR.clear();
+  const K = 0.9, Wt = 240, Ht = 360; c = document.createElement('canvas'); c.width = Wt * K; c.height = Ht * K;
+  const x = c.getContext('2d'); x.scale(K, K);
+  let seed = (((n * 9301 + i * 49297 + 233) % 233280) + 233280) % 233280; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const segs = [], forks = [];
+  const br = (x0, y0, ang, len, w, d) => {
+    const bend = (rnd() - 0.5) * 0.5, x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len;
+    const cx = (x0 + x1) / 2 + Math.cos(ang + Math.PI / 2) * len * bend * 0.3, cy = (y0 + y1) / 2 + Math.sin(ang + Math.PI / 2) * len * bend * 0.3;
+    segs.push([x0, y0, cx, cy, x1, y1, w]);
+    if (d <= 0 || len < 9) { segs.push([x1, y1, x1 + Math.cos(ang + bend) * 6, y1 + Math.sin(ang + bend) * 6, x1 + Math.cos(ang + bend * 2) * 11, y1 + Math.sin(ang + bend * 2) * 11, Math.max(0.8, w * 0.4)]); return; }
+    const kids = rnd() < 0.3 ? 3 : 2, angs = [];
+    for (let k = 0; k < kids; k++) angs.push(ang + (k - (kids - 1) / 2) * (0.55 + rnd() * 0.45) + (rnd() - 0.5) * 0.25);
+    if (d <= 3 && d >= 1 && rnd() < 0.35) forks.push({x: x1, y: y1, a0: angs[0], a1: angs[angs.length - 1], r: len * (0.55 + rnd() * 0.25)});
+    for (const a of angs) br(x1, y1, a, len * (0.62 + rnd() * 0.14), w * 0.62, d - 1);
+  };
+  const tall = 0.75 + rnd() * 0.35;
+  br(Wt / 2, Ht - 6, -Math.PI / 2 + (rnd() - 0.5) * 0.25, 110 * tall, 15, 5);
+  // Wurzeln
+  for (const sd of [-1, 1]) segs.push([Wt / 2, Ht - 10, Wt / 2 + sd * 14, Ht - 6, Wt / 2 + sd * 28, Ht + 2, 7]);
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  for (const [lw, cc] of [[2.6, ink], [0, col]]) {
+    x.strokeStyle = cc;
+    for (const [x0, y0, cx, cy, x1, y1, w] of segs) { x.lineWidth = w + lw; x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo(cx, cy, x1, y1); x.stroke(); }
+  }
+  x.strokeStyle = mixCol(col, '#000000', 0.25); x.lineWidth = 1.2;   // Rindenfurchen
+  for (const [x0, y0, cx, cy, x1, y1, w] of segs) if (w > 6) { x.beginPath(); x.moveTo(x0 + w * 0.15, y0); x.quadraticCurveTo(cx + w * 0.1, cy, x1, y1); x.stroke(); }
+  // Astloch
+  x.fillStyle = ink; x.beginPath(); x.ellipse(Wt / 2 + 2, Ht - 60 * tall, 4, 6, 0, 0, Math.PI * 2); x.fill();
+  // Spinnweben in den Astgabeln
+  const wc = mixCol('#e6e9f0', col, [0.6, 0.45, 0.3][i]);
+  x.strokeStyle = wc; x.lineWidth = 0.7; x.globalAlpha = 0.6;
+  for (const f of forks) {
+    const sp = 6, a0 = f.a0, a1 = f.a1; if (a1 - a0 < 0.3) continue;
+    x.beginPath();
+    for (let k = 0; k <= sp; k++) { const a = a0 + (a1 - a0) * k / sp; x.moveTo(f.x, f.y); x.lineTo(f.x + Math.cos(a) * f.r, f.y + Math.sin(a) * f.r); }
+    for (let ring = 1; ring <= 5; ring++) {
+      const R = f.r * ring / 5.3;
+      for (let k = 0; k < sp; k++) {
+        const aa = a0 + (a1 - a0) * k / sp, ab = a0 + (a1 - a0) * (k + 1) / sp, am = (aa + ab) / 2;
+        x.moveTo(f.x + Math.cos(aa) * R, f.y + Math.sin(aa) * R);
+        x.quadraticCurveTo(f.x + Math.cos(am) * R * 0.86, f.y + Math.sin(am) * R * 0.86 + 1.5, f.x + Math.cos(ab) * R, f.y + Math.sin(ab) * R);
+      }
+    }
+    x.stroke();
+  }
+  // lose Fetzen, die herabhängen
+  x.strokeStyle = mixCol(wc, col, 0.3); x.globalAlpha = 0.5;
+  for (let k = 0; k < 3; k++) { const s0 = segs[(rnd() * segs.length) | 0]; const hx = s0[4], hy = s0[5]; x.beginPath(); x.moveTo(hx, hy); x.quadraticCurveTo(hx + 4, hy + 14, hx - 1, hy + 26 + rnd() * 20); x.stroke(); }
+  SPIDER_SPR.set(key, c);
+  return c;
+}
+function drawSpiderForest(i, lx0, col, ink, now) {
+  const Wc = cv.width, fade = sdIntroFade();
+  if (GFX.low && i === 0) return;
+  const sp = [90, 115, 150][i], a = Math.floor((lx0 - 120) / sp), b = Math.ceil((lx0 + Wc / zoom + 120) / sp);
+  const tcol = ['#323b37', '#232b27', '#151b18'][i], tink = mixCol(tcol, '#000000', 0.55);   // feste Farben: Sprites bleiben im Zwischenspeicher
+  ctx.save(); ctx.globalAlpha = fade;
+  for (let n = a; n <= b; n++) {
+    const r = hash1(n * 19 + i * 71 + 3);
+    if (r < 0.22) continue;
+    const lx = n * sp + hash1(n * 5 + i * 13) * sp * 0.6, sx = (lx - lx0) * zoom, sy = layerY(i, lx) + 8 * zoom;
+    const k = zoom * (0.42 + i * 0.22) * (0.75 + hash1(n * 23 + i) * 0.5), spr = spiderTreeSprite(i, n, tcol, tink);
+    ctx.drawImage(spr, sx - 120 * k, sy - 360 * k, 240 * k, 360 * k);
+    if (i > 0 && r > 0.78) {   // kleine Spinne am Faden, schaukelt
+      const hy = sy - (150 + hash1(n * 7) * 120) * k, len = (40 + 30 * Math.sin(now * 0.0007 + n)) * k, px = sx + (hash1(n * 11) - 0.5) * 60 * k + Math.sin(now * 0.0016 + n) * 4 * k;
+      ctx.strokeStyle = mixCol('#d8dce6', col, 0.4); ctx.lineWidth = Math.max(0.5, 0.6 * k); ctx.beginPath(); ctx.moveTo(sx + (hash1(n * 11) - 0.5) * 60 * k, hy); ctx.lineTo(px, hy + len); ctx.stroke();
+      ctx.fillStyle = ink; ctx.beginPath(); ctx.ellipse(px, hy + len + 3 * k, 3.2 * k, 4 * k, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = ink; ctx.lineWidth = Math.max(0.5, 0.9 * k); ctx.beginPath();
+      for (const sd of [-1, 1]) for (let l = 0; l < 4; l++) { ctx.moveTo(px, hy + len + 2 * k + l * k); ctx.lineTo(px + sd * 5 * k, hy + len - 1 * k + l * 2 * k); ctx.lineTo(px + sd * 7 * k, hy + len + 3 * k + l * 2 * k); }
+      ctx.stroke();
+    }
+    if (i < 2 && r > 0.55 && r < 0.62) {   // Augenpaar im Dunkeln, blinzelt
+      const bl = Math.sin(now * 0.0011 + n * 3) > 0.92 ? 0.2 : 1, ex = sx + 40 * k, ey = sy - 30 * k;
+      ctx.fillStyle = `rgba(248,113,113,${0.7 * bl})`;
+      for (const d of [-1, 1]) { ctx.beginPath(); ctx.ellipse(ex + d * 4 * k, ey, 1.8 * k, 1.8 * k * bl, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+  }
+  ctx.restore();
+}
+function drawSpiderSky(now, Wc, Hc) {   // fahler Mond mit Hof
+  const fade = sdIntroFade(), mx = Wc * 0.78 - cam.x * 0.02 * zoom, my = Hc * 0.2 - cam.y * 0.02 * zoom, R = Math.min(Wc, Hc) * 0.08;
+  ctx.save(); ctx.globalAlpha = fade;
+  const g = ctx.createRadialGradient(mx, my, R * 0.8, mx, my, R * 4); g.addColorStop(0, 'rgba(200,230,200,.22)'); g.addColorStop(1, 'rgba(200,230,200,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(mx, my, R * 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#d9e6cf'; ctx.beginPath(); ctx.arc(mx, my, R, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(150,170,140,.5)';
+  for (const [dx, dy, r] of [[-0.3, -0.2, 0.22], [0.25, 0.1, 0.16], [-0.05, 0.4, 0.12]]) { ctx.beginPath(); ctx.arc(mx + dx * R, my + dy * R, r * R, 0, Math.PI * 2); ctx.fill(); }
+  // Spinne seilt sich vor dem Mond ab (Silhouette)
+  const sy = my - R * 0.4 + Math.sin(now * 0.0009) * R * 0.5;
+  ctx.strokeStyle = 'rgba(20,20,24,.8)'; ctx.lineWidth = DPR; ctx.beginPath(); ctx.moveTo(mx + R * 0.3, 0); ctx.lineTo(mx + R * 0.3, sy); ctx.stroke();
+  ctx.fillStyle = '#14141a'; ctx.beginPath(); ctx.ellipse(mx + R * 0.3, sy + R * 0.08, R * 0.1, R * 0.13, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#14141a'; ctx.lineWidth = 1.2 * DPR; ctx.beginPath();
+  for (const sd of [-1, 1]) for (let l = 0; l < 4; l++) { const by = sy + R * (0.02 + l * 0.05); ctx.moveTo(mx + R * 0.3, by); ctx.lineTo(mx + R * 0.3 + sd * R * 0.2, by - R * 0.08); ctx.lineTo(mx + R * 0.3 + sd * R * 0.27, by + R * 0.1); }
+  ctx.stroke();
+  ctx.restore();
+}
+// Spinnweben in den Bildschirmecken (Bildschirmkoordinaten); p = Aufbau 0 … 1
+function drawCornerWeb(cx, cy, a0, a1, R, p, alpha, now) {
+  if (p <= 0) return;
+  const sp = 7, rings = Math.ceil(6 * p), sw = Math.sin(now * 0.0012) * 0.02;
+  ctx.save(); ctx.strokeStyle = `rgba(225,230,240,${alpha})`; ctx.lineWidth = 1 * DPR; ctx.beginPath();
+  for (let k = 0; k <= sp; k++) { const a = a0 + (a1 - a0) * k / sp + sw; ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * R * Math.min(1, p * 1.6), cy + Math.sin(a) * R * Math.min(1, p * 1.6)); }
+  for (let ring = 1; ring <= rings; ring++) {
+    const rr = R * ring / 6.3;
+    for (let k = 0; k < sp; k++) {
+      const aa = a0 + (a1 - a0) * k / sp + sw, ab = a0 + (a1 - a0) * (k + 1) / sp + sw, am = (aa + ab) / 2;
+      ctx.moveTo(cx + Math.cos(aa) * rr, cy + Math.sin(aa) * rr);
+      ctx.quadraticCurveTo(cx + Math.cos(am) * rr * 0.84, cy + Math.sin(am) * rr * 0.84 + 2 * DPR, cx + Math.cos(ab) * rr, cy + Math.sin(ab) * rr);
+    }
+  }
+  ctx.stroke(); ctx.restore();
 }
 // Blutregen: Zacken, Dornenbögen und Tentakel wachsen aus den Hintergrund-Hügeln (rein optisch)
 let hellGrowT0 = 0;
@@ -10079,6 +10497,7 @@ function render(now, terrain = tcv, noHud = false) {
   for (const u of units) if (u.alive && u !== G.cur) drawUnit(u, now);
   if (G.cur) drawUnit(G.cur, now);
   DEFER_LABELS = false;
+  if (webs.length) drawWebs(now);
   for (const f of foes) drawFoe(f, now);
   drawCtf(now);
   if (typeof drawMissionMarks === 'function') drawMissionMarks(now);
@@ -10186,6 +10605,7 @@ const DBG_UI = [
     ['🎲 Zufall', () => dbgSd('zufall')], ['⛈️ Gewitter', () => dbgSd('storm')], ['🩸 Blutregen', () => dbgSd('blood')],
     ['🌨️ Schneesturm', () => dbgSd('blizzard')], ['🌋 Vulkanausbruch', () => dbgSd('eruption')], ['💧 nur Wasser', () => dbgSd('none')],
     ['🪨 Lavabrocken', () => { if (!dbgCur()) return; if (!G.sd || G.sdKind !== 'eruption') dbgSd('eruption'); spawnLavaRock(); }],
+    ['🕷️ Spinnenwald', () => dbgSd('spider')], ['🕸️ Netz vor Figur', () => { const u = dbgCur(); if (!u) return; const x = u.x + u.facing * 70, y = dbgGround(x, u.y) - 22; const a = []; for (let k = 0; k < 9; k++) { const an = k / 9 * Math.PI * 2; let d = 4; while (d < 60 && !solid(x + Math.cos(an) * d, y + Math.sin(an) * d)) d += 2; a.push(Math.round(Math.cos(an) * d), Math.round(Math.sin(an) * d)); } spawnWeb({x: Math.round(x), y: Math.round(y), r: 30, a}); }], ['🕷️ Spinne holt Figur', () => { const u = dbgCur(); if (!u) return; if (!G.sd || G.sdKind !== 'spider') dbgSd('spider'); const w = spawnWeb({x: Math.round(u.x), y: Math.round(u.y), r: 30, a: [30, 0, 21, -21, 0, -30, -21, -21, -30, 0, -21, 21, 0, 30, 21, 21]}); u.webbed = true; u.webId = w.id; spawnSpider(u); }],
     ['🕳️ Die Tiefe erwacht', () => dbgSd('deep')], ['🐍 Monster jetzt', () => { if (!dbgCur()) return; if (!G.sd || G.sdKind !== 'deep') dbgSd('deep'); spawnDeep(); }],
     ['🦅 Donnervogel', () => { if (!dbgCur()) return; if (!G.sd || G.sdKind !== 'blizzard') dbgSd('blizzard'); if (!startThunderbird()) dbgMsg('Keine Figur möglich – letzte Figuren sind geschützt'); }],
     ['✋ Höllenhand', () => { if (!dbgCur()) return; if (!G.sd || G.sdKind !== 'blood') dbgSd('blood'); if (!startHellHand()) dbgMsg('Keine Figur möglich – letzte Figuren sind geschützt'); }],

@@ -845,3 +845,29 @@ Alles wurde mit Playwright (Chromium, headless) getestet: komplette CPU-Partien,
 
 ## Startprompt für einen neuen Chat
 > Ich arbeite an „Kraterkrieg“, einem Browser-Artillerie-Spiel mit LAN-Mehrspieler. Im Anhang sind `kraterkrieg.html`, `server.js` und `UEBERGABE.md` mit allen Details zum aktuellen Stand. Bitte lies zuerst die Übergabe und dann den Code. Als Nächstes möchte ich: …
+
+## Sudden Death „Spinnenwald“ (02.12.2026, Teil 60)
+Sechstes Spektakel (`sdKind` 'spider', Lobby-Auswahl 🕷️ Spinnenwald, auch im Zufall; zählt zu `SD_DMG`, also kein „alle auf 1 LP“).
+- **Netze auf der Karte** (`webs`, je `{id, x, y, r, a}` mit 9 Speichen als relative Endpunkte): `webSpot()` sucht Stellen über
+  dem Boden, wo möglichst viele Speichen an Fels verankert sind (Höhlen, Überhänge). Zu Beginn `webMax()` Netze (5–12 je nach
+  Kartenbreite), danach zu jedem Zugbeginn mit 65 % ein neues (bis Max + 3). `drawWebs` zeichnet nach den Figuren (Speichen,
+  durchhängende Spiralbögen, Tautropfen, wackelt, wenn jemand drinhängt), Einblenden über `WEB_SEEN`.
+- **Festkleben**: `webStep()` nach der Figurenphysik – wer in den Kern (0,72·r) gerät, bekommt `u.webbed` (Physik steht, kein
+  Laufen/Springen/Seil/Fallschirm, schießen geht). `settled()` zählt festhängende Figuren als ruhig. Zu Beginn des **nächsten
+  Zuges** (`websNewTurn` in `startTurn`) reißen sich alle los, das Netz zerreißt. Explosionen zerfetzen Netze (`explode`).
+  Teleport o. Ä. aus dem Netz heraus löst `webbed` automatisch.
+- **Riesenspinne**: beim Festkleben mit `SPIDER_P` 20 % (nie die letzte Figur eines Teams, nie zwei gleichzeitig) → Foe
+  'spider': seilt sich ab (`SP_DOWN` 1,4 s), spinnt ein (`SP_WRAP` 1,9 s, `f.a` = Kokon-Fortschritt, Fäden, `drawCocoon`),
+  zieht den Kokon nach oben weg (`SP_UP` 1,8 s) → Figur ist raus („… wurde eingesponnen!“, wie beim Gefressenwerden über
+  `eaten`/`drowned`). Opfer ist dabei `grabbed`; ist es die aktive Figur, endet der Zug. `drawGiantSpider` (Hinterleib mit
+  roter Sanduhr und Borsten, 8 Gelenkbeine, 2 große + 6 kleine glühende Augen, Kieferklauen).
+- **Hintergrund**: dunkler grünlicher Himmel/Ebenen, fahler Mond mit Spinne am Faden (`drawSpiderSky`), auf allen drei
+  Hügelebenen knorrige tote Bäume mit Spinnweben in den Astgabeln, kleine Spinnen am Faden, rote Augenpaare
+  (`drawSpiderForest`, Sprites in `SPIDER_SPR` mit festen Farben – sonst würden sie während des Einblendens jedes Bild neu
+  gebaut). Overlay: Bodennebel, Sporen, Spinnweben in den oberen Bildecken (`drawCornerWeb`).
+- **Eröffnung**: Bäume an den Rändern, Netze wachsen aus den Ecken, rote Augen öffnen sich, Herzschlag; bei 2,35 s fällt die
+  Riesenspinne vor dem Titel am Faden herab, federt nach und faucht („SSSSS!“). Neue Töne `SFX.hiss`, `skitter`, `webstick`.
+- Netz: `webbed` in `UB`, Netze als Snapshot-Teil `wb` (STICKY), Spinne über die normalen Foe-Felder; Wiederholungen
+  zeichnen die Netze mit. Debug-Menü: 🕷️ Spinnenwald, 🕸️ Netz vor Figur, 🕷️ Spinne holt Figur.
+Tests: tools/spintro.py, spgame.py, spcap.py, lan_spider.py, spsoak.py, spfps.py.
+
