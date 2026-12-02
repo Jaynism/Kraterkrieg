@@ -759,6 +759,21 @@ Tests: tools/mapsheet.py, tools/mapgame.py, tools/lan_maps.py (Host/Gast identis
 Alles läuft über die bestehenden Wege (Projektile im Snapshot, `G.sdKind`), Gäste sehen es identisch.
 Tests: tools/erupt.py, tools/erupt2.py, tools/lan_erupt.py.
 
+## Sudden Death „Die Tiefe erwacht“ (02.12.2026, Teil 56)
+Eigenes Monster (gepanzerter Stein-Aal mit rundem Steinzahn-Maul und zwei glühenden Augen) – bewusst kein Film-Design.
+- `deep` in `SD_NAMES`/Auswahl/Zufall/`SD_DMG`, Debug „🕳️ Die Tiefe erwacht“ und „🐍 Monster jetzt“.
+- `sdStep`: `G.deepT` etwa alle 30 s Zugzeit (26–34 s, erstes Mal nach ~6 s, nie zwei gleichzeitig) → `spawnDeep()`.
+- **Opferwahl** `deepTarget()`: Gewicht 0,3 + `u.noise`. Lärm entsteht durch Bewegung (Laufen/Fliegen, im Unit-Update,
+  klingt langsam ab) und Explosionen in 260 px (+2). Wer auf einem Bauwerk steht (`decoMask` unter den Füßen): ×0,25.
+  Test: laute Figur 82 % gegen stille 3 %.
+- **Foe `deep`:** Phase Bodenwelle (`DEEP_WAVE` 2,8 s) folgt dem Opfer unter der Erde (`deepGround`), Staub/Steinchen,
+  leichtes Beben, zuletzt „!“; Ausbruch (`DEEP_UP`) sprengt ein Loch (r 30), Schnappen (`DEEP_BITE`): 25 Schaden an allen
+  Figuren nahe dem Maul (auch wer ins Loch gerutscht ist) und Wegschleudern, „HAPPS!“; danach taucht er ab (`DEEP_END`).
+  Gezeichnet in `drawDeep` (1,35-fach, unter der Erde abgeschnitten), synchron über `f.t`.
+- Bildschirm: erdiger Dunst, rieselnder Staub. Eröffnung: Risse laufen über den Schirm, Staub, Beben, dann reißt ein
+  riesiges Steinzahn-Maul von unten auf.
+Tests: tools/deep.py, tools/deepdbg.py, tools/deepsoak.py, tools/lan_deep.py.
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)
