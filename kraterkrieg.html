@@ -2574,7 +2574,7 @@ function resolveProj(p, res) {
   if (p.type === 'megabomb') for (const u of units) if (Math.hypot(u.x - p.x, u.y - p.y) < p.r + UR) setXray(u, 1.6);
   explode(p.x, p.y, p.r, p.dmg);
   if (p.type === 'megabomb') {   // Atompilz steigt auf
-    const gy = Math.min(waterY, p.y + MEGA_AIR + 6);
+    const gy = Math.min(waterY, groundBelow(p.x, p.y)) + 2;   // nach dem Krater: Fuß des Pilzes sitzt auf dem (neuen) Boden
     mushroomFx(p.x, gy, p.r, parts); recEv({t: 'mush', x: p.x, y: gy, r: p.r});
     cam.shake = 18; SFX.rumble();
   }

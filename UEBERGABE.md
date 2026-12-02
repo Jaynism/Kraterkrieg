@@ -740,6 +740,10 @@ Tests: tools/mapsheet.py, tools/mapgame.py, tools/lan_maps.py (Host/Gast identis
   Felsen; schwebende Inseln in verschiedenen Höhen.
 - Felsnadeln (`addFeatures`) nur noch auf massivem Grund (nicht auf schwebenden Inseln).
 
+## Atompilz sitzt auf dem Boden (02.12.2026, Teil 55)
+- `resolveProj` (Megabombe): Pilzfuß = `groundBelow(p.x, p.y)` **nach** dem Krater (vorher Zündpunkt + 40 px → schwebte über
+  dem frisch gesprengten Krater). Test: tools/megaground.py (Pilzfuß ≈ Boden).
+
 ## Sudden Death „Vulkanausbruch“ (02.12.2026, Teil 54)
 - Neues Spektakel `eruption` (`SD_NAMES`, Auswahl „🌋 Vulkanausbruch“, im Zufall enthalten, Debug-Knöpfe „🌋 Vulkanausbruch“
   und „🪨 Lavabrocken“). Wie Gewitter/Blutregen ohne „alle auf 1 LP“ (`SD_DMG`).
