@@ -488,7 +488,7 @@ const WEAPONS = [
 const WI = Object.fromEntries(WEAPONS.map((w, i) => [w.id, i]));
 // Tooltip-Texte für die Waffenleiste
 const WDESC_NEW = {tommygun: 'Salve aus ~20 Kugeln (je 3 Schaden), streut etwas. ↑↓ zielen während der Salve.',
-  drillmine: 'Wird abgelegt, bohrt sich nach 5 s in den Boden. Leertaste erneut = zünden (spätestens am Zugende).',
+  drillmine: 'Wird abgelegt, bohrt sich nach 5 s tief in den Boden – bricht sie in eine Höhle durch, fällt sie hinein. Leertaste erneut = zünden (spätestens am Zugende).',
   torpedo: 'Fliegt schnurgerade – keine Schwerkraft, kein Wind, auch unter Wasser. Explodiert beim Aufprall.'};
 const WDESC = {"bazooka": "Rakete mit Kraft-Aufladung. Wind lenkt sie ab, explodiert beim Aufprall.", "grenade": "Hüpft und explodiert nach 3 s. Wind egal. Auch am Seil abwerfbar.", "cluster": "Granate, die beim Explodieren kleine Splitterbomben verstreut.", "shotgun": "Zwei Schüsse pro Zug, schnurgerade (Reichweite ca. 900 px). Dazwischen darf man laufen.", "bat": "Direkt neben dem Gegner: schlägt ihn im gewählten Winkel weit weg – gern ins Wasser.", "dynamite": "Vor die Füße legen und weglaufen – große Explosion nach 5 s.", "sheep": "Läuft los, Leertaste = abheben und fliegen (←→ lenken), nochmal Leertaste = Explosion.", "airstrike": "Ziel anklicken: fünf Raketen fallen vom Himmel. Nicht in Höhlen.", "teleport": "Ziel anklicken: die Figur erscheint dort.", "skip": "Zug aussetzen.", "rope": "Haken an Decke/Wand schießen, schwingen, klettern. Kostet keinen Zug.", "mine": "Legt eine Mine, die nach kurzer Zeit scharf ist und bei Annäherung explodiert.", "mortar": "Explodiert beim Aufprall und verstreut dabei sechs Splitterbomben.", "molotov": "Zerplatzt und setzt den Boden in Brand.", "homing": "Erst Ziel anklicken, dann wie die Bazooka abfeuern – nach kurzer Zeit steuert sie selbst ins Ziel.", "drill": "Hämmert sich senkrecht nach unten durch den Boden. Leertaste stoppt.", "quake": "Erschüttert die ganze Karte – alle Figuren rutschen.", "megabomb": "Ziel anklicken: riesige Bombe, zündet knapp über dem Boden mit Atompilz.", "flamer": "Leertaste halten: Flammenstrahl, setzt alles in Brand.", "boomerang": "Fliegt im Bogen zurück. So oft werfen, wie die Zeit reicht.", "girder": "Stahlträger platzieren (Enter/⌫ drehen). Brücke oder Deckung.", "buddha": "Ziel anklicken: eine schwere Statue fällt vom Himmel und plättet alles.", "chute": "In der Luft öffnen, ←→ lenken. Danach darf noch geschossen werden.", "kick": "Tritt die Figur direkt vor dir ein Stück weg.", "borer": "Bohrt sich in Zielrichtung (gerade bis 45° schräg) durchs Gelände. Leertaste stoppt.", "sniper": "Kugel geradeaus – je weiter das Ziel, desto mehr Schaden.", "taser": "Kurze Reichweite: getroffene Figur setzt ihren nächsten Zug aus.", "firearrow": "Brennender Pfeil: entzündet Öl, Figuren und Boden.", "switch": "Zu einer anderen eigenen Figur wechseln (vor dem ersten Schritt).", "w_thunderbird": "Geheimwaffe: ein Donnervogel packt Figuren und schleudert Blitze.", "w_hellhand": "Geheimwaffe: eine Hand aus der Hölle reißt Figuren in die Tiefe.", "w_tentacle": "Geheimwaffe: ein Tentakelmonster bricht aus dem Boden."};
 
@@ -5550,21 +5550,30 @@ function tommyStep(dt) {
   }
 }
 // ---------- Bohrmine: nach 5 s bohrt sie sich in den Boden, Leertaste zündet (spätestens beim Zugende)
-const TORPEDO_V = 470;
+const TORPEDO_V = 470, DMINE_V = 70, DMINE_MAX = 300;   // Bohrmine: bohrt bis 300 px tief oder bis in eine Höhle
 function dmineStep(p, dt) {
   if (p.mode === 'drop') {
     p.dfuse = Math.max(0, 5 - p.age);
-    if (p.age >= 5 && (p.rest || solid(p.x, p.y + 6))) { p.mode = 'drill'; p.vx = p.vy = 0; p.rest = false; SFX.drill(); }
+    if (p.age >= 5 && (p.rest || solid(p.x, p.y + 6))) { p.mode = 'drill'; p.vx = p.vy = 0; p.rest = false; p.y0 = p.y; SFX.drill(); }
     return false;
   }
   if (p.mode === 'drill') {
-    const d = 32 * dt; p.y += d; p.dep += d;
+    const d = DMINE_V * dt; p.y += d; p.dep = p.y - p.y0;
     p.drillAcc = (p.drillAcc || 0) + d;
-    if (p.drillAcc >= 5) { p.drillAcc = 0; carve(p.x, p.y - 2, 8); }
-    if (Math.random() < dt * 25) parts.push({x: p.x + (Math.random() - 0.5) * 10, y: p.y - p.dep - 2, vx: (Math.random() - 0.5) * 60, vy: -60 - Math.random() * 60, life: 0.5, max: 0.5, size: 2, color: 'rgba(150,120,90,.9)', grav: true});
-    if (p.dep >= 56 || p.y > waterY - 6) { p.mode = 'buried'; SFX.clink(); }
+    if (p.drillAcc >= 5) { p.drillAcc = 0; carve(p.x, p.y - 2, 8); if (Math.random() < 0.5) SFX.drill(); }
+    if (Math.random() < dt * 25) parts.push({x: p.x + (Math.random() - 0.5) * 10, y: p.y0 - 2, vx: (Math.random() - 0.5) * 60, vy: -60 - Math.random() * 60, life: 0.5, max: 0.5, size: 2, color: 'rgba(150,120,90,.9)', grav: true});
+    if (p.dep > 10 && !solid(p.x, p.y + 7) && !solid(p.x, p.y + 12)) {   // in eine Höhle durchgebrochen → fällt hinein
+      p.mode = 'cave'; carve(p.x, p.y + 4, 9); p.vx = 0; p.vy = 30; p.rest = false; SFX.clink();
+      for (let k = 0; k < 10; k++) parts.push({x: p.x + (Math.random() - 0.5) * 14, y: p.y + 6, vx: (Math.random() - 0.5) * 50, vy: Math.random() * 40, life: 0.8, max: 0.8, size: 2, color: 'rgba(150,120,90,.9)', grav: true});
+    } else if (p.dep >= DMINE_MAX || p.y > waterY - 6 || p.y > H - 12) { p.mode = 'buried'; SFX.clink(); }
+    return true;
   }
-  return true;   // eigene Bewegung – keine normale Physik
+  if (p.mode === 'cave') {   // normale Physik bis sie auf dem Höhlenboden liegt
+    p.dep = p.y - p.y0;
+    if (p.rest || (p.vy >= 0 && solid(p.x, p.y + 6) && Math.abs(p.vy) < 40)) { p.mode = 'buried'; p.vx = p.vy = 0; }
+    return false;
+  }
+  return true;   // vergraben – keine Bewegung
 }
 function dmineBoom() {
   const m = G.dmine; G.dmine = null;
@@ -9511,9 +9520,9 @@ function drawProj(p, now) {
     ctx.restore(); return;
   }
   if (p.type === 'drillmine') {
-    const blink = (now / 250 | 0) % 2, under = p.mode === 'buried' || p.mode === 'drill';
+    const blink = (now / 250 | 0) % 2, under = p.mode !== 'drop';
     ctx.globalAlpha = p.mode === 'buried' ? 0.75 : 1;
-    if (p.mode !== 'drop') { ctx.save(); ctx.rotate(now * 0.03); ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.moveTo(-3, 3); ctx.lineTo(0, 10); ctx.lineTo(3, 3); ctx.fill(); ctx.restore(); }
+    if (p.mode === 'drill') { ctx.save(); ctx.rotate(now * 0.03); ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.moveTo(-3, 3); ctx.lineTo(0, 10); ctx.lineTo(3, 3); ctx.fill(); ctx.restore(); }
     else { ctx.fillStyle = '#6b7280'; ctx.beginPath(); ctx.moveTo(-3, 3); ctx.lineTo(0, 9); ctx.lineTo(3, 3); ctx.fill(); }
     ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0, 8.5, 5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = '#4b5563'; ctx.beginPath(); ctx.ellipse(0, 0, 7.2, 3.9, 0, 0, Math.PI * 2); ctx.fill();
