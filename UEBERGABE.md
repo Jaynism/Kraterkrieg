@@ -704,6 +704,22 @@ tools/bkround.py (Sicherung/Wiederherstellung in FFA, Missionen, CTF), tools/lan
   (nicht getroffen), rutscht höchstens mit 70 px/s herunter (`slideOffT` 0,5 s). Ergebnis: Landung direkt daneben (~21 px).
 Tests: tools/dropon.py, tools/dbgreplay.py.
 
+## Abwechslungsreichere Karten (02.12.2026, Teil 51)
+- **Neue Kartentypen:** `gipfel` Hochgebirge (`genPeaks`: 3–7 sehr hohe, leicht schiefe Spitzen bis ~650 px, gezackter Grat,
+  Felsvorsprünge an den Flanken, Höhlen) und `canyon` Canyon & Tafelberge (`genCanyon`: Hochebene, Tafelberge mit Stufe,
+  Schluchten bis ans Wasser, Felsbögen darüber, Überhänge). In `MAPTYPES`, Menü und Zufallsauswahl; Hintergrund „spitz“.
+- **Zusatzformen** `addFeatures(type)` auf allen offenen Karten (nicht Höhle/CTF): spitze Felsnadeln (teils mit Nebennadel,
+  nur auf ebenem Grund) und Felsnasen/Überhänge an Kanten.
+- **Mehr Objekte:** Deko-Dichte W/95 → W/62, neue Kleinobjekte `drawDeco2` (Pilze, Zaun, Blumen, Schädel, Amphoren, Eiskristalle,
+  Lavarisse, Flaggen, Antennen …) und 1–3 **Bauwerke** je Karte `drawStructure` (Säulenruine, Wachturm, Stufenpyramide,
+  Obelisk, Iglu, Eiskristall, Basaltsäulen, Antennenschüssel, Landefähre, Maya-Tempel, Urwaldriese, Holzhütte, Riesenlolli,
+  Lebkuchenhaus, Stelzenhütte, Riesenpilz) – wie Deko fester, zerstörbarer Untergrund mit Comic-Kontur.
+- **Neue Welten:** Dschungel (Regen häufig, Glühwürmchen `motes`), Herbstwald (fallendes Laub `leaves`), Süßwarenland
+  (Zuckerguss, Schokoladenfels mit Streuseln `sprinkles`, Schokosee), Giftsumpf (meist Nebel, Giftsporen `spores`).
+  Wetterlisten in `WOK` (unbekannte Welt → klar).
+Alles läuft im Karten-Zufall (`mulberry32`), Gäste erzeugen dieselbe Karte (geprüft per Masken-Hash).
+Tests: tools/mapsheet.py (Übersichtsbilder), tools/mapgame.py (Bot-Partien je Kombination), tools/lan_maps.py.
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)

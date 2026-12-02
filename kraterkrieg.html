@@ -218,8 +218,8 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
     <div class="mapbox">
       <canvas id="preview" width="640" height="200"></canvas>
       <div class="maprow">
-        <label>Kartentyp<select id="optMap"><option value="zufall">🎲 Zufall</option><option value="huegel" selected>Hügelland</option><option value="berge">Gebirge</option><option value="inseln">Inselgruppe</option><option value="hoehle">Höhle</option><option value="schweben">Schwebende Inseln</option><option value="ctf_zufall" class="ctfOpt">🎲 Zufall (CTF)</option><option value="ctf_burgen" class="ctfOpt">🏰 Zwei Burgen</option><option value="ctf_inseln" class="ctfOpt">🏝️ Inselduell</option><option value="ctf_hoehle" class="ctfOpt">🕳️ Höhlenfestung</option></select></label>
-        <label>Welt<select id="optTheme"><option value="zufall">🎲 Zufall</option><option value="wiese" selected>Grüne Wiese</option><option value="wueste">Wüste</option><option value="winter">Winter</option><option value="vulkan">Vulkan</option><option value="mond">Mond</option></select></label>
+        <label>Kartentyp<select id="optMap"><option value="zufall">🎲 Zufall</option><option value="huegel" selected>Hügelland</option><option value="berge">Gebirge</option><option value="gipfel">Hochgebirge</option><option value="canyon">Canyon & Tafelberge</option><option value="inseln">Inselgruppe</option><option value="hoehle">Höhle</option><option value="schweben">Schwebende Inseln</option><option value="ctf_zufall" class="ctfOpt">🎲 Zufall (CTF)</option><option value="ctf_burgen" class="ctfOpt">🏰 Zwei Burgen</option><option value="ctf_inseln" class="ctfOpt">🏝️ Inselduell</option><option value="ctf_hoehle" class="ctfOpt">🕳️ Höhlenfestung</option></select></label>
+        <label>Welt<select id="optTheme"><option value="zufall">🎲 Zufall</option><option value="wiese" selected>Grüne Wiese</option><option value="wueste">Wüste</option><option value="winter">Winter</option><option value="vulkan">Vulkan</option><option value="mond">Mond</option><option value="dschungel">Dschungel</option><option value="herbst">Herbstwald</option><option value="suesswaren">Süßwarenland</option><option value="sumpf">Giftsumpf</option></select></label>
         <label>Größe<select id="optSize"><option value="klein">Klein</option><option value="mittel" selected>Mittel</option><option value="gross">Groß</option></select></label>
         <button id="rerollBtn" class="sec">🎲 Neue Karte</button>
       </div>
@@ -959,9 +959,17 @@ const THEMES = {
   vulkan: {name: 'Vulkan', sky: ['#120707', '#3f160f', '#8a3a1a'], hills: ['#2e1611', '#1f0f0c'], top: [78, 66, 64], edge: [52, 44, 44], rock: [60, 48, 48], topDepth: 4,
            liquid: ['#9a2b07', 'rgba(249,115,22,.85)'], splash: '#fdba74', drown: 'verbrennt in der Lava', sun: 'rgba(255,90,30,.35)', clouds: 0, grav: 520, deco: 'vulkan', ambient: 'embers', veins: true},
   mond:   {name: 'Mond (wenig Schwerkraft)', sky: ['#02030a', '#0b0f24', '#1b2140'], hills: ['#2a2f45', '#20253a'], top: [176, 176, 184], edge: [140, 140, 150], rock: [110, 110, 122], topDepth: 4,
-           liquid: ['#2f5d1e', 'rgba(132,204,22,.7)'], splash: '#d9f99d', drown: 'löst sich in Säure auf', sun: null, clouds: 0, grav: 310, deco: 'mond', stars: true}
+           liquid: ['#2f5d1e', 'rgba(132,204,22,.7)'], splash: '#d9f99d', drown: 'löst sich in Säure auf', sun: null, clouds: 0, grav: 310, deco: 'mond', stars: true},
+  dschungel: {name: 'Dschungel', sky: ['#1f5f5b', '#5fa898', '#cfe8c9'], hills: ['#3f7a52', '#2c5e3d'], top: [46, 128, 46], edge: [30, 90, 34], rock: [96, 74, 52], topDepth: 9,
+           liquid: ['#24553f', 'rgba(52,120,96,.75)'], splash: '#bbf7d0', drown: 'verschwindet im Dschungelfluss', sun: 'rgba(255,245,200,.7)', clouds: 5, grav: 520, deco: 'dschungel', ambient: 'motes'},
+  herbst: {name: 'Herbstwald', sky: ['#5b6fa8', '#d9a37a', '#f6dcc0'], hills: ['#b8774a', '#8f5a3a'], top: [214, 120, 42], edge: [160, 78, 30], rock: [110, 80, 60], topDepth: 6,
+           liquid: ['#2b4d6b', 'rgba(60,100,140,.72)'], splash: '#dbeafe', drown: 'geht im Weiher unter', sun: 'rgba(255,225,170,.85)', clouds: 6, grav: 520, deco: 'herbst', ambient: 'leaves'},
+  suesswaren: {name: 'Süßwarenland', sky: ['#f472b6', '#f9a8d4', '#fde7f3'], hills: ['#f0abfc', '#c084fc'], top: [252, 231, 243], edge: [244, 114, 182], rock: [124, 72, 48], topDepth: 9,
+           liquid: ['#5a2d12', 'rgba(110,60,30,.85)'], splash: '#d6a77a', drown: 'versinkt im Schokosee', sun: 'rgba(255,250,230,.9)', clouds: 8, grav: 520, deco: 'suesswaren', sprinkles: true},
+  sumpf: {name: 'Giftsumpf', sky: ['#1e2a1c', '#4b5d3a', '#a3b18a'], hills: ['#3a4a30', '#2a3624'], top: [92, 110, 52], edge: [64, 78, 36], rock: [70, 66, 52], topDepth: 5,
+           liquid: ['#3f5a12', 'rgba(132,180,30,.72)'], splash: '#d9f99d', drown: 'versinkt im Giftsumpf', sun: 'rgba(220,240,180,.45)', clouds: 4, grav: 520, deco: 'sumpf', ambient: 'spores'}
 };
-const MAPTYPES = {huegel: 'Hügelland', berge: 'Gebirge', inseln: 'Inselgruppe', hoehle: 'Höhle', schweben: 'Schwebende Inseln'};
+const MAPTYPES = {huegel: 'Hügelland', berge: 'Gebirge', gipfel: 'Hochgebirge', canyon: 'Canyon & Tafelberge', inseln: 'Inselgruppe', hoehle: 'Höhle', schweben: 'Schwebende Inseln'};
 const SIZES = {klein: 1900, mittel: 2600, gross: 3400};
 let MAP = {type: 'huegel', themeId: 'wiese', theme: THEMES.wiese, backwall: false};
 const bgcv = document.createElement('canvas'), bgctx = bgcv.getContext('2d');
@@ -1008,6 +1016,102 @@ function genMountains(wy) {
   }
   for (let i = 0; i < 5 * scale(); i++) { const cx = rnd(250, W - 250); ell(cx, hs[cx | 0] + rnd(90, 220), rnd(60, 140), rnd(18, 34), 0, true); }
   for (let i = 0; i < 2 * scale(); i++) { const cx = rnd(300, W - 300); floatIsland(cx, Math.max(130, hs[cx | 0] - rnd(150, 230)), rnd(60, 120), rnd(14, 26), i * 3); }
+}
+// Hochgebirge: wenige sehr hohe, spitze Gipfel mit gezackten Graten, Felsvorsprüngen und Tälern dazwischen
+function genPeaks(wy) {
+  const n = Math.max(3, Math.round(W / 480)), base = H * 0.87, hs = new Float32Array(W).fill(0), ph = rnd(0, 100);
+  const peaks = [];
+  for (let i = 0; i < n; i++) peaks.push({cx: (W - 260) * (i + 0.5) / n + 130 + rnd(-60, 60), h: rnd(380, 650), half: rnd(170, 290), sk: rnd(-0.3, 0.3)});
+  for (let x = 0; x < W; x++) {
+    let p = 40 + Math.sin(x * 0.006 + ph) * 30 + Math.sin(x * 0.021 + ph) * 12;   // Talboden
+    for (const k of peaks) {
+      const dx = (x - k.cx) / k.half, a = dx < 0 ? -dx * (1 + k.sk) : dx * (1 - k.sk);   // leicht schief
+      if (a < 1) p = Math.max(p, k.h * Math.pow(1 - a, 1.25));
+    }
+    const serr = Math.abs(((x * 7 + (x >> 4) * 5) % 23) - 11.5) / 11.5;              // gezackter Grat
+    hs[x] = base - p - (p > 160 ? serr * 9 + Math.sin(x * 0.09) * 5 : 0);
+    fillBelow(x, edgeDrop(x, hs[x]));
+  }
+  // Felsvorsprünge an den Flanken (Stellplätze) und ein paar Höhlen im Berg
+  for (const k of peaks) for (const side of [-1, 1]) {
+    if (Math.random() < 0.25) continue;
+    const x = (k.cx + side * k.half * rnd(0.35, 0.6)) | 0; if (x < 60 || x > W - 60) continue;
+    const y = hs[x] + rnd(-10, 6), w = rnd(46, 80);
+    for (let xx = Math.floor(x + (side > 0 ? 0 : -w)); xx < x + (side > 0 ? w : 0); xx++) {
+      const t = side > 0 ? (xx - x) / w : (x - xx) / w;
+      for (let yy = Math.floor(y - 2); yy < y + 12 * (1 - t * 0.6) + 4; yy++) if (xx >= 0 && xx < W && yy >= 0 && yy < H) mask[yy * W + xx] = 1;
+    }
+  }
+  for (let i = 0; i < 4 * scale(); i++) { const cx = rnd(220, W - 220); ell(cx, hs[cx | 0] + rnd(90, 200), rnd(45, 100), rnd(20, 34), 0, true); }
+}
+// Canyon: Hochebene mit tiefen Schluchten, stufigen Tafelbergen und natürlichen Felsbögen
+function genCanyon(wy) {
+  const plat = H * rnd(0.48, 0.56), hs = new Float32Array(W), ph = rnd(0, 100);
+  for (let x = 0; x < W; x++) hs[x] = plat + Math.sin(x * 0.004 + ph) * 25 + Math.sin(x * 0.019 + ph) * 6;
+  const smooth = (e0, e1, x) => { const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  // Tafelberge: flache Plateaus mit steilen, gestuften Wänden
+  const mesas = Math.round(rnd(2, 4) * scale());
+  for (let i = 0; i < mesas; i++) {
+    const cx = rnd(250, W - 250), half = rnd(70, 160), rise = rnd(110, 230), step = Math.random() < 0.6;
+    for (let x = Math.max(0, Math.floor(cx - half - 40)); x < Math.min(W, cx + half + 40); x++) {
+      const d = Math.abs(x - cx);
+      let r = rise * (1 - smooth(half, half + 22, d));
+      if (step) r += rise * 0.35 * (1 - smooth(half + 22, half + 40, d)) * (d > half ? 1 : 0);   // Stufe am Fuß
+      hs[x] = Math.min(hs[x], hs[x] - r);
+    }
+  }
+  // Schluchten bis fast ans Wasser
+  const gorges = [], ng = Math.max(2, Math.round(W / 750));
+  for (let i = 0; i < ng; i++) {
+    const cx = (W - 400) * (i + 0.5) / ng + 200 + rnd(-80, 80), half = rnd(45, 95);
+    gorges.push({cx, half});
+    for (let x = Math.max(0, Math.floor(cx - half - 30)); x < Math.min(W, cx + half + 30); x++) {
+      const d = Math.abs(x - cx), k = 1 - smooth(half - 10, half + 30, d);
+      hs[x] = hs[x] + (wy + 30 - hs[x]) * k + Math.sin(x * 0.3) * 3 * k;
+    }
+  }
+  for (let x = 0; x < W; x++) fillBelow(x, edgeDrop(x, hs[x]));
+  // Felsbögen über einigen Schluchten
+  for (const g of gorges) if (Math.random() < 0.6) {
+    const top = Math.min(hs[Math.max(0, (g.cx - g.half - 32) | 0)], hs[Math.min(W - 1, (g.cx + g.half + 32) | 0)]);
+    ell(g.cx, top + 14, g.half + 40, 34, 1, true);
+    ell(g.cx, top + 44, g.half + 6, 30, 0, false);
+  }
+  // Überhänge / Höhlen in den Canyonwänden
+  for (let i = 0; i < 5 * scale(); i++) { const cx = rnd(200, W - 200); if (hs[cx | 0] < wy - 120) ell(cx, hs[cx | 0] + rnd(50, 140), rnd(40, 90), rnd(18, 30), 0, true); }
+}
+// Zusatzformen auf allen offenen Karten: spitze Felsnadeln und Überhänge (gezackte Felsnasen)
+function addFeatures(type, wy) {
+  const top = x => { for (let y = 40; y < wy; y++) if (mask[y * W + x]) return y; return H; };
+  const needle = (x0, y0, h, w, lean) => {
+    for (let k = 0; k <= h; k++) {
+      const t = k / h, hw = w / 2 * Math.pow(1 - t, 0.85) * (1 + 0.18 * Math.sin(k * 0.45 + x0));   // Kanten leicht ausgefranst
+      const y = Math.round(y0 - k), cx = x0 + lean * k;
+      for (let x = Math.floor(cx - hw); x <= cx + hw; x++) if (x >= 0 && x < W && y >= 0 && y < H) mask[y * W + x] = 1;
+    }
+  };
+  const n = Math.round((type === 'gipfel' ? 2 : type === 'canyon' ? 5 : type === 'schweben' ? 0 : 4) * scale() * rnd(0.7, 1.3));
+  for (let i = 0, tries = 0; i < n && tries < 80; tries++) {
+    const x = rnd(180, W - 180) | 0, y = top(x);
+    if (y >= wy - 60 || y < 260) continue;
+    if (Math.abs(top(x - 14) - y) > 16 || Math.abs(top(x + 14) - y) > 16) continue;   // nicht an steilen Hängen
+    const h = rnd(70, type === 'canyon' ? 170 : 210), w = rnd(22, 44), lean = rnd(-0.18, 0.18);
+    needle(x, y + 6, Math.min(h, y - 120), w, lean);
+    if (Math.random() < 0.35) needle(x + rnd(14, 26) * (Math.random() < 0.5 ? -1 : 1), y + 6, h * rnd(0.35, 0.6), w * 0.7, -lean);   // kleine Nebennadel
+    i++;
+  }
+  // Überhänge: Felsnase, die über eine Kante hinausragt
+  const m = Math.round((type === 'schweben' ? 0 : 3) * scale());
+  for (let i = 0, tries = 0; i < m && tries < 60; tries++) {
+    const x = rnd(200, W - 200) | 0, y = top(x), dir = Math.random() < 0.5 ? -1 : 1;
+    if (y >= wy - 80 || y < 220 || top(x + dir * 40) - y < 50) continue;              // nur an einer Kante/Stufe
+    const len = rnd(50, 95), th = rnd(14, 24);
+    for (let k = 0; k < len; k++) {
+      const t = k / len, xx = x + dir * k;
+      for (let yy = Math.floor(y - 4 + t * t * 10); yy < y + th * (1 - t * 0.7); yy++) if (xx >= 0 && xx < W && yy >= 0 && yy < H) mask[yy * W + xx] = 1;
+    }
+    i++;
+  }
 }
 function genIslands(wy) {
   const n = Math.max(3, Math.round(W / 520)), span = W / n;
@@ -1155,12 +1259,14 @@ function genMapInner(typeSel, themeSel, sizeSel) {
   GRAV = MAP.theme.grav;
   const wy = H - 80;
   if (ctfType) genCtf(ctfType, wy);
-  else ({huegel: genHills, berge: genMountains, inseln: genIslands, hoehle: genCave, schweben: genFloating})[type](wy);
+  else ({huegel: genHills, berge: genMountains, gipfel: genPeaks, canyon: genCanyon, inseln: genIslands, hoehle: genCave, schweben: genFloating})[type](wy);
+  if (!ctfType && type !== 'hoehle') addFeatures(type, wy);
   if (themeId === 'mond') moonCraters();
   paintTerrain();
   if (MAP.backwall) paintBackwall();
   addDecor(wy);
-  const WOK = {wiese: ['klar', 'klar', 'regen', 'nebel'], wueste: ['klar', 'klar', 'nebel'], winter: ['schnee', 'schnee', 'klar', 'nebel'], vulkan: ['klar', 'klar', 'nebel'], mond: ['klar']}[themeId];
+  const WOK = {wiese: ['klar', 'klar', 'regen', 'nebel'], wueste: ['klar', 'klar', 'nebel'], winter: ['schnee', 'schnee', 'klar', 'nebel'], vulkan: ['klar', 'klar', 'nebel'], mond: ['klar'],
+    dschungel: ['klar', 'regen', 'regen', 'nebel'], herbst: ['klar', 'klar', 'regen', 'nebel'], suesswaren: ['klar'], sumpf: ['nebel', 'nebel', 'klar', 'regen']}[themeId] || ['klar'];
   const wr = Math.random(), mr = Math.random();
   MAP.weather = settings.weather && settings.weather !== 'zufall' ? settings.weather : WOK[(wr * WOK.length) | 0];
   MAP.mood = settings.mood && settings.mood !== 'zufall' ? settings.mood : ['tag', 'tag', 'abend', 'nacht'][(mr * 4) | 0];
@@ -1195,6 +1301,7 @@ function paintTerrain() {
       else if (depth <= gd) {
         const hi = depth <= 4 ? 1.12 : 1;
         r = T.top[0] * hi + n * 6; g = T.top[1] * hi + n * 6; b = T.top[2] * hi + n * 4;
+        if (T.sprinkles && n > 0.985) [r, g, b] = [[239, 68, 68], [59, 130, 246], [34, 197, 94], [250, 204, 21], [168, 85, 247]][(n * 7919 | 0) % 5];   // Zuckerstreusel
       } else if (depth <= gd + 1) { [r, g, b] = edgeLine; }
       else if (below[i] <= 8) { r = rockSh[0] + n * 4; g = rockSh[1] + n * 4; b = rockSh[2] + n * 4; }
       else {
@@ -1267,6 +1374,8 @@ function drawDeco(c, kind, x, y) {
       c.shadowColor = '#ff7a00'; c.shadowBlur = 12;
       c.fillStyle = '#fb923c'; c.beginPath(); c.moveTo(-6, 2); c.lineTo(-3, -18); c.lineTo(1, -4); c.lineTo(4, -14); c.lineTo(7, 2); c.fill();
     }
+  } else if (['dschungel', 'herbst', 'suesswaren', 'sumpf'].includes(kind)) {
+    c.restore(); drawDeco2(c, kind, x, y); return;
   } else if (kind === 'mond') {
     if (r < 0.6) rock('#7c7c86', '#a3a3ad');
     else {
@@ -1278,16 +1387,121 @@ function drawDeco(c, kind, x, y) {
   }
   c.restore();
 }
+// ---------- weitere Kleinobjekte je Welt (zusätzlich zu drawDeco)
+function drawDeco2(c, kind, x, y) {
+  const r = Math.random(), s = rnd(0.8, 1.2), f = Math.random() < 0.5 ? -1 : 1;
+  c.save(); c.translate(x, y); c.scale(s * f, s);
+  const blob = (bx, by, br, col) => { c.fillStyle = col; c.beginPath(); c.arc(bx, by, br, 0, Math.PI * 2); c.fill(); };
+  const poly = (col, pts) => { c.fillStyle = col; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fill(); };
+  const stem = (col, w, x0, y0, x1, y1) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); };
+  const mush = (cap, dot, h) => { c.fillStyle = '#f5ecd7'; c.fillRect(-3, -h, 6, h + 2); c.fillStyle = cap; c.beginPath(); c.ellipse(0, -h, 11, 8, 0, Math.PI, 0); c.fill(); for (const [dx, dy] of [[-5, -h - 3], [3, -h - 5], [6, -h - 1]]) blob(dx, dy, 1.6, dot); };
+  if (kind === 'wiese') {
+    if (r < 0.35) mush('#dc2626', '#fff', 9);
+    else if (r < 0.65) { c.fillStyle = '#8b5a2b'; for (const dx of [-14, 0, 14]) c.fillRect(dx - 2, -16, 4, 18); c.fillRect(-16, -12, 32, 3); c.fillRect(-16, -5, 32, 3); }   // Zaun
+    else { for (let k = 0; k < 5; k++) { const a = -Math.PI / 2 + (k - 2) * 0.35; stem('#3f7d32', 1.6, 0, 2, Math.cos(a) * 12, Math.sin(a) * 14); blob(Math.cos(a) * 12, Math.sin(a) * 14, 2.6, ['#facc15', '#f472b6', '#60a5fa', '#fff', '#fb923c'][k]); } }
+  } else if (kind === 'wueste') {
+    if (r < 0.4) { blob(0, -6, 7, '#efe6d2'); poly('#efe6d2', [-6, -10, -15, -17, -13, -9]); poly('#efe6d2', [6, -10, 15, -17, 13, -9]); blob(-2.5, -7, 1.6, '#3b2a1a'); blob(2.5, -7, 1.6, '#3b2a1a'); }   // Schädel
+    else if (r < 0.7) { c.fillStyle = '#b45f2c'; c.beginPath(); c.ellipse(0, -9, 8, 10, 0, 0, Math.PI * 2); c.fill(); c.fillRect(-3, -22, 6, 6); c.fillStyle = '#e09a5c'; c.fillRect(-7, -11, 14, 2); }   // Amphore
+    else { for (let k = 0; k < 7; k++) stem('#a8a05a', 1.3, 0, 2, (k - 3) * 3, -10 - (k % 3) * 4); }
+  } else if (kind === 'winter') {
+    if (r < 0.4) { blob(-6, -4, 8, '#f8fafc'); blob(5, -5, 9, '#f1f5f9'); blob(0, -10, 7, '#fff'); }
+    else if (r < 0.75) { c.shadowColor = '#bae6fd'; c.shadowBlur = 8; poly('#bfe8ff', [-4, 2, -1, -22, 2, 2]); poly('#dbf2ff', [0, 2, 6, -15, 7, 2]); poly('#a5dcfa', [-8, 2, -7, -12, -3, 2]); }
+    else { c.fillStyle = '#7c5a3a'; c.fillRect(-1.5, -22, 3, 24); c.fillStyle = '#a3784d'; c.fillRect(-12, -26, 24, 10); c.fillStyle = '#f8fafc'; c.fillRect(-12, -28, 24, 3); }
+  } else if (kind === 'vulkan') {
+    if (r < 0.5) { c.shadowColor = '#ff6a00'; c.shadowBlur = 10; poly('#241a1a', [-12, 2, -8, -7, 0, -10, 9, -6, 12, 2]); stem('#ff8c1a', 1.6, -6, -5, 0, -1); stem('#ff8c1a', 1.6, 0, -1, 6, -6); }
+    else { blob(0, -7, 7, '#d6cfc4'); blob(-2.5, -8, 1.7, '#1a1010'); blob(2.5, -8, 1.7, '#1a1010'); c.fillStyle = '#d6cfc4'; c.fillRect(-4, -2, 8, 3); }
+  } else if (kind === 'mond') {
+    if (r < 0.5) { c.fillStyle = '#d4d4d8'; c.fillRect(-1, -30, 2, 32); poly('#ef4444', [1, -30, 15, -26, 1, -21]); }
+    else { stem('#9ca3af', 1.5, 0, 2, 0, -14); c.fillStyle = '#d1d5db'; c.beginPath(); c.ellipse(0, -16, 8, 4, -0.4, 0, Math.PI * 2); c.fill(); blob(0, -16, 1.5, '#ef4444'); }
+  } else if (kind === 'dschungel') {
+    if (r < 0.45) {   // Palme
+      stem('#7c5a2e', 5, 0, 2, 4, -44);
+      for (let k = 0; k < 6; k++) { const a = -Math.PI + k * Math.PI / 5; c.fillStyle = k % 2 ? '#2f8f3a' : '#3fa548'; c.beginPath(); c.ellipse(4 + Math.cos(a) * 12, -46 + Math.sin(a) * 6 + 4, 14, 4, a, 0, Math.PI * 2); c.fill(); }
+      blob(2, -42, 2.6, '#6b4423'); blob(6, -41, 2.6, '#6b4423');
+    } else if (r < 0.75) { for (let k = 0; k < 4; k++) { const a = -Math.PI / 2 + (k - 1.5) * 0.5; c.fillStyle = k % 2 ? '#1f7a3a' : '#2e9a48'; c.beginPath(); c.ellipse(Math.cos(a) * 10, Math.sin(a) * 12 - 2, 11, 5, a, 0, Math.PI * 2); c.fill(); } }
+    else { blob(0, -5, 8, '#b91c1c'); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; blob(Math.cos(a) * 7, -5 + Math.sin(a) * 5, 4, '#dc2626'); } blob(0, -5, 3, '#fde68a'); }
+  } else if (kind === 'herbst') {
+    if (r < 0.5) {   // Laubbaum
+      c.fillStyle = '#5b3a22'; c.fillRect(-3, -30, 6, 32);
+      const cols = [['#ea580c', '#f97316', '#fb923c'], ['#b91c1c', '#dc2626', '#ef4444'], ['#ca8a04', '#eab308', '#facc15']][(Math.random() * 3) | 0];
+      blob(0, -40, 15, cols[0]); blob(-11, -31, 11, cols[1]); blob(11, -32, 12, cols[1]); blob(3, -46, 9, cols[2]);
+    } else if (r < 0.75) { c.fillStyle = '#ea7a1c'; c.beginPath(); c.ellipse(-4, -8, 6, 8, 0, 0, Math.PI * 2); c.ellipse(4, -8, 6, 8, 0, 0, Math.PI * 2); c.fill(); c.fillStyle = '#4d7c0f'; c.fillRect(-1, -19, 3, 5); }   // Kürbis
+    else { for (let k = 0; k < 8; k++) blob((k - 3.5) * 3, -2 - (k % 3) * 2, 3.5, ['#ea580c', '#b91c1c', '#ca8a04'][k % 3]); }
+  } else if (kind === 'suesswaren') {
+    if (r < 0.35) { stem('#f8fafc', 2.5, 0, 2, 0, -26); blob(0, -32, 9, '#f472b6'); c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.arc(0, -32, 5, 0, Math.PI * 1.5); c.stroke(); }   // Lolli
+    else if (r < 0.65) { stem('#fff', 5, 0, 2, 0, -24); c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(-6, -24, 6, 0, Math.PI, true); c.stroke(); c.strokeStyle = '#ef4444'; c.lineWidth = 2; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(-2, -k * 6); c.lineTo(2, -k * 6 - 3); c.stroke(); } }   // Zuckerstange
+    else { poly('#c08457', [-9, 2, -7, -8, 7, -8, 9, 2]); blob(-4, -10, 5, '#fbcfe8'); blob(4, -10, 5, '#fbcfe8'); blob(0, -14, 5, '#f9a8d4'); blob(0, -19, 2.4, '#dc2626'); }   // Cupcake
+  } else if (kind === 'sumpf') {
+    if (r < 0.4) { stem('#3b3226', 3, 0, 2, -2, -30); stem('#3b3226', 2, -1, -18, -11, -26); stem('#3b3226', 1.6, -2, -26, 6, -34); }   // toter Baum
+    else if (r < 0.75) { for (let k = 0; k < 4; k++) { stem('#5b6b2a', 1.4, (k - 1.5) * 4, 2, (k - 1.5) * 5, -22 - k % 2 * 5); c.fillStyle = '#5b3a1e'; c.fillRect((k - 1.5) * 5 - 1.8, -24 - k % 2 * 5, 3.6, 8); } }   // Rohrkolben
+    else { c.shadowColor = '#a3e635'; c.shadowBlur = 10; mush('#84cc16', '#ecfccb', 7); }   // Giftpilz
+  }
+  c.restore();
+}
+// ---------- große Bauwerke: wenige je Karte, werden wie Gelände (zerstörbar, begehbar)
+function drawStructure(c, kind, x, y) {
+  const f = Math.random() < 0.5 ? -1 : 1;
+  c.save(); c.translate(x, y); c.scale(f, 1);
+  const rect = (col, x0, y0, w, h) => { c.fillStyle = col; c.fillRect(x0, y0, w, h); };
+  const poly = (col, pts) => { c.fillStyle = col; c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.closePath(); c.fill(); };
+  const blob = (bx, by, br, col) => { c.fillStyle = col; c.beginPath(); c.arc(bx, by, br, 0, Math.PI * 2); c.fill(); };
+  const k = Math.random();
+  if (kind === 'wiese') {
+    if (k < 0.55) {   // Säulenruine
+      rect('#b9b2a3', -46, -6, 92, 8);
+      for (const [cx, h] of [[-34, 70], [-11, 52], [12, 74], [35, 30]]) { rect('#d6d0c2', cx - 7, -6 - h, 14, h); rect('#e7e2d6', cx - 9, -10 - h, 18, 5); for (let q = 0; q < 3; q++) rect('#bdb6a6', cx - 4 + q * 3.5, -h, 1.4, h - 8); }
+      rect('#d6d0c2', -44, -88, 66, 9);
+    } else {   // Holz-Wachturm
+      for (const dx of [-16, 16]) rect('#7a5232', dx - 3, -80, 6, 82);
+      for (let q = 0; q < 3; q++) { c.strokeStyle = '#6b4526'; c.lineWidth = 3; c.beginPath(); c.moveTo(-16, -10 - q * 22); c.lineTo(16, -30 - q * 22); c.stroke(); }
+      rect('#8b5e3c', -24, -88, 48, 8); rect('#7a5232', -24, -104, 4, 16); rect('#7a5232', 20, -104, 4, 16); poly('#b45309', [-30, -104, 0, -124, 30, -104]);
+    }
+  } else if (kind === 'wueste') {
+    if (k < 0.6) { for (let q = 0; q < 6; q++) rect(q % 2 ? '#d9b46e' : '#e6c27f', -70 + q * 12, -12 - q * 12, 140 - q * 24, 13); poly('#cfa45c', [-6, -84, 0, -92, 6, -84]); rect('#3b2a1a', -7, -16, 14, 16); }   // Stufenpyramide
+    else { poly('#c9a063', [-10, 2, -7, -110, 0, -122, 7, -110, 10, 2]); for (let q = 0; q < 5; q++) rect('#8a6a3a', -3, -95 + q * 18, 6, 2); }   // Obelisk
+  } else if (kind === 'winter') {
+    if (k < 0.6) { c.fillStyle = '#f1f5f9'; c.beginPath(); c.arc(0, 0, 40, Math.PI, 0); c.fill(); c.fillStyle = '#e2e8f0'; for (let q = 0; q < 4; q++) c.fillRect(-40, -8 - q * 9, 80, 1.5); c.fillStyle = '#334155'; c.beginPath(); c.arc(26, 0, 12, Math.PI, 0); c.fill(); }   // Iglu
+    else { c.shadowColor = '#bae6fd'; c.shadowBlur = 14; poly('#bfe8ff', [-16, 2, -6, -100, 4, 2]); poly('#dbf2ff', [-2, 2, 14, -70, 18, 2]); poly('#a5dcfa', [-26, 2, -20, -55, -10, 2]); }   // Eiskristall
+  } else if (kind === 'vulkan') {
+    for (let q = 0; q < 6; q++) { const h = 40 + ((q * 37) % 5) * 14, x0 = -42 + q * 14; poly(q % 2 ? '#2b2224' : '#352a2c', [x0, 2, x0, -h, x0 + 7, -h - 5, x0 + 14, -h, x0 + 14, 2]); }   // Basaltsäulen
+  } else if (kind === 'mond') {
+    if (k < 0.5) { rect('#9ca3af', -3, -40, 6, 42); c.fillStyle = '#e5e7eb'; c.beginPath(); c.ellipse(0, -48, 30, 14, -0.5, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#6b7280'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -48); c.lineTo(12, -66); c.stroke(); blob(12, -66, 3, '#ef4444'); }   // Antennenschüssel
+    else { for (const dx of [-24, 24]) { c.strokeStyle = '#9ca3af'; c.lineWidth = 3; c.beginPath(); c.moveTo(dx * 0.5, -22); c.lineTo(dx, 2); c.stroke(); } rect('#d1d5db', -18, -46, 36, 26); rect('#facc15', -18, -24, 36, 4); blob(0, -36, 6, '#60a5fa'); }   // Landefähre
+  } else if (kind === 'dschungel') {
+    if (k < 0.6) { for (let q = 0; q < 5; q++) rect(q % 2 ? '#7c7a5a' : '#8a8766', -60 + q * 11, -14 - q * 14, 120 - q * 22, 15); rect('#5c5a40', -14, -86, 28, 16); rect('#2b2a1c', -6, -84, 12, 12); rect('#3f7d32', -60, -16, 20, 4); rect('#3f7d32', 30, -44, 16, 3); }   // Maya-Tempel
+    else { c.fillStyle = '#6b4a2b'; c.fillRect(-9, -110, 18, 112); blob(0, -120, 34, '#1f6b34'); blob(-26, -104, 24, '#2a8040'); blob(24, -106, 26, '#2a8040'); blob(0, -140, 20, '#35964b'); }   // Urwaldriese
+  } else if (kind === 'herbst') {
+    rect('#8b5a34', -38, -42, 76, 44); for (let q = 0; q < 6; q++) rect('#7a4c2b', -38, -40 + q * 7, 76, 1.5);   // Holzhütte
+    poly('#7f1d1d', [-46, -42, 0, -74, 46, -42]); rect('#3b2414', -8, -24, 16, 26); rect('#fde68a', 16, -32, 12, 10); rect('#57534e', 20, -84, 8, 22);
+  } else if (kind === 'suesswaren') {
+    if (k < 0.5) { c.strokeStyle = '#fff'; c.lineWidth = 7; c.beginPath(); c.moveTo(0, 2); c.lineTo(0, -80); c.stroke(); blob(0, -100, 28, '#f472b6'); c.strokeStyle = '#fff'; c.lineWidth = 5; c.beginPath(); c.arc(0, -100, 18, 0, Math.PI * 1.6); c.stroke(); c.strokeStyle = '#a855f7'; c.beginPath(); c.arc(0, -100, 9, 0, Math.PI * 1.4); c.stroke(); }   // Riesenlolli
+    else { rect('#b9733f', -34, -40, 68, 42); poly('#8b4f2a', [-42, -40, 0, -72, 42, -40]); c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); for (let q = -36; q <= 36; q += 9) { c.moveTo(q, -40); c.lineTo(q + 4.5, -45); } c.stroke(); blob(-18, -22, 5, '#ef4444'); blob(18, -22, 5, '#22c55e'); rect('#fef3c7', -7, -18, 14, 20); }   // Lebkuchenhaus
+  } else if (kind === 'sumpf') {
+    if (k < 0.55) { for (const dx of [-24, -8, 8, 24]) rect('#4a3b28', dx - 2, -30, 4, 32); rect('#6b5536', -32, -40, 64, 10); rect('#5c4a30', -26, -66, 52, 26); poly('#4d5a2a', [-34, -66, 0, -86, 34, -66]); rect('#a3e635', -6, -58, 10, 8); }   // Stelzenhütte
+    else { c.shadowColor = '#a3e635'; c.shadowBlur = 16; rect('#e8e2cf', -8, -60, 16, 62); c.fillStyle = '#65a30d'; c.beginPath(); c.ellipse(0, -60, 42, 24, 0, Math.PI, 0); c.fill(); for (const [dx, dy] of [[-20, -70], [8, -76], [24, -66]]) blob(dx, dy, 4, '#ecfccb'); }   // Riesenpilz
+  }
+  c.restore();
+}
 function addDecor(wy) {
   const dc = document.createElement('canvas'); dc.width = W; dc.height = H;
   const c = dc.getContext('2d');
   const near = (x, y) => { for (let yy = y - 20; yy < y + 20; yy++) if (solid(x, yy)) return yy; return y + 99; };
-  for (let i = 0; i < W / 95; i++) {
+  const kind = MAP.theme.deco;
+  // große Bauwerke zuerst (brauchen eine ebene Fläche)
+  const nS = MAP.type === 'hoehle' || MAP.ctf ? 0 : Math.round(rnd(1, 2.6) * scale());
+  for (let i = 0, tries = 0; i < nS && tries < 60; tries++) {
+    const x = rnd(160, W - 160) | 0, ss = surfacesAt(x).filter(y => y < wy - 40 && y > 220);
+    if (!ss.length) continue;
+    const y = ss[(Math.random() * ss.length) | 0];
+    if ([-36, -18, 18, 36].some(dx => Math.abs(near(x + dx, y) - y) > 7)) continue;
+    drawStructure(c, kind, x, y + 4); i++;
+  }
+  for (let i = 0; i < W / 62; i++) {
     const x = rnd(40, W - 40) | 0, ss = surfacesAt(x).filter(y => y < wy - 25);
     if (!ss.length) continue;
     const y = ss[(Math.random() * ss.length) | 0];
     if (Math.abs(near(x - 9, y) - y) > 6 || Math.abs(near(x + 9, y) - y) > 6) continue;
-    drawDeco(c, MAP.theme.deco, x, y + 3);
+    if (Math.random() < 0.45) drawDeco2(c, kind, x, y + 3); else drawDeco(c, kind, x, y + 3);
   }
   const id = c.getImageData(0, 0, W, H).data;
   for (let i = 0; i < W * H; i++) if (id[i * 4 + 3] > 150) { if (!mask[i]) decoMask[i] = 1; mask[i] = 1; }
@@ -7435,7 +7649,7 @@ function layerCol(i) {
 function hash1(n) { const x = Math.sin(n * 127.1 + MAP.bgSeed * 311.7) * 43758.5453; return x - Math.floor(x); }
 // Höhenprofil der Ebene an Ebenen-Koordinate lx
 function layerH(i, lx) {
-  const s = (MAP.bgSeed || 1) * 0.37 + i * 17.3, peaky = MAP.themeId === 'winter' || MAP.themeId === 'vulkan' || MAP.type === 'berge';
+  const s = (MAP.bgSeed || 1) * 0.37 + i * 17.3, peaky = MAP.themeId === 'winter' || MAP.themeId === 'vulkan' || MAP.type === 'berge' || MAP.type === 'gipfel';
   const A = [150, 95, 60][i];
   if (MAP.themeId === 'wueste') {
     const v = Math.sin(lx * 0.0035 + s) + 0.45 * Math.sin(lx * 0.0091 + s * 2);
@@ -7695,7 +7909,8 @@ function drawAmbient(now) {
   }
   if (GFX.low && MAP.weather !== 'regen') return;
   const Wc = cv.width, Hc = cv.height;
-  const kind = MAP.weather === 'regen' ? 'rain' : MAP.weather === 'schnee' ? 'snow' : MAP.theme.ambient === 'embers' ? 'embers' : MAP.weather === 'nebel' ? 'fog' : null;
+  const amb2 = ['leaves', 'spores', 'motes'].includes(MAP.theme.ambient) ? MAP.theme.ambient : null;   // Herbstlaub, Giftsporen, Glühwürmchen
+  const kind = MAP.weather === 'regen' ? 'rain' : MAP.weather === 'schnee' ? 'snow' : MAP.theme.ambient === 'embers' ? 'embers' : amb2 || (MAP.weather === 'nebel' ? 'fog' : null);
   // Nebelbänder
   if (MAP.weather === 'nebel') {
     const col = MAP.mood === 'nacht' ? '70,85,110' : MAP.mood === 'abend' ? '240,190,170' : '225,232,240';
@@ -7709,7 +7924,7 @@ function drawAmbient(now) {
     gb.addColorStop(0, `rgba(${col},0)`); gb.addColorStop(1, `rgba(${col},.35)`); ctx.fillStyle = gb; ctx.fillRect(0, 0, Wc, Hc);
   }
   if (!kind || kind === 'fog') return;
-  const N = kind === 'rain' ? (GFX.low ? 90 : 220) : kind === 'snow' ? 150 : 90;
+  const N = kind === 'rain' ? (GFX.low ? 90 : 220) : kind === 'snow' ? 150 : kind === 'leaves' ? 45 : kind === 'motes' ? 50 : 90;
   if (amb.length !== N || amb.kind !== kind) { amb = Array.from({length: N}, () => ({x: Math.random(), y: Math.random(), s: Math.random()})); amb.kind = kind; }
   if (kind === 'rain') {
     const ang = Math.max(-0.5, Math.min(0.5, wind * 0.45)), len = 22 * DPR;
@@ -7727,7 +7942,25 @@ function drawAmbient(now) {
     if (flashT > 0) { flashT -= dt; ctx.fillStyle = `rgba(235,240,255,${Math.max(0, flashT) * (Math.random() < 0.5 ? 0.9 : 0.4)})`; ctx.fillRect(0, 0, Wc, Hc); }
     return;
   }
+  if (kind === 'leaves') {
+    for (const p of amb) {
+      p.y += dt * (0.05 + p.s * 0.05); p.x += dt * (wind * 0.05 + Math.sin(now * 0.0012 + p.s * 12) * 0.03);
+      if (p.y > 1) { p.y -= 1; p.x = Math.random(); } if (p.x > 1) p.x -= 1; if (p.x < 0) p.x += 1;
+      const x = p.x * Wc, y = p.y * Hc, r = (3 + p.s * 3) * DPR, a = now * 0.003 * (0.5 + p.s) + p.s * 20;
+      ctx.fillStyle = ['#ea580c', '#b91c1c', '#ca8a04', '#c2410c'][(p.s * 4) | 0];
+      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45 * Math.abs(Math.cos(a)) + 0.6, a, 0, Math.PI * 2); ctx.fill();
+    }
+    return;
+  }
   for (const p of amb) {
+    if (kind === 'spores' || kind === 'motes') {
+      p.y -= dt * (kind === 'spores' ? 0.015 + p.s * 0.02 : 0.004 + Math.sin(now * 0.001 + p.s * 30) * 0.01); p.x += dt * Math.sin(now * 0.0015 + p.s * 17) * 0.012;
+      if (p.y < 0) p.y += 1; if (p.y > 1) p.y -= 1; if (p.x > 1) p.x -= 1; if (p.x < 0) p.x += 1;
+      const tw = Math.abs(Math.sin(now * (kind === 'motes' ? 0.004 : 0.002) + p.s * 40)), x = p.x * Wc, y = p.y * Hc;
+      ctx.fillStyle = kind === 'spores' ? `rgba(190,242,100,${0.25 + 0.5 * tw})` : `rgba(253,250,160,${tw > 0.6 ? tw : 0.08})`;
+      ctx.beginPath(); ctx.arc(x, y, (1.2 + p.s * 2) * DPR, 0, Math.PI * 2); ctx.fill();
+      continue;
+    }
     if (kind === 'snow') { p.y += dt * (0.04 + p.s * 0.06); p.x += dt * (wind * 0.04 + Math.sin(now * 0.001 + p.s * 10) * 0.012); }
     else { p.y -= dt * (0.03 + p.s * 0.05); p.x += dt * (wind * 0.03 + Math.sin(now * 0.002 + p.s * 10) * 0.01); }
     if (p.y > 1) p.y -= 1; if (p.y < 0) p.y += 1; if (p.x > 1) p.x -= 1; if (p.x < 0) p.x += 1;
