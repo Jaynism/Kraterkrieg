@@ -2990,17 +2990,73 @@ function drawDeep(f, now) {
   // Kopf mit rundem Saugmaul voller Steinzähne, zwei glühende Augen seitlich
   const [hx, hy] = pts[pts.length - 1], ang = -Math.PI / 2 + side * lunge * 1.15, open = t > DEEP_UP + 0.15 && t < DEEP_BITE + 0.15 ? 1 : 0.35;
   ctx.translate(hx, hy); ctx.rotate(ang + Math.PI / 2);
-  ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0, 19, 16, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#857565'; ctx.beginPath(); ctx.ellipse(0, 0, 17, 14, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#a59585'; ctx.beginPath(); ctx.ellipse(-5, 3, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
-  const mr = 6 + 6 * open;
-  ctx.fillStyle = '#2a0f0a'; ctx.beginPath(); ctx.arc(0, -8, mr, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#7f1d1d'; ctx.beginPath(); ctx.arc(0, -8, mr * 0.55, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#e7dccb';
-  for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, x0 = Math.cos(a) * mr, y0 = -8 + Math.sin(a) * mr; ctx.beginPath(); ctx.moveTo(x0 + Math.cos(a + 1.57) * 2, y0 + Math.sin(a + 1.57) * 2); ctx.lineTo(x0 - Math.cos(a) * 4.5, y0 - Math.sin(a) * 4.5); ctx.lineTo(x0 - Math.cos(a + 1.57) * 2, y0 - Math.sin(a + 1.57) * 2); ctx.fill(); }
-  ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 10; ctx.fillStyle = '#fbbf24';
-  for (const sx of [-12, 12]) { ctx.beginPath(); ctx.ellipse(sx, 4, 3, 2.2, 0, 0, Math.PI * 2); ctx.fill(); }
-  ctx.shadowBlur = 0; ctx.fillStyle = '#1c1008'; for (const sx of [-12, 12]) { ctx.beginPath(); ctx.ellipse(sx, 4, 0.9, 1.9, 0, 0, Math.PI * 2); ctx.fill(); }
+  const tt = now * 0.001;
+  // Hornstacheln am Hinterkopf
+  for (const [sx, l] of [[-15, 9], [-7, 12], [7, 12], [15, 9]]) {
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(sx - 4, 10); ctx.lineTo(sx * 1.15, 14 + l); ctx.lineTo(sx + 4, 10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#4e4238'; ctx.beginPath(); ctx.moveTo(sx - 2.6, 10); ctx.lineTo(sx * 1.15, 12.5 + l); ctx.lineTo(sx + 2.6, 10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7c6d60'; ctx.beginPath(); ctx.moveTo(sx - 1.2, 10); ctx.lineTo(sx * 1.1, 11 + l * 0.7); ctx.lineTo(sx, 10); ctx.closePath(); ctx.fill();
+  }
+  // Schädel mit Verlauf
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.ellipse(0, 0, 21, 18, 0, 0, Math.PI * 2); ctx.fill();
+  const hg = ctx.createRadialGradient(-5, -6, 2, 0, 0, 20); hg.addColorStop(0, '#a99a8a'); hg.addColorStop(0.6, '#7d6e61'); hg.addColorStop(1, '#54473d');
+  ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(0, 0, 19, 16, 0, 0, Math.PI * 2); ctx.fill();
+  // Panzerschuppen hinten (überlappende Reihen mit hellem Rand)
+  for (let row = 0; row < 2; row++) for (let k = -2; k <= 2; k++) {
+    const x = k * 6.5 + (row ? 3.2 : 0), y = 8 + row * 4.5; if (Math.abs(x) > 15 - row * 2) continue;
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(x, y, 4.4, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = row ? '#5e5046' : '#6b5d52'; ctx.beginPath(); ctx.arc(x, y, 3.6, Math.PI, 0); ctx.fill();
+    ctx.strokeStyle = '#a3937f'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.arc(x, y - 0.4, 2.8, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+  }
+  // Narben und Risse, Seepocken
+  ctx.strokeStyle = '#3a2f28'; ctx.lineWidth = 0.9;
+  ctx.beginPath(); ctx.moveTo(8, -12); ctx.lineTo(11, -8); ctx.lineTo(10, -5); ctx.moveTo(-14, -3); ctx.lineTo(-10, -1); ctx.stroke();
+  for (const [bx, by, br] of [[-15, -7, 1.6], [14, 7, 1.3], [-4, 13, 1.1]]) { ctx.fillStyle = '#b8ab9a'; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#3a2f28'; ctx.beginPath(); ctx.arc(bx, by, br * 0.4, 0, Math.PI * 2); ctx.fill(); }
+  // Augen: tiefe Höhle, glühender Augapfel, Schlitzpupille, Glanzpunkt, dicker Brauenwulst (böse), seltenes Blinzeln
+  const blink = ((tt * 0.7) % 4) < 0.12 ? 0.15 : 1, look = lunge > 0.3 ? 0.8 : Math.sin(tt * 2.2) * 0.6;
+  for (const sx of [-12.5, 12.5]) {
+    ctx.fillStyle = '#1c140f'; ctx.beginPath(); ctx.ellipse(sx, 3, 5.2, 4.4 * blink + 0.6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.save(); ctx.beginPath(); ctx.ellipse(sx, 3, 4.2, 3.4 * blink, 0, 0, Math.PI * 2); ctx.clip();
+    const eg = ctx.createRadialGradient(sx, 3, 0.3, sx, 3, 4.2); eg.addColorStop(0, '#fff7c2'); eg.addColorStop(0.45, '#fbbf24'); eg.addColorStop(1, '#c2410c');
+    ctx.shadowColor = '#f59e0b'; ctx.shadowBlur = 12; ctx.fillStyle = eg; ctx.fillRect(sx - 5, -2, 10, 10); ctx.shadowBlur = 0;
+    ctx.fillStyle = '#120a06'; ctx.beginPath(); ctx.ellipse(sx + look, 3, 0.9, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.arc(sx - 1.4, 1.6, 0.8, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // Brauenwulst, nach innen-vorne abfallend
+    const d = Math.sign(sx);
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(sx + d * 6.5, 0.5); ctx.quadraticCurveTo(sx, -3.5, sx - d * 6, -1.2); ctx.lineTo(sx - d * 5.5, -3.6); ctx.quadraticCurveTo(sx, -6.5, sx + d * 6.8, -2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#5a4c42'; ctx.beginPath(); ctx.moveTo(sx + d * 5.6, -0.5); ctx.quadraticCurveTo(sx, -4.3, sx - d * 5, -2); ctx.lineTo(sx - d * 4.8, -3.2); ctx.quadraticCurveTo(sx, -5.6, sx + d * 5.9, -1.6); ctx.closePath(); ctx.fill();
+  }
+  // Sinnesfühler rund ums Maul (zittern)
+  ctx.strokeStyle = '#3f342c'; ctx.lineCap = 'round'; ctx.lineWidth = 1.3;
+  for (const [a0, l] of [[-2.5, 9], [-2.0, 7], [-1.15, 7], [-0.65, 9]]) {
+    const bx = Math.cos(a0) * 13, by = -9 + Math.sin(a0) * 9, w = Math.sin(tt * 9 + a0 * 3) * 2.2;
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.quadraticCurveTo(bx + Math.cos(a0) * l * 0.6 + w, by + Math.sin(a0) * l * 0.6, bx + Math.cos(a0) * l + w * 1.5, by + Math.sin(a0) * l - 1); ctx.stroke();
+  }
+  // Nasengruben
+  ctx.fillStyle = '#2a201a'; for (const sx of [-5.5, 5.5]) { ctx.beginPath(); ctx.ellipse(sx, -1, 1.1, 0.7, sx * 0.08, 0, Math.PI * 2); ctx.fill(); }
+  // Saugmaul: Lippenwulst, Zahnfleisch, Rachen mit Tiefe, zwei Zahnreihen, Sabberfäden
+  const mr = 6 + 5.5 * open + Math.sin(tt * 14) * 0.6 * open, my = -12;
+  ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(0, my, mr + 4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#6b4a3e'; ctx.beginPath(); ctx.arc(0, my, mr + 2.8, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#8c6656'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, my, mr + 2, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+  ctx.fillStyle = '#b45c5c'; ctx.beginPath(); ctx.arc(0, my, mr + 0.8, 0, Math.PI * 2); ctx.fill();
+  const tg = ctx.createRadialGradient(0, my, 0, 0, my, mr); tg.addColorStop(0, '#050101'); tg.addColorStop(0.55, '#2a0806'); tg.addColorStop(1, '#5c1410');
+  ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(0, my, mr, 0, Math.PI * 2); ctx.fill();
+  const tooth = (r, n, len, wid, rot, col) => {
+    for (let k = 0; k < n; k++) {
+      const a = k / n * Math.PI * 2 + rot, x0 = Math.cos(a) * r, y0 = my + Math.sin(a) * r, l = len * (0.8 + 0.35 * Math.sin(k * 2.3));
+      ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(x0 + Math.cos(a + 1.57) * (wid + 0.7), y0 + Math.sin(a + 1.57) * (wid + 0.7)); ctx.lineTo(x0 - Math.cos(a) * (l + 0.8), y0 - Math.sin(a) * (l + 0.8)); ctx.lineTo(x0 - Math.cos(a + 1.57) * (wid + 0.7), y0 - Math.sin(a + 1.57) * (wid + 0.7)); ctx.fill();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x0 + Math.cos(a + 1.57) * wid, y0 + Math.sin(a + 1.57) * wid); ctx.lineTo(x0 - Math.cos(a) * l, y0 - Math.sin(a) * l); ctx.lineTo(x0 - Math.cos(a + 1.57) * wid, y0 - Math.sin(a + 1.57) * wid); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(x0 - Math.cos(a) * l * 0.35 + Math.cos(a + 1.57) * wid * 0.35, y0 - Math.sin(a) * l * 0.35 + Math.sin(a + 1.57) * wid * 0.35, 0.45, 0, Math.PI * 2); ctx.fill();
+    }
+  };
+  tooth(mr, 12, 4.2 + open, 1.9, 0, '#eee3cf');
+  if (open > 0.5) tooth(mr * 0.55, 9, 2.6, 1.2, 0.35, '#d9ccb4');
+  if (open > 0.5) {   // Sabberfäden
+    ctx.strokeStyle = 'rgba(210,230,200,.7)'; ctx.lineWidth = 0.9;
+    for (const sx of [-0.45, 0.35]) { const x0 = Math.cos(Math.PI / 2 + sx) * mr, y0 = my + Math.sin(Math.PI / 2 + sx) * mr, l = 4 + Math.sin(tt * 6 + sx * 9) * 2; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 + 1, y0 - l * 0.4, x0 + 0.5, y0 - l); ctx.stroke(); }
+  }
   ctx.restore();
   // Erdkrume am Loch
   ctx.fillStyle = '#5b4636'; for (let i = -3; i <= 3; i++) { ctx.beginPath(); ctx.arc(f.x + i * 8, f.y + 2 - Math.abs(i) * 0.5, 5 - Math.abs(i) * 0.4, 0, Math.PI * 2); ctx.fill(); }

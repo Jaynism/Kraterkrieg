@@ -770,6 +770,9 @@ Eigenes Monster (gepanzerter Stein-Aal mit rundem Steinzahn-Maul und zwei glühe
   leichtes Beben, zuletzt „!“; Ausbruch (`DEEP_UP`) sprengt ein Loch (r 30) und setzt `f.y` auf den Lochboden (sonst schwebte der Aal), Schnappen (`DEEP_BITE`): 25 Schaden an allen
   Figuren nahe dem Maul (auch wer ins Loch gerutscht ist) und Wegschleudern, „HAPPS!“; danach taucht er ab (`DEEP_END`).
   Gezeichnet in `drawDeep` (1,35-fach, unter der Erde abgeschnitten), synchron über `f.t`.
+  Kopf detailliert: Hornstacheln, Schädel mit Verlauf, Panzerschuppen, Narben/Seepocken, glühende Augen mit Schlitzpupille,
+  Glanzpunkt, Brauenwulst und Blinzeln, zitternde Sinnesfühler, Nasengruben, Saugmaul mit Lippe, Zahnfleisch, tiefem Rachen,
+  zwei Zahnreihen und Sabberfäden. Nahaufnahme-Test: tools/deephead.py.
 - Bildschirm: erdiger Dunst, rieselnder Staub. Eröffnung: Risse laufen über den Schirm, Staub, Beben, dann reißt ein
   riesiges Steinzahn-Maul von unten auf.
 Tests: tools/deep.py, tools/deepdbg.py, tools/deepsoak.py, tools/lan_deep.py.
