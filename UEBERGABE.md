@@ -808,6 +808,14 @@ Tests: tools/newweap.py (lokal), tools/dmcave.py (Höhle/300 px), tools/lan_neww
   vorher hingen Griffe und Zielfernrohr nach links schauend auf dem Kopf. Der Schläger dreht deshalb ohne `f`.
 Tests: tools/heldgal.py (Übersicht aller Waffen), tools/heldgal_l.py (nach links).
 
+## Eröffnung „Die Tiefe erwacht“ neu (02.12.2026, Teil 59)
+- Statt des flachen Kreis-Mauls: Erdschicht am unteren Rand (Querschnitt), eine Bodenwelle wühlt sich von links zur
+  rechten Bildhälfte (hüpfende Steinchen, „!“), bei `DEEP_INTRO_BURST` (2,1 s) bricht der Boden auf (Lichtblitz, Staubwolke,
+  fliegende Erdbrocken), und der **echte Aal aus dem Spiel** (`drawDeep` mit Schein-Foe, groß skaliert) schießt heraus,
+  beugt sich über den Titel, schnappt zu („HAPPS!“) und taucht wieder ab – Zeitachse über `ft` auf die Spielphasen gemappt.
+- Aal, Brocken und „HAPPS!“ werden über `fg` **nach** dem Titel gezeichnet (Vordergrund). Ton: Rumpeln, Ausbruch, Schnappen.
+Test: tools/deepintro.py (Bildfolge).
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)
