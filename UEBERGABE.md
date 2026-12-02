@@ -923,3 +923,17 @@ Tests: tools/trees.py, borer2.py, aiweap.py, aitime2.py, camtgt.py.
   voneinander, nicht an Pumpen; fallen beim Start auf den Boden und sind sofort scharf. Gäste sehen sie über den Snapshot.
 Tests: tools/mines0.py, lan_mines.py.
 
+## Blutregen: die vier apokalyptischen Reiter (02.12.2026, Teil 64)
+- Foe 'rider' (Typ in `f.cats`, damit er ohne neue Snapshot-Felder zu den Gästen kommt): `RIDERS` = Krieg (rotes Pferd,
+  Flammenschwert, 22 Schaden, schleudert weit, legt brennende Hufspur und Feuer am Opfer – Flammen mit `env`), Hunger
+  (schwarzes Pferd, Waage, 18, verschlingt Kisten), Pest (weißes Pferd, Krone, Bogen, 16, Seuchenwolke), Tod (fahles
+  Skelettpferd mit Rippen, Totenschädel, Sense, 30). Schaden über `sdHurt` (kann töten).
+- Ablauf (`spawnRider`/`stepRider`): eigene Uhr `G.sdRiderT` (erstmals nach 12 s Zugzeit, dann 40–55 s), Reihenfolge aus
+  gemischtem Beutel (`G.riderBag`, alle vier kommen dran). Herabstieg 1,7 s im Bogen aus dem Himmel mit Feuerbahn, Landung
+  mit Krater/Funken/Knall hinter einer zufälligen Figur, dann Galopp (330 px/s) über die Oberfläche (`deepGround`; Hügel
+  hinauf, Abgründe hinunter, nie ins Wasser) – trifft jede Figur einmal; Minen im Weg gehen hoch, Kisten explodieren bzw.
+  werden verschlungen. Nach 7,3 s steigt er wieder in den Himmel. `drawRider`: Pferd wie beim Ritter, aber mit Flammenmähne/
+  -schweif, glühenden Augen und Hufen, Aura; Reiter mit Umhang, je eigener Kopf und Waffe. Kamera: in `SD_FOES` (nur kurzer
+  Schwenk). Debug-Menü: 🐎 Reiter Krieg/Hunger/Pest/Tod.
+Tests: tools/rider.py (alle vier, Bilder + Treffer), lan_rider.py.
+

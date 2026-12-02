@@ -2707,6 +2707,7 @@ function stepFoes(dt) {
     else if (f.kind === 'thunderbird') stepThunderbird(f, dt);
     else if (f.kind === 'deep') stepDeep(f, dt);
     else if (f.kind === 'spider') stepSpider(f, dt);
+    else if (f.kind === 'rider') stepRider(f, dt);
   }
   foes = foes.filter(f => !f.done);
 }
@@ -2878,6 +2879,7 @@ function drawFoe(f, now) {
   else if (f.kind === 'thunderbird') drawThunderbird(f, now);
   else if (f.kind === 'deep') drawDeep(f, now);
   else if (f.kind === 'spider') drawSpider(f, now);
+  else if (f.kind === 'rider') drawRider(f, now);
 }
 // Opfer der Höllenhand wird von der Hand selbst (mit Bodenclip) gezeichnet
 function hellVictim(u) { for (const f of foes) if (f.kind === 'hellhand') { const gi = f.grab ? units.indexOf(f.grab.u) : f.gi; if (gi >= 0 && units[gi] === u) return f; } return null; }
@@ -3337,11 +3339,188 @@ function drawSpider(f, now) {
   drawCocoon(x, vy, p, now, wig);
   drawGiantSpider(x, sy, SC, now, wrap || t >= SP_DOWN + SP_WRAP, t > SP_DOWN - 0.3 && t < SP_DOWN + 0.4 ? 1 : 0.3);
 }
+// ---------- Blutregen: die vier apokalyptischen Reiter. Etwa alle 45 s Zugzeit steigt einer am Himmel herab (Feuerbahn),
+// landet hinter einer Figur und galoppiert übers Schlachtfeld – wer im Weg steht, wird getroffen:
+// Krieg (rotes Pferd, Schwert, legt Feuer) · Hunger (schwarzes Pferd, Waage, verschlingt Kisten) ·
+// Pest (weißes Pferd, Bogen, Seuchenwolke) · Tod (fahles Skelettpferd, Sense, schwerster Treffer)
+const RIDERS = [
+  {name: 'Krieg', icon: '⚔️', body: '#b91c1c', shade: '#7f1d1d', fire: ['#f97316', '#fde047'], eye: '#fde047', cloak: '#7f1d1d', cloakS: '#450a0a', dmg: 22},
+  {name: 'Hunger', icon: '⚖️', body: '#27272a', shade: '#09090b', fire: ['#a855f7', '#e9d5ff'], eye: '#c084fc', cloak: '#3f3f46', cloakS: '#18181b', dmg: 18},
+  {name: 'Pest', icon: '🏹', body: '#e7e5e4', shade: '#a8a29e', fire: ['#84cc16', '#ecfccb'], eye: '#a3e635', cloak: '#d6d3d1', cloakS: '#78716c', dmg: 16},
+  {name: 'Tod', icon: '💀', body: '#a8b0a0', shade: '#6b7466', fire: ['#22d3ee', '#ecfeff'], eye: '#67e8f9', cloak: '#18181b', cloakS: '#020203', dmg: 30}
+];
+const RD_DOWN = 1.7, RD_LIFE = 8.5, RD_SPEED = 330;
+function spawnRider(type) {
+  const alive = units.filter(u => u.alive && !u.drowned && !u.grabbed && u.y < waterY - 10);
+  if (!alive.length || foes.some(f => f.kind === 'rider')) return false;
+  if (type === undefined) { if (!G.riderBag || !G.riderBag.length) G.riderBag = [0, 1, 2, 3].sort(() => Math.random() - 0.5); type = G.riderBag.pop(); }
+  const v = alive[(Math.random() * alive.length) | 0], dir = Math.random() < 0.5 ? -1 : 1;
+  const lx = Math.max(40, Math.min(W - 40, v.x - dir * (200 + Math.random() * 140))), ly = deepGround(lx, v.y + UR);
+  foes.push({kind: 'rider', cats: type, x: lx - dir * 380, y: ly - 460, x0: lx - dir * 380, y0: ly - 460, lx, ly, t: 0, dir, a: 0, life: RD_LIFE, hit: new Map(), trail: 0});
+  const R = RIDERS[type];
+  G.banner = `${R.icon} Der apokalyptische Reiter „${R.name}“ steigt herab!`; G.bannerT = 2.4;
+  SFX.thunder(); SFX.neigh(); cam.shake = Math.min(18, cam.shake + 5);
+  return true;
+}
+function stepRider(f, dt) {
+  const R = RIDERS[f.cats | 0];
+  f.a += dt * 9;
+  if (f.t < RD_DOWN) {   // Herabstieg in einem Bogen aus dem Himmel
+    const q = f.t / RD_DOWN, e = 1 - (1 - q) * (1 - q);
+    f.x = f.x0 + (f.lx - f.x0) * q; f.y = f.y0 + (f.ly - f.y0) * e;
+    if (f.t + dt >= RD_DOWN) {   // Landung
+      f.x = f.lx; f.y = f.ly; SFX.thud(); SFX.boom(); SFX.neigh(); cam.shake = Math.min(18, cam.shake + 9);
+      for (let k = 0; k < 24; k++) parts.push({x: f.x + (Math.random() - 0.5) * 50, y: f.y - 2, vx: (Math.random() - 0.5) * 260, vy: -60 - Math.random() * 200, life: 0.8, max: 0.8, size: 2 + Math.random() * 2.5, color: Math.random() < 0.5 ? R.fire[0] : 'rgba(120,20,20,.9)', grav: true});
+      carve(f.x, f.y + 4, 16);
+    }
+    return;
+  }
+  const leaving = f.t > RD_LIFE - 1.2;
+  f.x += f.dir * RD_SPEED * dt;
+  if (leaving) f.y -= 380 * dt * Math.min(1, (f.t - (RD_LIFE - 1.2)) * 2);   // steigt wieder in den Himmel
+  else {
+    const gy = deepGround(f.x + f.dir * 10, f.y);
+    if (gy - f.y > 70) f.y += Math.min(gy - f.y, 420 * dt);   // Abgrund: im Galopp hinunter
+    else f.y += (gy - f.y) * Math.min(1, dt * 14);              // Hügel hinauf (springt über Kanten)
+    f.y = Math.min(f.y, waterY - 2);
+  }
+  if (Math.floor(f.a / 2.4) !== Math.floor((f.a - dt * 9) / 2.4)) SFX.gallop();
+  // Spur des Chaos
+  f.trail -= dt;
+  if (f.trail <= 0 && !leaving) {
+    f.trail = f.cats === 0 ? 0.12 : 0.05;
+    if (f.cats === 0 && projs.filter(p => p.env).length < 40)   // Krieg: brennende Hufspur
+      projs.push({type: 'flame', x: f.x - f.dir * 18, y: f.y - 3, vx: -f.dir * 30 + (Math.random() - 0.5) * 40, vy: -40 - Math.random() * 40, life: 1.4 + Math.random(), burnT: 0.25, carveT: 0.6, rest: false, age: 0, env: 1});
+    else parts.push({x: f.x - f.dir * 18 + (Math.random() - 0.5) * 10, y: f.y - 4, vx: -f.dir * 40 + (Math.random() - 0.5) * 30, vy: -20 - Math.random() * 40, life: 0.9, max: 0.9, size: 3 + Math.random() * 3,
+      color: f.cats === 2 ? 'rgba(132,204,22,.55)' : f.cats === 3 ? 'rgba(30,30,40,.6)' : 'rgba(168,85,247,.5)'});
+  }
+  // Treffer
+  for (const u of units) {
+    if (!u.alive || u.drowned || u.grabbed || f.hit.has(u)) continue;
+    const rel = (u.x - f.x) * f.dir;
+    if (rel > -14 && rel < 44 && u.y > f.y - 70 && u.y < f.y + 12) {
+      f.hit.set(u, 1); recEv({t: 'hit'}); sdHurt(u, R.dmg); voice(u, 'ouch', 0);
+      u.onGround = false; u.knocked = true; u.y -= 2;
+      if (f.cats === 0) { u.vx = f.dir * 430; u.vy = -330; for (let k = 0; k < 3; k++) projs.push({type: 'flame', x: u.x, y: u.y, vx: (Math.random() - 0.5) * 160, vy: -120 - Math.random() * 80, life: 1.5, burnT: 0.25, carveT: 0.6, rest: false, age: 0, env: 1}); SFX.slap(); }
+      else if (f.cats === 1) { u.vx = f.dir * 220; u.vy = -200; SFX.squish(); texts.push({x: u.x, y: u.y - 40, text: 'Hunger!', color: '#c084fc', t: 1.2}); }
+      else if (f.cats === 2) { u.vx = f.dir * 260; u.vy = -240; SFX.squish(); for (let k = 0; k < 16; k++) parts.push({x: u.x, y: u.y, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, life: 1.2, max: 1.2, size: 4 + Math.random() * 4, color: 'rgba(132,204,22,.45)'}); }
+      else { u.vx = f.dir * 380; u.vy = -420; SFX.gong(); for (let k = 0; k < 10; k++) parts.push({x: u.x, y: u.y, vx: (Math.random() - 0.5) * 100, vy: -40 - Math.random() * 80, life: 1, max: 1, size: 3, color: 'rgba(103,232,249,.7)'}); }
+      cam.shake = Math.min(18, cam.shake + 6);
+    }
+  }
+  // Kisten und Minen im Weg: Hunger verschlingt Kisten, sonst fliegen sie in die Luft
+  for (const c of crates) if (!c.gone && !c.boom && Math.abs(c.x - (f.x + f.dir * 26)) < 26 && Math.abs(c.y - (f.y - 14)) < 34) {
+    if (f.cats === 1) { c.gone = true; texts.push({x: c.x, y: c.y - 20, text: 'verschlungen!', color: '#c084fc', t: 1.4}); SFX.burp(); } else c.boom = true;
+  }
+  for (const m of mines) if (!m.gone && Math.abs(m.x - (f.x + f.dir * 26)) < 24 && Math.abs(m.y - (f.y - 10)) < 30) { m.trig = 0.05; m.armT = 0; }
+  if (f.x < -200 || f.x > W + 200 || f.y < -700 || f.t >= RD_LIFE) f.done = true;
+}
+function drawRider(f, now) {
+  const R = RIDERS[f.cats | 0], d = f.dir || 1, ph = f.a * 1.5, air = f.t < RD_DOWN, T = now * 0.001;
+  // Feuerbahn vom Himmel (nur aus Position, Richtung und Zeit – so auch beim Gast)
+  if (air) {
+    const q = f.t / RD_DOWN, vx = d * 380, vy = 460 * 2 * (1 - q), L = Math.hypot(vx, vy) || 1, len = 180 * Math.min(1, q * 3);
+    ctx.save(); ctx.lineCap = 'round';
+    for (const [w, c] of [[26, 'rgba(120,10,10,.35)'], [14, R.fire[0]], [5, R.fire[1]]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w * (0.6 + 0.4 * Math.sin(T * 20 + w)); ctx.globalAlpha = 0.75;
+      ctx.beginPath(); ctx.moveTo(f.x, f.y - 20); ctx.lineTo(f.x - vx / L * len + Math.sin(T * 9) * 6, f.y - 20 - vy / L * len); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.save(); ctx.translate(f.x, f.y);
+  if (!air) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ell2(0, 0, 30, 5); ctx.fill(); }
+  ctx.scale(d * 1.3, 1.3);
+  if (air) ctx.rotate(0.35);
+  const bob = Math.abs(Math.sin(ph)) * 3; ctx.translate(0, -bob);
+  // Aura
+  const gl = ctx.createRadialGradient(0, -34, 4, 0, -34, 60); gl.addColorStop(0, R.fire[0] + '55'); gl.addColorStop(1, R.fire[0] + '00');
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(0, -34, 60, 0, Math.PI * 2); ctx.fill();
+  // Beine
+  const legs = [[-13, 0, true], [9, Math.PI / 2, true], [-9, Math.PI, false], [13, Math.PI * 1.5, false]];
+  for (const [lx, o, back] of legs) {
+    const sw = Math.sin(ph + o) * 0.8, kx = lx + Math.sin(sw) * 6, ky = -9 + Math.cos(sw) * 2, fx = lx + Math.sin(sw) * 9, fy = -16 + Math.cos(sw) * 15;
+    inkLine(5.2); ctx.beginPath(); ctx.moveTo(lx, -17); ctx.lineTo(kx, ky); ctx.lineTo(fx, fy); ctx.stroke();
+    ctx.strokeStyle = back ? R.shade : R.body; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = R.fire[0]; ctx.beginPath(); ctx.arc(fx + 0.8, fy + 0.5, 2.6 + Math.random() * 0.8, 0, Math.PI * 2); ctx.fill();   // glühende Hufe
+  }
+  // Flammenschweif
+  for (let k = 0; k < 3; k++) {
+    ctx.strokeStyle = k ? R.fire[k - 1] : INK; ctx.lineWidth = [6, 4, 2][k]; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-19, -25); ctx.quadraticCurveTo(-32, -26 + Math.sin(ph * 2) * 4, -38 - Math.random() * 4, -16 + Math.sin(ph * 3) * 3); ctx.stroke();
+  }
+  // Körper
+  cel(pEll(0, -22, 20, 9.5), R.body, R.shade, 3, 2, 1.6);
+  if (f.cats === 3) { inkLine(1.1); ctx.beginPath(); for (let k = -10; k <= 8; k += 4.5) { ctx.moveTo(k, -29); ctx.quadraticCurveTo(k + 2, -22, k, -15); } ctx.stroke(); }   // Rippen
+  // Hals + Kopf
+  cel(() => { ctx.beginPath(); ctx.moveTo(10, -28); ctx.quadraticCurveTo(16, -42, 23, -42); ctx.lineTo(27, -38); ctx.quadraticCurveTo(22, -30, 19, -20); ctx.closePath(); }, R.body, R.shade, 1.5, 1, 1.5);
+  cel(() => { ctx.beginPath(); ctx.ellipse(28, -37, 7.5, 4.3, 0.45, 0, Math.PI * 2); }, R.body, R.shade, 1, 1, 1.5);
+  cel(() => { ctx.beginPath(); ctx.moveTo(21, -42); ctx.lineTo(22, -48); ctx.lineTo(25, -43); ctx.closePath(); }, R.body, R.shade, 0.4, 0.4, 1.1);
+  ctx.shadowColor = R.eye; ctx.shadowBlur = 8; ctx.fillStyle = R.eye; ell2(26.5, -39.5, 1.9, 1.5); ctx.fill(); ctx.shadowBlur = 0;   // glühendes Auge
+  ctx.fillStyle = R.fire[0]; ctx.beginPath(); ctx.arc(34, -34.5, 1 + Math.random(), 0, Math.PI * 2); ctx.fill();                     // Nüstern-Glut
+  // Flammenmähne
+  for (let k = 0; k < 5; k++) {
+    const mx = 11 + k * 2.6, my = -30 - k * 3;
+    ctx.fillStyle = k % 2 ? R.fire[1] : R.fire[0];
+    ctx.beginPath(); ctx.moveTo(mx - 2, my + 2); ctx.quadraticCurveTo(mx - 8 - Math.sin(ph * 2 + k) * 3, my - 6, mx - 6 - Math.random() * 3, my - 10 - Math.random() * 3); ctx.quadraticCurveTo(mx, my - 4, mx + 2, my); ctx.closePath(); ctx.fill();
+  }
+  // Reiter: Umhang, Körper, Kopf
+  cel(() => { ctx.beginPath(); ctx.moveTo(-4, -50); ctx.quadraticCurveTo(-18, -44, -24 - Math.sin(ph * 1.5) * 4, -30); ctx.lineTo(-12, -28); ctx.quadraticCurveTo(-8, -36, -2, -36); ctx.closePath(); }, R.cloak, R.cloakS, 0.8, 0.8, 1.3);
+  cel(() => { ctx.beginPath(); ctx.moveTo(-7, -50); ctx.lineTo(5, -50); ctx.lineTo(5, -30); ctx.lineTo(-7, -30); ctx.closePath(); }, R.cloak, R.cloakS, 1.5, 1, 1.4);
+  cel(() => { ctx.beginPath(); ctx.rect(-3, -33, 4, 12); }, R.cloakS, INK, 0.5, 0, 1.1);   // Bein
+  if (f.cats === 3) {   // Totenschädel unter der Kapuze
+    cel(pEll(-1, -57, 7.5, 8), R.cloak, R.cloakS, 1, 1, 1.4);
+    cel(pEll(0.5, -56, 4.6, 5), '#e7e5e4', '#a8a29e', 0.6, 0.6, 1);
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(-0.8, -57, 1.2, 0, Math.PI * 2); ctx.arc(2.6, -57, 1.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = R.eye; ctx.beginPath(); ctx.arc(-0.8, -57, 0.5, 0, Math.PI * 2); ctx.arc(2.6, -57, 0.5, 0, Math.PI * 2); ctx.fill();
+    inkLine(0.6); ctx.beginPath(); for (let k = -1; k <= 3; k += 1.3) { ctx.moveTo(k, -53.5); ctx.lineTo(k, -52); } ctx.stroke();
+  } else if (f.cats === 1) {   // Kapuze, nur glühende Augen
+    cel(pEll(-1, -57, 7, 7.6), R.cloak, R.cloakS, 1, 1, 1.4);
+    ctx.fillStyle = '#050505'; ell2(1.5, -56, 4, 4.6); ctx.fill();
+    ctx.shadowColor = R.eye; ctx.shadowBlur = 6; ctx.fillStyle = R.eye; ctx.beginPath(); ctx.arc(0.3, -57, 0.9, 0, Math.PI * 2); ctx.arc(3.1, -57, 0.9, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+  } else {
+    cel(pEll(-1, -56, 6.2, 6.6), '#d6c7b0', '#a8957a', 1, 1, 1.4);   // Gesicht
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(2, -57, 0.9, 0, Math.PI * 2); ctx.fill();
+    if (f.cats === 0) {   // Helm mit Hörnern
+      cel(() => { ctx.beginPath(); ctx.arc(-1, -57, 7, Math.PI, 0); ctx.lineTo(6, -55); ctx.lineTo(-8, -55); ctx.closePath(); }, '#57534e', '#292524', 1, 1, 1.3);
+      for (const sx of [-1, 1]) cel(() => { ctx.beginPath(); ctx.moveTo(-1 + sx * 5, -61); ctx.quadraticCurveTo(-1 + sx * 11, -64, -1 + sx * 10, -71); ctx.quadraticCurveTo(-1 + sx * 8, -65, -1 + sx * 3, -62); ctx.closePath(); }, '#e7e5e4', '#a8a29e', 0.3, 0.3, 1);
+    } else {   // Pest: goldene Krone
+      cel(() => { ctx.beginPath(); ctx.moveTo(-7, -61); ctx.lineTo(-6, -67); ctx.lineTo(-3, -63); ctx.lineTo(-1, -68); ctx.lineTo(1, -63); ctx.lineTo(4, -67); ctx.lineTo(5, -61); ctx.closePath(); }, '#facc15', '#ca8a04', 0.4, 0.4, 1.1);
+    }
+  }
+  // Waffen
+  ctx.save(); ctx.translate(4, -42);
+  if (f.cats === 0) {   // flammendes Schwert, schwingt
+    ctx.rotate(-0.9 + Math.sin(ph) * 0.5);
+    inkLine(4.6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(26, 0); ctx.stroke();
+    ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.strokeStyle = R.fire[0]; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.moveTo(6, -2.5); ctx.lineTo(28 + Math.random() * 4, -1); ctx.stroke(); ctx.globalAlpha = 1;
+    cel(() => { ctx.beginPath(); ctx.rect(-1, -4, 2.4, 8); }, '#facc15', '#a16207', 0, 0, 1);
+  } else if (f.cats === 1) {   // Waage
+    ctx.rotate(-0.2);
+    inkLine(1.6); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(10, -14); ctx.moveTo(2, -14); ctx.lineTo(18, -14); ctx.stroke();
+    const tilt = Math.sin(T * 2) * 3;
+    for (const [sx, dy] of [[2, tilt], [18, -tilt]]) { inkLine(0.7); ctx.beginPath(); ctx.moveTo(sx, -14); ctx.lineTo(sx - 3, -6 + dy); ctx.moveTo(sx, -14); ctx.lineTo(sx + 3, -6 + dy); ctx.stroke(); cel(() => { ctx.beginPath(); ctx.ellipse(sx, -5.5 + dy, 4, 1.6, 0, 0, Math.PI); }, '#d4af37', '#8a6d1d', 0, 0, 1); }
+  } else if (f.cats === 2) {   // Bogen
+    inkLine(3); ctx.beginPath(); ctx.arc(8, 0, 12, -1.2, 1.2); ctx.stroke(); ctx.strokeStyle = '#a16207'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(8 + 12 * Math.cos(-1.2), 12 * Math.sin(-1.2)); ctx.lineTo(4, 0); ctx.lineTo(8 + 12 * Math.cos(1.2), 12 * Math.sin(1.2)); ctx.stroke();
+    inkLine(1.4); ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(24, 0); ctx.stroke(); ctx.fillStyle = R.fire[0]; ctx.beginPath(); ctx.arc(24, 0, 1.8, 0, Math.PI * 2); ctx.fill();
+  } else {   // Sense
+    ctx.rotate(-1.25 + Math.sin(ph * 0.7) * 0.25);
+    inkLine(3.6); ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(34, 0); ctx.stroke(); ctx.strokeStyle = '#57534e'; ctx.lineWidth = 2; ctx.stroke();
+    cel(() => { ctx.beginPath(); ctx.moveTo(33, -1); ctx.quadraticCurveTo(30, 18, 14, 22); ctx.quadraticCurveTo(26, 12, 30, -1); ctx.closePath(); }, '#d1d5db', '#6b7280', 0, 0, 1.2);
+    ctx.strokeStyle = R.fire[0]; ctx.globalAlpha = 0.6; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(33, 0); ctx.quadraticCurveTo(30, 18, 14, 22); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  ctx.restore();
+  cel(pEll(4, -42, 2.4, 2.4), R.cloakS, INK, 0.4, 0.4, 1);   // Hand
+  ctx.restore();
+}
 function sdStep(dt) {
   if (G.sdKind === 'storm') G.sdBoltT = (G.sdBoltT === undefined ? 5 : G.sdBoltT) - dt;
   if (G.sdKind === 'blood') {   // Knochen haben eine eigene Uhr (etwa alle 30 s Zugzeit, 1–2 Stück)
     G.sdSpikeT = (G.sdSpikeT === undefined ? 4 : G.sdSpikeT) - dt;
     if (G.sdSpikeT <= 0) { G.sdSpikeT = 26 + Math.random() * 8; const n = Math.random() < 0.35 ? 2 : 1; for (let i = 0; i < n; i++) spawnSdSpike(); }
+    G.sdRiderT = (G.sdRiderT === undefined ? 12 : G.sdRiderT) - dt;   // apokalyptische Reiter: etwa alle 40–55 s Zugzeit
+    if (G.sdRiderT <= 0) { if (spawnRider()) G.sdRiderT = 40 + Math.random() * 15; else G.sdRiderT = 3; }
   }   // Uhr für echte Einschläge, läuft über Züge weiter
   if (G.sdKind === 'spider') { if (sptrees.length) stepSpiderTrees(dt); return; }   // Netze entstehen zu Zugbeginn, die Spinne kommt nur zu Festhängenden
   if (G.sdKind === 'deep') {   // etwa alle 30 s Zugzeit kommt das Monster aus der Tiefe
@@ -8766,7 +8945,7 @@ addEventListener('resize', resize); resize();
 // Boden-Tentakel (Blutregen) holen die Kamera nicht mehr weg – das kostete Zugzeit
 // Sudden-Death-Ereignisse (Blitze, Knochen, Tentakel, Lavabrocken, Aal, Spinne) ziehen die Kamera nicht mehr an sich:
 // Taucht eins im Sichtfeld auf, schwenkt sie nur kurz ein Stück in seine Richtung und wieder zurück.
-const SD_FOES = new Set(['bolt', 'bgbolt', 'sdspike', 'sdtent', 'deep', 'spider']);
+const SD_FOES = new Set(['bolt', 'bgbolt', 'sdspike', 'sdtent', 'deep', 'spider', 'rider']);
 const envProj = p => p.type === 'lavarock' || p.env;   // env: Glut aus Lavabrocken usw.
 const camFoe = () => foes.find(f => !SD_FOES.has(f.kind));
 function sdEvents() {
@@ -10981,6 +11160,7 @@ function dbgTeleport(x, y) {
   u.x = Math.max(5, Math.min(W - 5, x)); u.y = y; u.vx = 0; u.vy = 0; u.onGround = false;
   let k = 0; while (hitsUnit(u.x, u.y) && k++ < 200) u.y--;
 }
+function dbgRider(type) { if (!dbgCur()) return; if (!G.sd || G.sdKind !== 'blood') dbgSd('blood'); foes = foes.filter(f => f.kind !== 'rider'); spawnRider(type); }
 function dbgSd(kind) {
   if (!dbgCur()) return;
   G.sd = false;
@@ -11008,6 +11188,7 @@ const DBG_UI = [
     ['🎲 Zufall', () => dbgSd('zufall')], ['⛈️ Gewitter', () => dbgSd('storm')], ['🩸 Blutregen', () => dbgSd('blood')],
     ['🌨️ Schneesturm', () => dbgSd('blizzard')], ['🌋 Vulkanausbruch', () => dbgSd('eruption')], ['💧 nur Wasser', () => dbgSd('none')],
     ['🪨 Lavabrocken', () => { if (!dbgCur()) return; if (!G.sd || G.sdKind !== 'eruption') dbgSd('eruption'); spawnLavaRock(); }],
+    ['🐎 Reiter: Krieg', () => dbgRider(0)], ['🐎 Hunger', () => dbgRider(1)], ['🐎 Pest', () => dbgRider(2)], ['🐎 Tod', () => dbgRider(3)],
     ['🕷️ Spinnenwald', () => dbgSd('spider')], ['🕸️ Netz vor Figur', () => { const u = dbgCur(); if (!u) return; const x = u.x + u.facing * 70, y = dbgGround(x, u.y) - 22; const a = []; for (let k = 0; k < 9; k++) { const an = k / 9 * Math.PI * 2; let d = 4; while (d < 60 && !solid(x + Math.cos(an) * d, y + Math.sin(an) * d)) d += 2; a.push(Math.round(Math.cos(an) * d), Math.round(Math.sin(an) * d)); } spawnWeb({x: Math.round(x), y: Math.round(y), r: 30, a}); }], ['🕷️ Spinne holt Figur', () => { const u = dbgCur(); if (!u) return; if (!G.sd || G.sdKind !== 'spider') dbgSd('spider'); const w = spawnWeb({x: Math.round(u.x), y: Math.round(u.y), r: 30, a: [30, 0, 21, -21, 0, -30, -21, -21, -30, 0, -21, 21, 0, 30, 21, 21]}); u.webbed = true; u.webId = w.id; spawnSpider(u); }],
     ['🕳️ Die Tiefe erwacht', () => dbgSd('deep')], ['🐍 Monster jetzt', () => { if (!dbgCur()) return; if (!G.sd || G.sdKind !== 'deep') dbgSd('deep'); spawnDeep(); }],
     ['🦅 Donnervogel', () => { if (!dbgCur()) return; if (!G.sd || G.sdKind !== 'blizzard') dbgSd('blizzard'); if (!startThunderbird()) dbgMsg('Keine Figur möglich – letzte Figuren sind geschützt'); }],

@@ -90,3 +90,4 @@ Vulkan theatralischer; Spinnenwald faerbt das Gelaende und laesst Baeume wachsen
 Spinnenwald-Baeume sind feste Hindernisse; Bohrer nur direkt am Fels; KI kann Lenkrakete und Super-Schaf; Kamera bleibt
 bei Zielwaffen (Luftschlag, Buddha, Lenkrakete) beim Zielkreuz und schiebt am Bildrand weiter.
 Lobby: "Minen zu Beginn" (aus/wenig/mittel/viel) verteilt scharfe Minen zufaellig auf der Karte.
+Blutregen: die vier apokalyptischen Reiter (Krieg, Hunger, Pest, Tod) steigen vom Himmel herab und galoppieren uebers Schlachtfeld.
