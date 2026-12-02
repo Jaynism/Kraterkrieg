@@ -2913,9 +2913,9 @@ function sdStep(dt) {
     G.sdSpikeT = (G.sdSpikeT === undefined ? 4 : G.sdSpikeT) - dt;
     if (G.sdSpikeT <= 0) { G.sdSpikeT = 26 + Math.random() * 8; const n = Math.random() < 0.35 ? 2 : 1; for (let i = 0; i < n; i++) spawnSdSpike(); }
   }   // Uhr für echte Einschläge, läuft über Züge weiter
-  if (G.sdKind === 'eruption') {   // Vulkan spuckt: alle 5–9 s Zugzeit eine Salve aus 1–3 brennenden Brocken
+  if (G.sdKind === 'eruption') {   // Vulkan spuckt: etwa alle 30 s Zugzeit (26–34 s) eine Salve aus 1–3 brennenden Brocken
     G.sdRockT = (G.sdRockT === undefined ? 3 : G.sdRockT) - dt;
-    if (G.sdRockT <= 0) { G.sdRockT = 5 + Math.random() * 4; const n = 1 + ((Math.random() * 3) | 0); for (let i = 0; i < n; i++) spawnLavaRock(i * 0.25); }
+    if (G.sdRockT <= 0) { G.sdRockT = 26 + Math.random() * 8; const n = 1 + ((Math.random() * 3) | 0); for (let i = 0; i < n; i++) spawnLavaRock(i * 0.25); }
     return;
   }
   G.sdT -= dt;

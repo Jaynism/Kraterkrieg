@@ -743,7 +743,7 @@ Tests: tools/mapsheet.py, tools/mapgame.py, tools/lan_maps.py (Host/Gast identis
 ## Sudden Death „Vulkanausbruch“ (02.12.2026, Teil 54)
 - Neues Spektakel `eruption` (`SD_NAMES`, Auswahl „🌋 Vulkanausbruch“, im Zufall enthalten, Debug-Knöpfe „🌋 Vulkanausbruch“
   und „🪨 Lavabrocken“). Wie Gewitter/Blutregen ohne „alle auf 1 LP“ (`SD_DMG`).
-- **Brocken:** `sdStep` → alle 5–9 s Zugzeit (`G.sdRockT`, läuft über Züge) eine Salve aus 1–3 `spawnLavaRock()`: Projektil
+- **Brocken:** `sdStep` → etwa alle 30 s Zugzeit (26–34 s) (`G.sdRockT`, läuft über Züge) eine Salve aus 1–3 `spawnLavaRock()`: Projektil
   `lavarock` fällt schräg von oben (oft in der Nähe der aktiven Figur), Feuerschweif/Rauch, Aufprall = Explosion r 30 /
   22 Schaden (`LAVAROCK`) + 5 kleine Flammen (`flame`) → mittlerer Schaden (~20 pro Brocken). Gezeichnet in `drawProj`.
 - **Lava statt Wasser:** `lavaWaterK` blendet in `drawWater` ein (Glutverlauf, Krusten, Blasen, heller Rand), Spritzer orange
