@@ -777,6 +777,23 @@ Eigenes Monster (gepanzerter Stein-Aal mit rundem Steinzahn-Maul und zwei glühe
   riesiges Steinzahn-Maul von unten auf.
 Tests: tools/deep.py, tools/deepdbg.py, tools/deepsoak.py, tools/lan_deep.py.
 
+## Neue Waffen: Tommygun, Bohrmine, Torpedo (02.12.2026, Teil 57)
+Alle drei stehen in `WEAPONS` vor den Geheimwaffen, eigene Symbole (`drawTommyIcon`/`drawDrillMineIcon`/`drawTorpedoIcon`),
+Tooltips in `WDESC_NEW`, in Kisten und in Missionen (`MS_WEAPONS`). Die KI benutzt sie (noch) nicht.
+- **Tommygun** (Munition 2, ab Runde 2): `G.tommyT` = 1,6 s Salve, `tommyStep()` schießt alle 0,075 s einen Hitscan-Schuss
+  (±3° Streuung, `TOMMY_DMG` 3, kleiner Rückstoß, kleine Krater, Tracer, Mündungsfeuer). ↑↓ zielt während der Salve nach
+  (`control()`). Im Test ~45–60 Schaden auf 180 px, wenn fast alles trifft.
+- **Bohrmine** (Munition 1, ab Runde 3): Projektil `drillmine` mit `mode` drop → drill → buried. Liegt sie 5 s (`dfuse`,
+  Zahl über der Mine), bohrt sie ~56 px senkrecht in den Boden (`dmineStep`, Staub) und bleibt dort mit blinkender Lampe und
+  gestrichelter Markierung. Der Zug läuft weiter (`G.retreat = -1`), man kann weglaufen. Leertaste erneut → `dmineBoom()`
+  (r 58, 55 Schaden) und 3 s Rückzug. Spätestens beim Zugende (Zeit um, Figur tot, Kontrollverlust) geht sie automatisch hoch.
+  Achtung: bewusst nicht `fuse`, sonst zündet der allgemeine Zünder in `stepProj` nach 5 s.
+- **Torpedo** (Munition 2, ab Runde 3): Projektil `torpedo` mit `nograv` (keine Schwerkraft), ohne `wind`, `sub`
+  (fliegt auch unter Wasser weiter), `contact`, konstante Geschwindigkeit `TORPEDO_V` 470, r 46 / 48 Schaden, nach 4,5 s
+  Selbstzerstörung. Blasen unter Wasser, Rauch in der Luft.
+- Netz: neue Felder `dep`/`dfuse` in `PK`, `tommyT`/`dmine` im Snapshot `g`. Fernzünden läuft wie beim Bohrer über `firePressed`.
+Tests: tools/newweap.py (lokal), tools/lan_newweap.py (Gast sieht alles, Masken gleich).
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)

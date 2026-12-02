@@ -74,6 +74,8 @@ neue Welten Dschungel, Herbstwald, Suesswarenland und Giftsumpf.
 Host kann Spieler aus dem Raum werfen (👢 hinter dem Namen). Namen duerfen bis 36 Zeichen lang sein.
 Maus ueber eine Waffe in der Waffenleiste zeigt eine kurze Beschreibung. Megabombe: Luftdetonation mit realistischem Atompilz.
 Megabombe, Taser und Blitze: getroffene Figuren blinken kurz als Roentgen-Skelett.
+Neue Waffen: Tommygun (Salve, waehrend des Feuerns mit Hoch/Runter nachzielen), Bohrmine (bohrt sich nach 5 s
+in den Boden, Leertaste erneut = zuenden, spaetestens am Zugende) und Torpedo (fliegt schnurgerade, kein Wind, auch unter Wasser).
 Ton: Knopf 🔊 oben rechts oder Taste M (wird gespeichert).
 Zoom: Mausrad oder +/- (Z = zurücksetzen) – jeder Rechner zoomt für sich.
 Debug-Modus zum Testen: F2 (nur lokal oder beim Host).
