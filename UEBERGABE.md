@@ -936,4 +936,11 @@ Tests: tools/mines0.py, lan_mines.py.
   -schweif, glühenden Augen und Hufen, Aura; Reiter mit Umhang, je eigener Kopf und Waffe. Kamera: in `SD_FOES` (nur kurzer
   Schwenk). Debug-Menü: 🐎 Reiter Krieg/Hunger/Pest/Tod.
 Tests: tools/rider.py (alle vier, Bilder + Treffer), lan_rider.py.
+- Teil 64b: Reiter neu gezeichnet (größer, Faktor 1,25): muskulöser Pferderumpf, langer Schädel mit aufgerissenem Maul,
+  Zähnen, glühendem Schlund und Dampf aus den Nüstern, zweigliedrige Beine mit brennenden Fesseln, Flammenmähne/-schweif;
+  Krieg mit Rossharnisch und Dornen, Hunger ausgemergelt (Rippen, Hüftknochen), Pest mit Beulen, Eiter und Fliegenschwarm,
+  Tod als vollständiges Skelettpferd mit glühendem Inneren. Reiter mit zerfetztem, flatterndem Umhang, Dornen-Schulterpanzern,
+  Köpfen (Hörnerhelm mit glühendem Sehschlitz / schwarze Kapuze mit Augen / gekrönter Schädel / Schädel unter Kapuze),
+  Rauchschwaden, dunkle Aura, versengter Boden; Waffen: Flammen-Zweihänder, rostige Waage mit Knochen, Knochenbogen mit
+  Giftpfeil, riesige glimmende Sense. Trefferbereich an die Größe angepasst.
 
