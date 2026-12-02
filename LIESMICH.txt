@@ -89,3 +89,4 @@ Sudden Death: die Kamera springt nicht mehr zu Lavabrocken & Co., sie schwenkt n
 Vulkan theatralischer; Spinnenwald faerbt das Gelaende und laesst Baeume wachsen; Computergegner suchen sich bessere Schusspositionen.
 Spinnenwald-Baeume sind feste Hindernisse; Bohrer nur direkt am Fels; KI kann Lenkrakete und Super-Schaf; Kamera bleibt
 bei Zielwaffen (Luftschlag, Buddha, Lenkrakete) beim Zielkreuz und schiebt am Bildrand weiter.
+Lobby: "Minen zu Beginn" (aus/wenig/mittel/viel) verteilt scharfe Minen zufaellig auf der Karte.

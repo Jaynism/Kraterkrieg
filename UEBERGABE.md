@@ -915,3 +915,11 @@ Tests: tools/camsd.py, volcbg.py, aibench.py, tint.py.
   `updateCamera`; mit der Maus wandert der Zielpunkt mit).
 Tests: tools/trees.py, borer2.py, aiweap.py, aitime2.py, camtgt.py.
 
+## Lobby: Minen zu Beginn (02.12.2026, Teil 63)
+- Neue Einstellung `optMines` („Minen zu Beginn“: aus / wenig / mittel / viel → `settings.mines` 0–3), gespeichert wie die
+  anderen Lobby-Werte und im LAN über `OPT_IDS` an die Gäste verteilt (dort gesperrt).
+- `placeStartMines()` in `newGame` nach `placePumps`: `START_MINES` = 2 / 4 / 7 Minen je 1000 px Kartenbreite (mittlere
+  Karte 2600 px: 5 / 10 / 18), zufällig auf beliebigen Oberflächen (auch in Höhlen), mind. 85 px von Figuren, 45 px
+  voneinander, nicht an Pumpen; fallen beim Start auf den Boden und sind sofort scharf. Gäste sehen sie über den Snapshot.
+Tests: tools/mines0.py, lan_mines.py.
+

@@ -236,6 +236,7 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
       <label>Sudden-Death-Art<select id="optSdMode"><option value="water" selected>Wasser steigt</option><option value="onehp">Alle auf 1 LP + Wasser</option></select></label>
       <label>Sudden-Death-Spektakel<select id="optSdFx"><option value="zufall" selected>🎲 Zufall</option><option value="storm">⛈️ Gewitter</option><option value="blood">🩸 Blutregen</option><option value="blizzard">🌨️ Schneesturm</option><option value="eruption">🌋 Vulkanausbruch</option><option value="deep">🕳️ Die Tiefe erwacht</option><option value="spider">🕷️ Spinnenwald</option><option value="none">nur Wasser</option></select></label>
       <label>Versorgungskisten<select id="optCrates"><option value="0">aus</option><option value="0.3">selten</option><option value="0.55" selected>normal</option><option value="0.85">oft</option></select></label>
+      <label>Minen zu Beginn<select id="optMines"><option value="0" selected>aus</option><option value="1">wenig</option><option value="2">mittel</option><option value="3">viel</option></select></label>
       <label>Waffen<select id="optUnlock"><option value="delay" selected>nach Runden freischalten</option><option value="all">alle sofort</option></select></label>
       <label>Kill-Replays<select id="optReplay"><option value="kills" selected>bei jedem Kill</option><option value="multi">nur spektakuläre</option><option value="off">aus</option></select></label>
       <label>Wetter<select id="optWeather"><option value="zufall" selected>🎲 Zufall</option><option value="klar">☀️ klar</option><option value="regen">🌧️ Regen</option><option value="nebel">🌫️ Nebel</option><option value="schnee">❄️ Schnee</option></select></label>
@@ -939,7 +940,7 @@ function voice(u, kind, cd = 0.45) {
   recEv({t: 'voice', team: u.team, kind});
   rawVoice(u.team, kind);
 }
-let settings = {unlock: 'delay', replay: 'kills', units: 4, turn: 45, hp: 150, aiNoise: 0.045, sdRound: 10, sdMode: 'water', sdFx: 'zufall', crates: 0.55, weather: 'zufall', mood: 'zufall'};
+let settings = {unlock: 'delay', replay: 'kills', units: 4, turn: 45, hp: 150, aiNoise: 0.045, sdRound: 10, sdMode: 'water', sdFx: 'zufall', crates: 0.55, mines: 0, weather: 'zufall', mood: 'zufall'};
 let crates = [], mines = [], webs = [], WEB_ID = 0, sptrees = [];
 let teams = [], units = [], projs = [], parts = [], texts = [], tracers = [], foes = [], puddles = [];
 let mask = null, decoMask = null, waterY = H - 80, wind = 0;
@@ -2253,6 +2254,20 @@ function stepFlame(p, dt) {
   return null;
 }
 
+// Lobby-Einstellung „Minen zu Beginn“: zufällig auf Oberflächen (auch in Höhlen), nie direkt neben Figuren, sofort scharf
+const START_MINES = [0, 2, 4, 7];   // je 1000 px Kartenbreite
+function placeStartMines() {
+  const n = Math.round(W / 1000 * (START_MINES[settings.mines | 0] || 0));
+  for (let k = 0, tries = 0; k < n && tries < n * 40; tries++) {
+    const x = 30 + Math.random() * (W - 60), ss = surfacesAt(x | 0).filter(y => y > 20 && y < waterY - 24);
+    if (!ss.length) continue;
+    const y = ss[(Math.random() * ss.length) | 0] - 6;
+    if (units.some(u => Math.hypot(u.x - x, u.y - y) < 85) || mines.some(m => Math.hypot(m.x - x, m.y - y) < 45)) continue;
+    if (solid(x, y - 2) || (pumps || []).some(p => Math.abs(p.x - x) < 30 && Math.abs(p.y - y) < 40)) continue;
+    mines.push({x, y, vx: 0, vy: 0, onGround: false, armT: 0, trig: -1, gone: false});
+    k++;
+  }
+}
 function physMine(m, dt) {
   if (m.onGround) { if (!hitsCirc(m.x, m.y + 1, 4)) { m.onGround = false; m.vx = 0; m.vy = 0; } return; }
   m.vy = Math.min(800, m.vy + GRAV * dt);
@@ -4931,6 +4946,7 @@ function newGame() {
   }
   clouds = Array.from({length: MAP.theme.clouds}, () => ({x: Math.random() * 3000, y: 40 + Math.random() * 220, s: 0.6 + Math.random() * 0.9}));
   placePumps();
+  placeStartMines();
   G = {teamIdx: Math.floor(Math.random() * teams.length) - 1, cur: null, turnNo: 0, phase: 'turn', tgt: {x: 0, y: 0},
        banner: '', bannerT: 0, settleT: 0, round: 0, sd: false, waterTarget: waterY};
   ctfInit();
@@ -7640,7 +7656,7 @@ function moreTeamsLabel() {
 }
 if ([4, 5, 6, 7].some(i => document.getElementById('tt' + i).value !== 'off')) teamsEl.classList.add('showAll');
 moreTeamsLabel();
-for (const [id, k] of [['optMode', 'mode'], ['optUnlock', 'unlock'], ['optReplay', 'replay'], ['optMap', 'map'], ['optTheme', 'theme'], ['optSize', 'size'], ['optUnits', 'units'], ['optTurn', 'turn'], ['optHp', 'hp'], ['optAi', 'ai'], ['optSd', 'sd'], ['optSdMode', 'sdMode'], ['optSdFx', 'sdFx'], ['optCrates', 'crates'], ['optWeather', 'weather'], ['optMood', 'mood']])
+for (const [id, k] of [['optMode', 'mode'], ['optUnlock', 'unlock'], ['optReplay', 'replay'], ['optMap', 'map'], ['optTheme', 'theme'], ['optSize', 'size'], ['optUnits', 'units'], ['optTurn', 'turn'], ['optHp', 'hp'], ['optAi', 'ai'], ['optSd', 'sd'], ['optSdMode', 'sdMode'], ['optSdFx', 'sdFx'], ['optCrates', 'crates'], ['optMines', 'mines'], ['optWeather', 'weather'], ['optMood', 'mood']])
   if (saved && saved[k] !== undefined) document.getElementById(id).value = saved[k];
 document.getElementById('optMode').addEventListener('change', applyModeUI);
 setTimeout(applyModeUI, 0);
@@ -7739,7 +7755,7 @@ pauseBtn.onclick = () => { pauseBtn.blur(); togglePause(); };
 const muteBtn = document.getElementById('muteBtn');
 muteBtn.onclick = () => { muteBtn.blur(); ac(); setMuted(!muted); };
 setMuted(muted);
-const OPT_IDS = ['optMode', 'optMap', 'optTheme', 'optSize', 'optUnits', 'optTurn', 'optHp', 'optSd', 'optSdMode', 'optSdFx', 'optCrates', 'optUnlock', 'optReplay', 'optAi', 'optWeather', 'optMood'];
+const OPT_IDS = ['optMode', 'optMap', 'optTheme', 'optSize', 'optUnits', 'optTurn', 'optHp', 'optSd', 'optSdMode', 'optSdFx', 'optCrates', 'optMines', 'optUnlock', 'optReplay', 'optAi', 'optWeather', 'optMood'];
 // Prüft, ob die Teams zum Modus passen (null = ok, sonst Fehlermeldung)
 function checkModeTeams(mode, list) {
   if (mode === 'tdm' || mode === 'ctf') {
@@ -7784,6 +7800,7 @@ function readSettingsFromMenu() {
   settings.sdMode = document.getElementById('optSdMode').value;
   settings.sdFx = document.getElementById('optSdFx').value;
   settings.crates = +document.getElementById('optCrates').value;
+  settings.mines = +document.getElementById('optMines').value;
   settings.weather = document.getElementById('optWeather').value;
   settings.mood = document.getElementById('optMood').value;
   settings.arsenal = ARSENAL;
@@ -7810,7 +7827,7 @@ document.getElementById('startBtn').onclick = () => {
       species: Array.from({length: MAXT}, (_, i) => document.getElementById('ts' + i).value),
       allies: Array.from({length: MAXT}, (_, i) => document.getElementById('ta' + i).value), mode: settings.mode,
       units: settings.units, turn: settings.turn, hp: settings.hp, ai: document.getElementById('optAi').value,
-      sd: String(settings.sdRound), sdMode: settings.sdMode, sdFx: settings.sdFx, crates: document.getElementById('optCrates').value,
+      sd: String(settings.sdRound), sdMode: settings.sdMode, sdFx: settings.sdFx, crates: document.getElementById('optCrates').value, mines: document.getElementById('optMines').value,
       map: settings.mapType, theme: settings.mapTheme, size: settings.mapSize, replay: settings.replay, unlock: settings.unlock, weather: settings.weather, mood: settings.mood, arsenal: ARSENAL}));
   } catch (e) {}
   document.activeElement?.blur();
