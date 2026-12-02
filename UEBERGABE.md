@@ -871,3 +871,26 @@ Sechstes Spektakel (`sdKind` 'spider', Lobby-Auswahl 🕷️ Spinnenwald, auch i
   zeichnen die Netze mit. Debug-Menü: 🕷️ Spinnenwald, 🕸️ Netz vor Figur, 🕷️ Spinne holt Figur.
 Tests: tools/spintro.py, spgame.py, spcap.py, lan_spider.py, spsoak.py, spfps.py.
 
+## Kamera bei Sudden Death, Vulkan, KI-Wegfindung, Spinnenwald-Gelände (02.12.2026, Teil 61)
+- **Kamera**: Sudden-Death-Ereignisse (`SD_FOES`: bolt, sdspike, sdtent, deep, spider; Projektile über `envProj`: Lavabrocken
+  und ihre Glut mit `env: 1`, Feld `env` in `PK`) ziehen die Kamera nicht mehr an sich. Kommt eins neu ins Sichtfeld
+  (`sdEvents`, Zähler `cam.envVis`), schwenkt sie 1,3 s lang halb in seine Richtung und zurück (`cam.glance`, Sinusbogen,
+  Pause `cam.glCD` 3 s, nicht während eigener Geschosse/manueller Kamera). Eigene Geschosse (`ownProj`) bleiben im Fokus.
+- **Vulkan** (`drawEruptionBg`, neu): kleiner (Krater bleibt im Bild) und zentriert, glühender Himmel, Aschesäule aus
+  Rauchballen mit Kontur, unten von der Lava angestrahlt, Vulkanblitze in der Wolke (`eruptBolt`), rauchender Nebenkegel,
+  zackiger Kraterrand, Cel-Schatten, Felsrippen/Schluchten, Gesteinsschichten, verzweigte Lavaflüsse mit fließendem Glanz und
+  Krustenschollen, Lavasee am Fuß, brodelnder Krater, bei jeder neuen Brocken-Salve großer Ausbruch (`eruptBurst`:
+  Schockwelle, Lichtball, dichtere Fontäne), Brocken mit Rauchschweif.
+- **KI-Wegfindung**: neue Stellungssuche (`aiScoutStart`/`aiScoutEval`, Phase 'scout'): ist der beste Schuss schwach
+  (< 30), werden Plätze im 45-px-Raster links/rechts (Reichweite nach Zugzeit, max. 460 px) bewertet – pro Bild einer, da
+  `planShot` ~10 ms kostet: Weg per `aiWalkPath` (jetzt auch Minen und Spinnennetze als Hindernis), Figur probeweise
+  hinstellen, `planShot`, minus Laufzeit/Kletterei/Gegnernähe/Wasserkante. Lohnt es sich (> +8), läuft sie hin (Phase
+  'goto') mit `aiGoStep`: Sprung, Salto mit Anlauf, Ninja-Seil, Abbruch bei Wasser/Mine/Netz voraus. Findet sich nichts,
+  läuft sie nicht mehr planlos los. Auch die alte Phase 'walk' (Flagge, Mission) nutzt jetzt `aiGoStep`.
+  Messung tools/aibench.py (6 Kartentypen, KI gegen KI, je 24 Züge): Schaden pro Zug 14,4 → 25,8, Aussetzen 17 % → 4 %.
+- **Spinnenwald auf der Karte**: Gelände fahl-violett (`drawTerrainTint`: Kopie des Geländes entsättigt + multipliziert,
+  nur bei Geländeänderung neu gebaut – Schlüssel `CARVES.length`), gruselige Bäume wachsen aus dem Boden
+  (`drawSpiderMapTrees`, Standorte aus `MAP.bgSeed` → bei allen gleich, reine Optik, sacken nach, wenn der Boden
+  weggesprengt wird).
+Tests: tools/camsd.py, volcbg.py, aibench.py, tint.py.
+

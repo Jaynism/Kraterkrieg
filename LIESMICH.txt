@@ -85,3 +85,5 @@ Ohne Server funktioniert kraterkrieg.html weiterhin per Doppelklick für
 lokales Spielen an einem Rechner.
 Neuer Sudden Death "Spinnenwald": gruseliger Wald voller Spinnweben, klebrige Netze auf der Karte (wer hineinlaeuft,
 steckt bis zum naechsten Zug fest) und eine Riesenspinne, die Festhaengende manchmal einspinnt und mitnimmt.
+Sudden Death: die Kamera springt nicht mehr zu Lavabrocken & Co., sie schwenkt nur kurz hin, wenn etwas ins Bild kommt.
+Vulkan theatralischer; Spinnenwald faerbt das Gelaende und laesst Baeume wachsen; Computergegner suchen sich bessere Schusspositionen.

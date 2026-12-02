@@ -2599,7 +2599,7 @@ function resolveProj(p, res) {
   }
   if (p.type === 'lavarock') {   // Glut verteilt sich
     for (let i = 0; i < 5; i++) projs.push({type: 'flame', x: p.x, y: p.y - 4, vx: (Math.random() - 0.5) * 220, vy: -40 - Math.random() * 150,
-      life: 2 + Math.random(), burnT: 0.25, carveT: 0.6, rest: false, age: 0});
+      life: 2 + Math.random(), burnT: 0.25, carveT: 0.6, rest: false, age: 0, env: 1});
   }
   if (p.type === 'molotov') {
     SFX.glass();
@@ -4139,46 +4139,131 @@ function drawDemon(kind, T, i) {
 }
 // ---------- Vulkanausbruch im Hintergrund: großer Vulkan mit Lavafontäne, Lavaflüssen und Aschewolke
 let eruptBlobs = [], eruptLast = 0;
+const eruptBurst = {on: false, t: 9}, eruptBolt = {t: 2, life: 0, on: false, x0: 0, seed: 1};
 function drawEruptionBg(now, Wc, Hc) {
   const dt = Math.min(0.05, (now - eruptLast) / 1000 || 0); eruptLast = now;
-  const fade = sdIntroFade(), z = zoom, vx = Wc * 0.5 - cam.x * 0.05 * z, base = (0.66 * VIEW_H - (cam.y + 300) * 0.04) * z + 60 * z;
-  const h = 470 * z, bw = 620 * z, cw = 54 * z, top = base - h;
+  const fade = sdIntroFade(), z = zoom, vx = Wc * 0.5 - (cam.x + viewW() / 2 - W / 2) * 0.05 * z, base = (0.66 * VIEW_H - (cam.y + 300) * 0.04) * z + 60 * z;
+  const h = 390 * z, bw = 660 * z, cw = 56 * z, top = base - h, T = now * 0.001;   // Krater bleibt im Bild
   const busy = projs.some(p => p.type === 'lavarock');
-  const pulse = 0.55 + 0.25 * Math.sin(now * 0.0021) + 0.2 * Math.sin(now * 0.0057) + (busy ? 0.5 : 0);
+  if (busy && !eruptBurst.on) { eruptBurst.on = true; eruptBurst.t = 0; }   // neue Salve: großer Ausbruch
+  if (!busy) eruptBurst.on = false;
+  eruptBurst.t += dt;
+  const burst = eruptBurst.on ? Math.max(0, 1 - eruptBurst.t / 1.6) : 0;
+  const pulse = 0.55 + 0.25 * Math.sin(now * 0.0021) + 0.2 * Math.sin(now * 0.0057) + (busy ? 0.5 : 0) + burst * 0.8;
   ctx.save(); ctx.globalAlpha = fade;
-  // Aschewolke (hinter dem Berg)
-  for (let k = 0; k < 9; k++) {
-    const a = ((now * 0.00004 + k / 9) % 1), px = vx + Math.sin(a * 5 + k) * 50 * z + a * wind * 320 * z, py = top - 30 * z - a * 420 * z, r = (44 + a * 150) * z;
-    ctx.fillStyle = `rgba(${45 + k * 3},${32 + k * 2},${30 + k * 2},${0.75 * (1 - a * 0.85)})`; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+  // Himmel glüht über dem Vulkan
+  const sky = ctx.createRadialGradient(vx, top, 0, vx, top, 700 * z); sky.addColorStop(0, `rgba(255,90,20,${0.28 + 0.15 * pulse})`); sky.addColorStop(1, 'rgba(255,60,10,0)');
+  ctx.fillStyle = sky; ctx.fillRect(vx - 700 * z, top - 700 * z, 1400 * z, 1400 * z);
+  // Aschesäule: quellende Rauchballen mit Kontur (wie die Wolken), unten von der Lava angestrahlt, oben zum Amboss verbreitert
+  const N = GFX.low ? 12 : 22, puffs = [];
+  for (let k = 0; k < N; k++) {
+    const a = (now * 0.000035 + k / N) % 1, spread = Math.pow(a, 1.4);
+    puffs.push({a, k, x: vx + Math.sin(k * 2.3 + a * 4) * (20 + spread * 260) * z + a * wind * 260 * z, y: top - 20 * z - a * 460 * z, r: (34 + a * 150 + (k % 3) * 12) * z});
   }
-  // Glut im Rauch
-  const gl = ctx.createRadialGradient(vx, top, 0, vx, top, 260 * z); gl.addColorStop(0, `rgba(255,120,30,${0.55 * pulse})`); gl.addColorStop(1, 'rgba(255,80,20,0)');
-  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(vx, top, 260 * z, 0, Math.PI * 2); ctx.fill();
-  // Berg
-  const body = () => { ctx.beginPath(); ctx.moveTo(vx - bw, base + 40 * z); ctx.quadraticCurveTo(vx - bw * 0.45, base - h * 0.35, vx - cw, top); ctx.lineTo(vx - cw * 0.4, top + 10 * z); ctx.lineTo(vx + cw * 0.4, top + 10 * z); ctx.lineTo(vx + cw, top); ctx.quadraticCurveTo(vx + bw * 0.45, base - h * 0.35, vx + bw, base + 40 * z); ctx.closePath(); };
-  const bg = ctx.createLinearGradient(0, top, 0, base); bg.addColorStop(0, '#3a2420'); bg.addColorStop(1, '#170d0b');
-  body(); ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5 * DPR; ctx.stroke();
-  // Lavaflüsse
+  puffs.sort((p, q) => q.a - p.a);   // oben/alt zuerst, frische Ballen davor
+  for (const P of puffs) {
+    const al = Math.min(1, (1 - P.a) * 1.6), lit = Math.max(0, 1 - P.a * 1.7) * (0.4 + 0.35 * pulse);
+    ctx.globalAlpha = fade * al;
+    ctx.fillStyle = '#120a08'; ctx.beginPath(); ctx.arc(P.x, P.y, P.r + 2.5 * z, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = mixCol('#3a2e2c', '#241a18', (P.k % 3) / 3); ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#4e403c'; ctx.beginPath(); ctx.arc(P.x - P.r * 0.22, P.y - P.r * 0.28, P.r * 0.58, 0, Math.PI * 2); ctx.fill();   // Licht von oben
+    if (lit > 0.02) {
+      ctx.save(); ctx.beginPath(); ctx.arc(P.x, P.y, P.r, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = `rgba(255,105,30,${lit})`; ctx.beginPath(); ctx.arc(P.x + P.r * 0.15, P.y + P.r * 0.75, P.r * 0.8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  }
+  ctx.globalAlpha = fade;
+  // Vulkanblitze in der Aschewolke
+  eruptBolt.t -= dt;
+  if (eruptBolt.t <= 0) { eruptBolt.t = (busy ? 0.6 : 2.5) + Math.random() * 3; eruptBolt.life = 0.25; eruptBolt.x0 = (Math.random() - 0.5) * 300; eruptBolt.seed = Math.random() * 1000; if (busy || Math.random() < 0.6) eruptBolt.on = true; }
+  if (eruptBolt.on && eruptBolt.life > 0) {
+    eruptBolt.life -= dt;
+    const bx = vx + eruptBolt.x0 * z, by = top - 380 * z; let x = bx, y = by;
+    ctx.strokeStyle = `rgba(230,220,255,${Math.min(1, eruptBolt.life * 6)})`; ctx.lineWidth = 2 * z; ctx.shadowColor = '#c4b5fd'; ctx.shadowBlur = 12 * z;
+    ctx.beginPath(); ctx.moveTo(x, y);
+    for (let i = 0; i < 8; i++) { const r = Math.sin(eruptBolt.seed + i * 7.3); x += r * 28 * z; y += (24 + Math.abs(Math.sin(eruptBolt.seed * 2 + i)) * 26) * z; ctx.lineTo(x, y); if (i === 3) { ctx.moveTo(x, y); ctx.lineTo(x - r * 40 * z, y + 30 * z); ctx.moveTo(x, y); } }
+    ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.fillStyle = `rgba(200,190,255,${0.12 * eruptBolt.life * 4})`; ctx.beginPath(); ctx.arc(bx, by + 100 * z, 220 * z, 0, Math.PI * 2); ctx.fill();
+  } else eruptBolt.on = false;
+  // Glut im Rauch über dem Krater
+  const gl = ctx.createRadialGradient(vx, top, 0, vx, top, 280 * z); gl.addColorStop(0, `rgba(255,140,40,${0.6 * pulse})`); gl.addColorStop(1, 'rgba(255,80,20,0)');
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(vx, top, 280 * z, 0, Math.PI * 2); ctx.fill();
+  // Nebenkegel rechts (raucht)
+  const sx0 = vx + bw * 0.55, sh = h * 0.38, sTop = base - sh;
+  ctx.fillStyle = '#1d110e'; ctx.beginPath(); ctx.moveTo(sx0 - 200 * z, base + 40 * z); ctx.quadraticCurveTo(sx0 - 60 * z, sTop + 30 * z, sx0 - 18 * z, sTop); ctx.lineTo(sx0 + 18 * z, sTop + 4 * z); ctx.quadraticCurveTo(sx0 + 70 * z, sTop + 40 * z, sx0 + 240 * z, base + 40 * z); ctx.closePath();
+  ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2 * DPR; ctx.stroke();
+  for (let k = 0; k < 5; k++) { const a = (now * 0.00008 + k / 5) % 1; ctx.fillStyle = `rgba(60,50,48,${0.5 * (1 - a)})`; ctx.beginPath(); ctx.arc(sx0 + a * wind * 80 * z + Math.sin(a * 6 + k) * 8 * z, sTop - a * 120 * z, (8 + a * 30) * z, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = `rgba(255,120,30,${0.5 + 0.3 * Math.sin(T * 3)})`; ctx.beginPath(); ctx.ellipse(sx0, sTop + 2 * z, 14 * z, 3 * z, 0, 0, Math.PI * 2); ctx.fill();
+  // Hauptberg mit zackigem Kraterrand
+  const rim = [[-1, 0], [-0.75, -0.18], [-0.5, 0.05], [-0.3, -0.12], [0, 0.08], [0.25, -0.15], [0.5, 0.02], [0.78, -0.2], [1, 0]];
+  const body = () => {
+    ctx.beginPath(); ctx.moveTo(vx - bw, base + 40 * z);
+    ctx.bezierCurveTo(vx - bw * 0.62, base - h * 0.1, vx - bw * 0.3, base - h * 0.55, vx - cw * 1.25, top + 6 * z);
+    for (const [rx, ry] of rim) ctx.lineTo(vx + rx * cw * 1.25, top + ry * 30 * z);
+    ctx.bezierCurveTo(vx + bw * 0.3, base - h * 0.55, vx + bw * 0.62, base - h * 0.1, vx + bw, base + 40 * z); ctx.closePath();
+  };
+  const bg = ctx.createLinearGradient(vx - bw * 0.5, top, vx + bw * 0.5, base); bg.addColorStop(0, '#4a2c24'); bg.addColorStop(0.5, '#2a1813'); bg.addColorStop(1, '#130a08');
+  body(); ctx.fillStyle = bg; ctx.fill();
   ctx.save(); body(); ctx.clip();
+  // Cel-Schatten rechte Flanke
+  ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.moveTo(vx + cw * 0.3, top); ctx.bezierCurveTo(vx + bw * 0.1, base - h * 0.5, vx + bw * 0.25, base - h * 0.1, vx + bw * 0.35, base + 50 * z); ctx.lineTo(vx + bw * 1.1, base + 50 * z); ctx.lineTo(vx + bw, top); ctx.closePath(); ctx.fill();
+  // Felsrippen und Schluchten
   ctx.lineCap = 'round';
-  for (const [dx, len, wob] of [[-0.25, 0.75, 1], [0.15, 0.95, -1], [0.35, 0.55, 1]]) {
-    const pts = []; for (let q = 0; q <= 1; q += 0.1) pts.push([vx + dx * cw + Math.sign(dx || 1) * q * bw * 0.42 * len + Math.sin(q * 7 + wob) * 10 * z, top + 8 * z + q * h * len]);
-    for (const [w, c] of [[11 * z, `rgba(255,90,20,${0.35 * pulse})`], [5 * z, `rgba(255,140,40,${0.85})`], [2 * z, `rgba(255,230,140,${0.6 + 0.3 * Math.sin(now * 0.01 + dx * 9)})`]]) {
-      ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+  for (let k = 0; k < 11; k++) {
+    const sd = k % 2 ? 1 : -1, f = (k + 1) / 12, x0 = vx + sd * cw * (0.3 + f * 0.8), y0 = top + (10 + f * 30) * z, x1 = vx + sd * bw * (0.2 + f * 0.75), y1 = base + 30 * z;
+    ctx.strokeStyle = 'rgba(10,5,4,.55)'; ctx.lineWidth = (2.5 + (k % 3)) * z; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2 + sd * 30 * z * Math.sin(k), (y0 + y1) / 2 - 20 * z, x1, y1); ctx.stroke();
+    ctx.strokeStyle = sd < 0 ? 'rgba(150,80,55,.35)' : 'rgba(90,50,40,.2)'; ctx.lineWidth = 1.2 * z; ctx.beginPath(); ctx.moveTo(x0 - 3 * z, y0); ctx.quadraticCurveTo((x0 + x1) / 2 + sd * 30 * z * Math.sin(k) - 4 * z, (y0 + y1) / 2 - 20 * z, x1 - 4 * z, y1); ctx.stroke();
+  }
+  // Gesteinsschichten
+  ctx.strokeStyle = 'rgba(0,0,0,.18)'; ctx.lineWidth = 1.5 * z;
+  for (let k = 1; k < 6; k++) { const y = top + h * k / 6.5; ctx.beginPath(); for (let x = -bw; x <= bw; x += 20 * z) ctx.lineTo(vx + x, y + Math.sin(x * 0.03 / z + k) * 6 * z); ctx.stroke(); }
+  // Lavaflüsse mit Verzweigungen und fließendem Glanz
+  const flows = [[-0.3, 0.78, 1, 0.5], [0.12, 0.98, -1, 0.65], [0.4, 0.6, 1, 0], [-0.05, 0.5, -1, 0.35]];
+  for (const [dx, len, wob, fork] of flows) {
+    const pts = []; for (let q = 0; q <= 1.001; q += 0.08) pts.push([vx + dx * cw + Math.sign(dx || 1) * q * bw * 0.42 * len + Math.sin(q * 7 + wob) * 12 * z, top + 8 * z + q * h * len]);
+    const branch = fork ? pts.slice(Math.round(pts.length * fork)).map(([x, y], i) => [x + (i * i) * 2.2 * z * -Math.sign(dx || 1), y + i * 3 * z]) : null;
+    for (const P of [pts, branch]) {
+      if (!P || P.length < 2) continue;
+      const line = () => { ctx.beginPath(); P.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
+      ctx.strokeStyle = `rgba(255,80,20,${0.3 * pulse})`; ctx.lineWidth = 16 * z; line(); ctx.stroke();
+      ctx.strokeStyle = '#3a0f05'; ctx.lineWidth = 8 * z; line(); ctx.stroke();
+      ctx.strokeStyle = '#ff7a1a'; ctx.lineWidth = 5.5 * z; line(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,230,140,.85)'; ctx.lineWidth = 2 * z; ctx.setLineDash([10 * z, 16 * z]); ctx.lineDashOffset = -now * 0.03 * z; line(); ctx.stroke(); ctx.setLineDash([]);
+      // erkaltete Krustenschollen
+      ctx.fillStyle = 'rgba(40,14,6,.85)';
+      for (let i = 2; i < P.length - 1; i += 2) { const [x, y] = P[i]; ctx.beginPath(); ctx.ellipse(x + Math.sin(i * 3) * 1.5 * z, y, 2.2 * z, 1.4 * z, i, 0, Math.PI * 2); ctx.fill(); }
     }
   }
   ctx.restore();
-  // Krater
-  ctx.fillStyle = `rgba(255,${150 + pulse * 60 | 0},40,1)`; ctx.beginPath(); ctx.ellipse(vx, top + 5 * z, cw * 0.95, 8 * z, 0, 0, Math.PI * 2); ctx.fill();
-  // Lavafontäne: glühende Brocken fliegen im Bogen heraus
-  const n = (GFX.low ? 3 : 7) * pulse;
-  for (let i = 0; i < n * dt * 10; i++) if (Math.random() < 0.8) eruptBlobs.push({x: (Math.random() - 0.5) * cw, y: 0, vx: (Math.random() - 0.5) * 240, vy: -(220 + Math.random() * 300) * (0.8 + pulse * 0.4), life: 2.2, r: 2 + Math.random() * 4});
-  if (eruptBlobs.length > 260) eruptBlobs.splice(0, eruptBlobs.length - 260);
+  body(); ctx.strokeStyle = INK; ctx.lineWidth = 2.8 * DPR; ctx.stroke();
+  // Lavasee am Fuß
+  const lk = ctx.createLinearGradient(0, base + 10 * z, 0, base + 40 * z); lk.addColorStop(0, '#ffb347'); lk.addColorStop(1, '#b4280a');
+  ctx.fillStyle = lk; ctx.beginPath(); ctx.ellipse(vx + bw * 0.08, base + 30 * z, bw * 0.38, 14 * z, 0, Math.PI, 0); ctx.fill();
+  ctx.fillStyle = 'rgba(60,20,8,.8)';
+  for (let k = 0; k < 9; k++) { const x = vx + bw * 0.08 + (k - 4) * bw * 0.07 + Math.sin(T * 0.4 + k) * 6 * z; ctx.beginPath(); ctx.ellipse(x, base + 24 * z, 10 * z, 2.5 * z, 0, 0, Math.PI * 2); ctx.fill(); }
+  // Krater: glühender Schlund, brodelnde Blasen
+  const cr = ctx.createRadialGradient(vx, top + 4 * z, 0, vx, top + 4 * z, cw * 1.2); cr.addColorStop(0, '#fff3c4'); cr.addColorStop(0.35, `rgb(255,${150 + pulse * 50 | 0},40)`); cr.addColorStop(1, '#c2410c');
+  ctx.fillStyle = cr; ctx.beginPath(); ctx.ellipse(vx, top + 4 * z, cw * 1.05, 9 * z, 0, 0, Math.PI * 2); ctx.fill();
+  for (let k = 0; k < 5; k++) { const ph = (T * 1.4 + k * 0.37) % 1, bx = vx + (k - 2) * cw * 0.35; ctx.fillStyle = `rgba(255,240,180,${1 - ph})`; ctx.beginPath(); ctx.arc(bx, top + 3 * z - ph * 10 * z, (2 + ph * 4) * z, 0, Math.PI * 2); ctx.fill(); }
+  // Schockwelle beim großen Ausbruch
+  if (burst > 0) {
+    const r = (1 - burst) * 600 * z;
+    ctx.strokeStyle = `rgba(255,220,170,${burst * 0.6})`; ctx.lineWidth = 6 * z * burst; ctx.beginPath(); ctx.ellipse(vx, top, r, r * 0.45, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = `rgba(255,200,120,${burst * burst * 0.35})`; ctx.beginPath(); ctx.arc(vx, top, 140 * z * (1.5 - burst), 0, Math.PI * 2); ctx.fill();
+  }
+  // Lavafontäne: glühende Brocken mit Rauchschweif
+  const n = (GFX.low ? 3 : 8) * pulse * (1 + burst * 3);
+  for (let i = 0; i < n * dt * 10; i++) if (Math.random() < 0.8) eruptBlobs.push({x: (Math.random() - 0.5) * cw, y: 0, vx: (Math.random() - 0.5) * 260 * (1 + burst), vy: -(220 + Math.random() * 320) * (0.8 + pulse * 0.4), life: 2.4, r: 2 + Math.random() * 4.5, px: 0, py: 0});
+  if (eruptBlobs.length > 300) eruptBlobs.splice(0, eruptBlobs.length - 300);
   for (const b of eruptBlobs) {
+    b.px = b.x; b.py = b.y;
     b.vy += 300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
     if (b.life <= 0 || b.y > 30) continue;
     const x = vx + b.x * z, y = top + b.y * z;
+    if (b.r > 4) { ctx.strokeStyle = `rgba(60,45,40,${0.5 * Math.min(1, b.life)})`; ctx.lineWidth = b.r * z; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - b.vx * 0.05 * z, y - b.vy * 0.05 * z); ctx.stroke(); }
     ctx.fillStyle = `rgba(255,${120 + (b.r * 20 | 0)},40,${Math.min(1, b.life)})`; ctx.beginPath(); ctx.arc(x, y, b.r * z, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = `rgba(255,240,190,${Math.min(1, b.life) * 0.8})`; ctx.beginPath(); ctx.arc(x - b.r * 0.3 * z, y - b.r * 0.3 * z, b.r * 0.4 * z, 0, Math.PI * 2); ctx.fill();
   }
   eruptBlobs = eruptBlobs.filter(b => b.life > 0 && b.y <= 30);
   ctx.restore();
@@ -6884,6 +6969,8 @@ function aiWalkPath(u, tx) {
       y = y - 2 + k;
     }
     if (y > waterY - 12) return null;
+    for (const m of mines) if (Math.abs(m.x - x) < 14 && Math.abs(m.y - (y - 4)) < 20) return null;            // Mine im Weg
+    for (const w of webs) if (Math.hypot(w.x - x, w.y - (y - UR)) < w.r * 0.8 + UR) return null;            // Spinnennetz im Weg
     // Hindernis über dem Boden (Baumkrone, Felsnase): darüber hinweg springen, wenn es nicht zu hoch ist
     for (let h = 6; h < 2 * UR + 4; h += 4) if (solid(x, y - h)) {
       let k = h; while (solid(x, y - k) && k < 130) k++;
@@ -7062,6 +7149,59 @@ function aiSheepInput() {
   return {};
 }
 
+// ---------- Stellungssuche: Gibt es ganz in der Nähe (zu Fuß erreichbar) einen Platz mit deutlich besserem Schuss?
+// Kandidaten links/rechts werden einzeln pro Bild bewertet (planShot kostet ~10 ms), Laufweg per aiWalkPath geprüft
+// (Wasser, Abgründe, zu hohe Wände, Minen, Spinnennetze → kein Kandidat).
+function aiScoutStart(u, base) {
+  const maxD = Math.min(460, Math.max(0, G.turnTime - 12) * WALK * 0.55 * sdWalkK());
+  const cands = [];
+  for (let d = 45; d <= maxD; d += 45) for (const sd of [-1, 1]) { const x = u.x + sd * d; if (x > 20 && x < W - 20) cands.push(x); }
+  return {cands, i: 0, best: null, base};
+}
+function aiScoutEval(u, S) {
+  const cx = S.cands[S.i++], path = aiWalkPath(u, cx);
+  if (!path || path.y > waterY - 40) return;
+  const ox = u.x, oy = u.y, of = u.facing, sy = path.y - UR - 1;
+  if (solid(cx, sy) || units.some(v => v !== u && v.alive && Math.hypot(v.x - cx, v.y - sy) < UR * 2)) return;
+  u.x = cx; u.y = sy;
+  let pl; try { pl = planShot(u); } finally { u.x = ox; u.y = oy; u.facing = of; }
+  if (!pl || pl.weapon < 0) return;
+  let cost = Math.abs(cx - ox) / WALK * 1.1 + Math.min(300, path.climb) * 0.04;
+  for (const v of units) if (v.alive && isFoe(v, u) && Math.hypot(v.x - cx, v.y - sy) < 70) cost += 10;   // nicht direkt neben den Gegner stellen
+  if (groundBelow(cx - 30, sy - 10) > waterY - 12 || groundBelow(cx + 30, sy - 10) > waterY - 12) cost += 6;   // Kante zum Wasser
+  const val = pl.score - cost;
+  if (!S.best || val > S.best.val) S.best = {x: cx, val, score: pl.score};
+}
+// Zu einem Punkt laufen: Hindernisse per Sprung, Salto mit Anlauf oder Ninja-Seil; Wasser/Minen/Netze voraus → aufgeben
+function aiGoStep(dt, inp, ai, u, tx, giveUp) {
+  const dx = tx - u.x;
+  ai.dir = Math.sign(dx) || 1;
+  if (ai.rope) return aiRopeStep(dt, inp, ai, u, giveUp);
+  if (ai.backT > 0) {
+    ai.backT -= dt;
+    if (ai.dir < 0) inp.right = true; else inp.left = true;
+    if (ai.backT <= 0 && u.onGround) { inp.left = inp.right = false; u.facing = -ai.dir; inp.flip = true; ai.stuckT = 0; }
+    return inp;
+  }
+  if (!u.onGround) return inp;
+  if (Math.abs(dx) <= 4) { ai.arrived = true; return inp; }
+  if (u.webbed) return giveUp('netz');
+  if (ai.dir < 0) inp.left = true; else inp.right = true;
+  if (Math.abs(u.x - ai.lastX) < 0.4) ai.stuckT += dt; else ai.stuckT = 0;
+  ai.lastX = u.x;
+  if (ai.stuckT > 0.35) {
+    ai.stuckT = 0; ai.jumps = (ai.jumps || 0) + 1;
+    const ra = aiHasRope() && (ai.ropeTries || 0) < 2 && !G.fired ? aiRopeBack(u, ai.dir) : null;
+    if (ra && (u.y - ra.a.top > AI_JUMP_H - 15 || ai.jumps > 4)) { ai.rope = {stage: ra.back ? 'back' : 'aim', t: 0, x0: u.x, back: ra.back}; inp.left = inp.right = false; }
+    else if (ai.jumps === 1 || ai.jumps === 3) { inp.jump = true; inp.left = inp.right = false; }
+    else if (ai.jumps === 2 || ai.jumps === 4) { ai.backT = 0.5; inp.left = inp.right = false; }
+    else return giveUp('hindernis');
+  }
+  const ax = u.x + ai.dir * 26;
+  if (groundBelow(ax, u.y - 10) > waterY - 12) { inp.left = inp.right = false; return giveUp('wasser'); }
+  if (mines.some(m => Math.abs(m.x - ax) < 14 && Math.abs(m.y - u.y) < 24) || webs.some(w => Math.hypot(w.x - ax, w.y - u.y) < w.r * 0.8 + UR)) { inp.left = inp.right = false; return giveUp('gefahr'); }
+  return inp;
+}
 function aiInput(dt) {
   const ai = G.ai, u = G.cur;
   const inp = {left: false, right: false, up: false, down: false, fireHeld: false, firePressed: false, jump: false, flip: false,
@@ -7178,6 +7318,10 @@ function aiInput(dt) {
         return inp;
       }
     }
+    if (!ai.scouted && (!ai.plan || ai.plan.score < 30) && G.turnTime > 14 && !G.fired) {   // bessere Stellung suchen
+      ai.scouted = true; ai.sc = aiScoutStart(u, ai.plan ? ai.plan.score : 0); ai.phase = 'scout';
+      return inp;
+    }
     if ((!ai.plan || ai.plan.score < 10) && !ai.replanned) {
       ai.replanned = true; ai.phase = 'walk'; ai.walkT = 1.8; ai.stuckT = 0; ai.lastX = u.x;
       let n = null, nd = 1e9;
@@ -7203,15 +7347,28 @@ function aiInput(dt) {
     }
     return inp;
   }
-  if (ai.phase === 'walk') {
+  if (ai.phase === 'scout') {
+    const S = ai.sc;
+    if (S.i < S.cands.length) { aiScoutEval(u, S); return inp; }
+    klog('ki', `${u.name} Stellungssuche: ${S.cands.length} Plätze, jetzt ${Math.round(S.base)}, bester ${S.best ? Math.round(S.best.val) + ' bei ' + Math.round(S.best.x - u.x) + ' px' : '–'}`);
+    if (S.best && S.best.val > S.base + 8) {
+      ai.phase = 'goto'; ai.gx = S.best.x; ai.goT = 0; ai.goMax = Math.abs(S.best.x - u.x) / WALK * 2 + 3; ai.jumps = 0; ai.stuckT = 0; ai.lastX = u.x; ai.ropeTries = 0; ai.why = 'stellung';
+    } else { ai.phase = 'think'; ai.t = 0.1; ai.replanned = true; }   // nichts Besseres in Reichweite: nicht planlos loslaufen
+    return inp;
+  }
+  if (ai.phase === 'goto') {
+    ai.goT += dt;
+    const done = why => { ai.why = why; ai.rope = null; ai.backT = 0; ai.phase = 'think'; ai.t = 0.3; ai.replanned = true; ai.crateChecked = true; if (G.rope) releaseRope(); return inp; };
+    if (ai.goT > ai.goMax || G.turnTime < 7) return done('zeit');
+    aiGoStep(dt, inp, ai, u, ai.gx, done);
+    if (ai.arrived) { ai.arrived = false; inp.left = inp.right = false; return done('angekommen'); }
+    return inp;
+  }
+  if (ai.phase === 'walk') {   // ohne festes Ziel ein Stück in eine Richtung (Flagge, Mission, Notlösung)
     ai.walkT -= dt;
-    if (ai.dir < 0) inp.left = true; else inp.right = true;
-    if (Math.abs(u.x - ai.lastX) < 0.5) ai.stuckT += dt; else ai.stuckT = 0;
-    ai.lastX = u.x;
-    if (ai.stuckT > 0.35 && u.onGround) { inp.jump = true; ai.stuckT = 0; }
-    const ahead = u.x + ai.dir * 30;
-    if (groundBelow(ahead, u.y - 10) > waterY - 10) ai.walkT = 0; // nicht ins Wasser laufen
-    if (ai.walkT <= 0 && u.onGround) { inp.left = inp.right = false; ai.phase = 'think'; ai.t = 0.3; }
+    const stop = () => { inp.left = inp.right = false; ai.walkT = 0; ai.rope = null; ai.backT = 0; if (G.rope) releaseRope(); return inp; };
+    if (ai.walkT > 0) aiGoStep(dt, inp, ai, u, u.x + ai.dir * 60, stop);
+    if (ai.walkT <= 0 && u.onGround && !ai.rope) { inp.left = inp.right = false; ai.phase = 'think'; ai.t = 0.3; }
     return inp;
   }
   if (ai.phase === 'target') {
@@ -8115,7 +8272,7 @@ function sendInit(to) {
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100;
 const UF = ['x', 'y', 'vx', 'vy', 'aim', 'anim', 'spin', 'hurtT', 'landT', 'hopT', 'fearT', 'happyT', 'walkingT', 'dyingT', 'sinkT', 'deathT', 'xrayT'];
 const UB = ['alive', 'drowned', 'onGround', 'knocked', 'winner', 'sliding', 'flip', 'chute', 'panic', 'stun', 'berserk', 'grabbed', 'webbed'];
-const PK = ['type', 'x', 'y', 'vx', 'vy', 'fuse', 'mode', 'ang', 'dir', 'anim', 'team', 'life', 'spin', 'rest', 'col', 'home', 'locked', 'dep', 'dfuse'];
+const PK = ['type', 'x', 'y', 'vx', 'vy', 'fuse', 'mode', 'ang', 'dir', 'anim', 'team', 'life', 'spin', 'rest', 'col', 'home', 'locked', 'dep', 'dfuse', 'env'];
 function packUnit(u) {
   const a = UF.map(k => r2(u[k] || 0));
   a.push(u.hp, u.facing, UB.reduce((m, k, i) => m | (u[k] ? 1 << i : 0), 0));
@@ -8498,16 +8655,39 @@ addEventListener('resize', resize); resize();
 
 // Blitze lenken die Kamera nicht um (sie wackelt nur kurz)
 // Boden-Tentakel (Blutregen) holen die Kamera nicht mehr weg – das kostete Zugzeit
-const camFoe = () => foes.find(f => f.kind !== 'bolt' && f.kind !== 'bgbolt' && f.kind !== 'sdspike' && f.kind !== 'sdtent');
+// Sudden-Death-Ereignisse (Blitze, Knochen, Tentakel, Lavabrocken, Aal, Spinne) ziehen die Kamera nicht mehr an sich:
+// Taucht eins im Sichtfeld auf, schwenkt sie nur kurz ein Stück in seine Richtung und wieder zurück.
+const SD_FOES = new Set(['bolt', 'bgbolt', 'sdspike', 'sdtent', 'deep', 'spider']);
+const envProj = p => p.type === 'lavarock' || p.env;   // env: Glut aus Lavabrocken usw.
+const camFoe = () => foes.find(f => !SD_FOES.has(f.kind));
+function sdEvents() {
+  const ev = [];
+  for (const p of projs) if (envProj(p)) ev.push({x: p.x, y: p.y, pn: p.n || p.nid || p});
+  for (const f of foes) if (SD_FOES.has(f.kind) && f.kind !== 'bgbolt') ev.push({x: f.x, y: f.y - 30, fk: f.kind});
+  return ev;
+}
+function glancePos(g) {
+  if (g.pn !== undefined) { const p = projs.find(q => (q.n || q.nid || q) === g.pn); if (p) { g.x = p.x; g.y = p.y; } }
+  else if (g.fk) { const f = foes.find(q => q.kind === g.fk); if (f) { g.x = f.x; g.y = f.y - 30; } }
+  return g;
+}
 function updateCamera(dt) {
   applyZoom();
   if (zoomMsgT > 0) zoomMsgT -= dt;
-  if (cam.manual > 0) { cam.manual -= dt; if (projs.length && !camFoe()) cam.manual = 0; }
+  const ownProj = projs.find(p => !envProj(p));
+  if (cam.manual > 0) { cam.manual -= dt; if (ownProj && !camFoe()) cam.manual = 0; }
+  // kurzer Blick auf neu ins Bild kommende Sudden-Death-Ereignisse
+  if (cam.glCD > 0) cam.glCD -= dt;
+  if (G && G.sd) {
+    const m = 40, vis = sdEvents().filter(e => e.x > cam.x - m && e.x < cam.x + viewW() + m && e.y > cam.y - m * 2 && e.y < cam.y + viewH() + m);
+    if (vis.length > (cam.envVis || 0) && !(cam.glCD > 0) && !ownProj && !sdIntroOn()) { cam.glance = {...vis[vis.length - 1], t: 0, T: 1.3}; cam.glCD = 3; }
+    cam.envVis = vis.length;
+  }
   let target = null;
   if (cam.manual <= 0) {
     const kn = foes.find(f => f.kind === 'knight');
     if (kn) target = {x: kn.x + kn.dir * 120, y: kn.y - 20};
-    else if (projs.length) target = projs[0];
+    else if (ownProj) target = ownProj;
     else if (camFoe()) { const f = camFoe(); target = {x: f.x, y: f.y - 40}; }
     else if (G.phase === 'drop' && G.dropCrate) target = G.dropCrate;
     else if (isTargeting()) target = {x: (G.tgt.x + G.cur.x) / 2, y: (G.tgt.y + G.cur.y) / 2};
@@ -8517,9 +8697,14 @@ function updateCamera(dt) {
       target = m || G.cur;
     } else target = G.cur;
   }
+  if (cam.glance) {
+    const g = glancePos(cam.glance); g.t += dt;
+    if (g.t >= g.T || ownProj || cam.manual > 0) cam.glance = null;
+    else if (target) { const e = Math.sin(Math.PI * g.t / g.T) * 0.5; target = {x: target.x + (g.x - target.x) * e, y: target.y + (g.y - target.y) * e}; }
+  }
   if (target) {
     const tx = target.x - viewW() / 2, ty = target.y - viewH() * 0.55;
-    const k = Math.min(1, dt * (projs.length ? 7 : 4));
+    const k = Math.min(1, dt * (ownProj ? 7 : 4));
     cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k;
   }
   cam.x = Math.max(-200, Math.min(Math.max(-200, W + 200 - viewW()), cam.x));
@@ -8736,6 +8921,53 @@ function hellTowerSprite(i, n, dir, hh, col, ink) {
     blood: mk('#9f1239'), lash: mk('#5b1a1a'), seed: (n * 7 + i * 131) & 65535, earth: mixCol('#3a1f14', col, 0.5), earthDk: mixCol('#24120b', col, 0.45), grass: mixCol('#4a1a1a', col, 0.5)});
   HELL_SPR.set(key, c);
   return c;
+}
+// ---------- Spinnenwald auf der Karte: Gelände wird fahl-violett eingefärbt, gruselige Bäume wachsen aus dem Boden (nur Optik)
+let TT = null, spiderTreesT0 = 0, spiderTreesKey = '';
+const spiderMapTrees = [];
+// eingefärbte Kopie des ganzen Geländes; neu erzeugt nur, wenn sich das Gelände ändert (Krater, Träger …)
+let TTsrc = null, TTkey = '';
+function drawTerrainTint(img, col, k) {
+  if (k <= 0) return;
+  const key = CARVES.length + '|' + MAPSEED + '|' + col + '|' + img.width;
+  if (!TT || TTsrc !== img || TTkey !== key) {
+    if (!TT) TT = document.createElement('canvas');
+    if (TT.width !== img.width || TT.height !== img.height) { TT.width = img.width; TT.height = img.height; }
+    const t = TT.getContext('2d');
+    t.globalCompositeOperation = 'source-over'; t.clearRect(0, 0, TT.width, TT.height);
+    t.drawImage(img, 0, 0);
+    t.globalCompositeOperation = 'saturation'; t.fillStyle = 'rgba(128,128,128,.75)'; t.fillRect(0, 0, TT.width, TT.height);   // fahl …
+    t.globalCompositeOperation = 'multiply'; t.fillStyle = col; t.fillRect(0, 0, TT.width, TT.height);                            // … und düster-violett
+    t.globalCompositeOperation = 'destination-in'; t.drawImage(img, 0, 0);
+    t.globalCompositeOperation = 'source-over';
+    TTsrc = img; TTkey = key;
+  }
+  ctx.save(); ctx.globalAlpha = k; drawVisible(TT); ctx.restore();
+}
+function drawSpiderMapTrees(now) {
+  const key = MAP.bgSeed + '|' + W;
+  if (spiderTreesKey !== key) {   // Standorte aus dem Karten-Seed: bei Host und Gästen gleich
+    spiderTreesKey = key; spiderMapTrees.length = 0; spiderTreesT0 = now;
+    const n = Math.max(6, Math.round(W / 150));
+    for (let i = 0; i < n * 3 && spiderMapTrees.length < n; i++) {
+      const x = Math.round(40 + hash1(i * 31 + 7) * (W - 80));
+      if (spiderMapTrees.some(t => Math.abs(t.x - x) < 70)) continue;
+      const ss = surfacesAt(x).filter(y => y < waterY - 20);
+      if (!ss.length) continue;
+      spiderMapTrees.push({x, y: ss[0], n: 5000 + i, k: 0.32 + hash1(i * 13 + 3) * 0.2, dir: hash1(i * 7) < 0.5 ? -1 : 1, d: hash1(i * 17) * 2.2});
+    }
+  }
+  const age = (now - spiderTreesT0) / 1000, fade = sdIntroFade();
+  for (const t of spiderMapTrees) {
+    if (!solid(t.x, t.y + 2)) { const g = groundBelow(t.x, t.y); if (g > waterY - 10) continue; t.y = g; }   // Boden weggesprengt: Baum sackt nach
+    const g = Math.max(0, Math.min(1, (age - t.d) / 2.5)) * fade; if (g <= 0.01) continue;
+    const e = 1 - (1 - g) ** 3, spr = spiderTreeSprite(2, t.n, '#241c2b', '#0c080f'), k = t.k;
+    const sway = Math.sin(now * 0.0008 + t.n) * 0.02;
+    ctx.save(); ctx.translate(t.x, t.y + 4); ctx.rotate(sway); ctx.scale(t.dir, 1);
+    ctx.drawImage(spr, -120 * k, -360 * k * e, 240 * k, 360 * k * e);
+    ctx.restore();
+    if (g < 1) for (let j = 0; j < 2; j++) parts.length < 400 && Math.random() < 0.15 && parts.push({x: t.x + (Math.random() - 0.5) * 16, y: t.y, vx: (Math.random() - 0.5) * 40, vy: -30 - Math.random() * 40, life: 0.5, max: 0.5, size: 1.6, color: '#3a2e26', grav: true});
+  }
 }
 // ---------- Spinnenwald-Hintergrund: knorrige tote Bäume mit Spinnweben auf den Hügel-Ebenen, Mond, Augen im Dunkeln
 const SPIDER_SPR = new Map();
@@ -10488,6 +10720,7 @@ function render(now, terrain = tcv, noHud = false) {
   if (G && G.sd && G.sdKind === 'blood') drawDemons(now);
   drawWater(now, false);
   drawVisible(terrain);
+  if (G && G.sd && G.sdKind === 'spider') { drawTerrainTint(terrain, '#857a9c', 0.92 * sdIntroFade()); drawSpiderMapTrees(now); }
   drawPuddles(now);
   drawPumps(now);
   for (const c of crates) drawCrate(c, now);
