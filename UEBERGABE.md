@@ -731,6 +731,15 @@ Tests: tools/mapsheet.py (Übersichtsbilder), tools/mapgame.py (Bot-Partien je K
   Überhänge als Wülste. Canyon: Wände und Tafelberg-Stufen flacher auslaufend, Felsbögen breiter.
 Tests: tools/mapsheet.py, tools/mapgame.py, tools/lan_maps.py (Host/Gast identisch).
 
+## Vertikale Vielfalt, neue Inselgruppe (02.12.2026, Teil 53)
+- **`addLayers(type)`** für offene Karten (nicht Höhle/Schwebend/CTF): gewundene Wurmgänge im Gestein mit Kammern (zweite
+  Ebene unter der Oberfläche, Eingänge entstehen von selbst), Felsgruppen hoch in der Luft (dritte Ebene, nur wo ≥ 380 px
+  Luft ist) und Terrassen an steilen Hängen. Läuft vor `organicPass`.
+- **Inselgruppe neu** (`genIslands`): jede Insel hat einen Typ – Vulkankegel (mit Krater/Höhle), Doppelgipfel, Atoll mit
+  Lagune, Felsbogen-Insel (Durchgang), Klippeninsel mit Grotte; dazwischen Brandungspfeiler mit runder Kappe oder flache
+  Felsen; schwebende Inseln in verschiedenen Höhen.
+- Felsnadeln (`addFeatures`) nur noch auf massivem Grund (nicht auf schwebenden Inseln).
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)
