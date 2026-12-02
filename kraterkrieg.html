@@ -2929,7 +2929,7 @@ function stepDeep(f, dt) {
   if (t < DEEP_UP && Math.random() < dt * 30) parts.push({x: f.x + (Math.random() - 0.5) * 26, y: f.y - 1, vx: (Math.random() - 0.5) * 70, vy: -50 - Math.random() * 110 * Math.min(1, t / DEEP_WAVE + 0.3), life: 0.6, max: 0.6, size: 1.5 + Math.random() * 2.5, color: Math.random() < 0.5 ? 'rgba(150,120,90,.9)' : 'rgba(90,70,55,.9)', grav: true});
   if (t < DEEP_UP && Math.random() < dt * 4) cam.shake = Math.min(18, cam.shake + 1.5);
   if (t >= DEEP_UP && !f.burst) {   // bricht hervor
-    f.burst = true; carve(f.x, f.y + 6, 30); SFX.thud(); SFX.rumble(); cam.shake = Math.min(18, cam.shake + 10);
+    f.burst = true; carve(f.x, f.y + 6, 30); f.y = Math.min(waterY, groundBelow(f.x, f.y - 10)) - 1; SFX.thud();   // steht im frischen Loch, nicht darüber SFX.rumble(); cam.shake = Math.min(18, cam.shake + 10);
     for (let i = 0; i < 26; i++) parts.push({x: f.x + (Math.random() - 0.5) * 30, y: f.y, vx: (Math.random() - 0.5) * 300, vy: -120 - Math.random() * 320, life: 1, max: 1, size: 2 + Math.random() * 4, color: Math.random() < 0.5 ? 'rgba(140,110,80,1)' : 'rgba(80,64,52,1)', grav: true});
     if (v) f.a = Math.sign(v.x - f.x) || f.dir;
   }

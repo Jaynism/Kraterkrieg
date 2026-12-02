@@ -767,7 +767,7 @@ Eigenes Monster (gepanzerter Stein-Aal mit rundem Steinzahn-Maul und zwei glühe
   klingt langsam ab) und Explosionen in 260 px (+2). Wer auf einem Bauwerk steht (`decoMask` unter den Füßen): ×0,25.
   Test: laute Figur 82 % gegen stille 3 %.
 - **Foe `deep`:** Phase Bodenwelle (`DEEP_WAVE` 2,8 s) folgt dem Opfer unter der Erde (`deepGround`), Staub/Steinchen,
-  leichtes Beben, zuletzt „!“; Ausbruch (`DEEP_UP`) sprengt ein Loch (r 30), Schnappen (`DEEP_BITE`): 25 Schaden an allen
+  leichtes Beben, zuletzt „!“; Ausbruch (`DEEP_UP`) sprengt ein Loch (r 30) und setzt `f.y` auf den Lochboden (sonst schwebte der Aal), Schnappen (`DEEP_BITE`): 25 Schaden an allen
   Figuren nahe dem Maul (auch wer ins Loch gerutscht ist) und Wegschleudern, „HAPPS!“; danach taucht er ab (`DEEP_END`).
   Gezeichnet in `drawDeep` (1,35-fach, unter der Erde abgeschnitten), synchron über `f.t`.
 - Bildschirm: erdiger Dunst, rieselnder Staub. Eröffnung: Risse laufen über den Schirm, Staub, Beben, dann reißt ein
