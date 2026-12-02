@@ -740,6 +740,21 @@ Tests: tools/mapsheet.py, tools/mapgame.py, tools/lan_maps.py (Host/Gast identis
   Felsen; schwebende Inseln in verschiedenen Höhen.
 - Felsnadeln (`addFeatures`) nur noch auf massivem Grund (nicht auf schwebenden Inseln).
 
+## Sudden Death „Vulkanausbruch“ (02.12.2026, Teil 54)
+- Neues Spektakel `eruption` (`SD_NAMES`, Auswahl „🌋 Vulkanausbruch“, im Zufall enthalten, Debug-Knöpfe „🌋 Vulkanausbruch“
+  und „🪨 Lavabrocken“). Wie Gewitter/Blutregen ohne „alle auf 1 LP“ (`SD_DMG`).
+- **Brocken:** `sdStep` → alle 5–9 s Zugzeit (`G.sdRockT`, läuft über Züge) eine Salve aus 1–3 `spawnLavaRock()`: Projektil
+  `lavarock` fällt schräg von oben (oft in der Nähe der aktiven Figur), Feuerschweif/Rauch, Aufprall = Explosion r 30 /
+  22 Schaden (`LAVAROCK`) + 5 kleine Flammen (`flame`) → mittlerer Schaden (~20 pro Brocken). Gezeichnet in `drawProj`.
+- **Lava statt Wasser:** `lavaWaterK` blendet in `drawWater` ein (Glutverlauf, Krusten, Blasen, heller Rand), Spritzer orange
+  (`splashCol`), Text „… verglüht in der Lava“. Das Wasser steigt wie bei jedem Sudden Death.
+- **Hintergrund:** `drawEruptionBg` (vor den Parallax-Ebenen): großer Vulkan mit Lavaflüssen, Krater, Lavafontäne
+  (`eruptBlobs`, stärker während Brocken fallen), Aschewolke, Glut. Himmel (`skyCols`), Ebenen (`layerCol`) und Wolken
+  werden dunkel-rot/aschgrau; Bildschirm-Ebene: roter Dunst, fallende Asche, aufsteigende Funken (`drawSdAmbient`).
+- **Eröffnung:** Vulkan wächst in der Bildmitte, zwei Explosionen mit Blitz und Lavabrocken in Bögen, Grollen/Donner.
+Alles läuft über die bestehenden Wege (Projektile im Snapshot, `G.sdKind`), Gäste sehen es identisch.
+Tests: tools/erupt.py, tools/erupt2.py, tools/lan_erupt.py.
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)

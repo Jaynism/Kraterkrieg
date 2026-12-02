@@ -66,6 +66,7 @@ Tastenbelegung: im Menue unter "⌨️ Tastenbelegung" (oder im Pause-Menue) fre
 Lenkrakete: erst Ziel anklicken (oder Pfeiltasten + Leertaste), dann wie die Bazooka abfeuern – nach kurzer
 Zeit lenkt sie selbst ins Ziel. Am Ninja-Seil gehen nur Wurf-/Abwurfwaffen. Bohrer: hoechstens 45 Grad schraeg.
 Laufen und Springen schubsen keine anderen Figuren mehr (nur Treffer und der Tritt).
+Sudden Death neu: Vulkanausbruch – brennende Brocken fallen (mittlerer Schaden), das Wasser wird zu Lava.
 Karten: neu Hochgebirge und Canyon & Tafelberge, Felsnadeln/Ueberhaenge, mehr Objekte und Bauwerke,
 neue Welten Dschungel, Herbstwald, Suesswarenland und Giftsumpf.
 Host kann Spieler aus dem Raum werfen (👢 hinter dem Namen). Namen duerfen bis 36 Zeichen lang sein.

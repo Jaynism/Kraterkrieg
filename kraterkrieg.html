@@ -234,7 +234,7 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
       <label>Lebenspunkte<select id="optHp"><option>100</option><option selected>150</option><option>200</option></select></label>
       <label>Sudden Death ab Runde<select id="optSd"><option value="5">5</option><option value="8">8</option><option value="10" selected>10</option><option value="15">15</option><option value="0">nie</option></select></label>
       <label>Sudden-Death-Art<select id="optSdMode"><option value="water" selected>Wasser steigt</option><option value="onehp">Alle auf 1 LP + Wasser</option></select></label>
-      <label>Sudden-Death-Spektakel<select id="optSdFx"><option value="zufall" selected>🎲 Zufall</option><option value="storm">⛈️ Gewitter</option><option value="blood">🩸 Blutregen</option><option value="blizzard">🌨️ Schneesturm</option><option value="none">nur Wasser</option></select></label>
+      <label>Sudden-Death-Spektakel<select id="optSdFx"><option value="zufall" selected>🎲 Zufall</option><option value="storm">⛈️ Gewitter</option><option value="blood">🩸 Blutregen</option><option value="blizzard">🌨️ Schneesturm</option><option value="eruption">🌋 Vulkanausbruch</option><option value="none">nur Wasser</option></select></label>
       <label>Versorgungskisten<select id="optCrates"><option value="0">aus</option><option value="0.3">selten</option><option value="0.55" selected>normal</option><option value="0.85">oft</option></select></label>
       <label>Waffen<select id="optUnlock"><option value="delay" selected>nach Runden freischalten</option><option value="all">alle sofort</option></select></label>
       <label>Kill-Replays<select id="optReplay"><option value="kills" selected>bei jedem Kill</option><option value="multi">nur spektakuläre</option><option value="off">aus</option></select></label>
@@ -2018,7 +2018,7 @@ function physUnit(u, dt) {
       voice(u, 'blub', 0);
       recEv({t: 'kill', i: units.indexOf(u), drown: true});
       u.alive = false; u.hp = 0;
-      texts.push({x: u.x, y: waterY - 30, text: u.name + ' ' + MAP.theme.drown + '!', color: MAP.theme.splash, t: 2});
+      texts.push({x: u.x, y: waterY - 30, text: u.name + ' ' + (G && G.sd && G.sdKind === 'eruption' ? 'verglüht in der Lava' : MAP.theme.drown) + '!', color: splashCol(), t: 2});
       if (G && u === G.cur) G.lostControl = true;
     }
     splash(u.x);
@@ -2030,7 +2030,7 @@ function splash(x) {
   recEv({t: 'splash', x, y: waterY});
   splashFx(x, waterY, parts);
 }
-const splashCol = () => bloodWaterK > 0.5 ? '#b91c1c' : MAP.theme.splash;
+const splashCol = () => lavaWaterK > 0.5 ? '#fb923c' : bloodWaterK > 0.5 ? '#b91c1c' : MAP.theme.splash;
 function splashFx(x, wy, arr) {
   for (let i = 0; i < 18; i++) arr.push({x, y: wy, vx: (Math.random() - 0.5) * 160, vy: -120 - Math.random() * 220,
     life: 0.9, max: 0.9, size: 2 + Math.random() * 3, color: splashCol(), grav: true});
@@ -2061,6 +2061,11 @@ function makeProj(u, wid, facing, angle, power) {
 const MEGA_AIR = 34;   // Megabombe zündet so viele Pixel über dem Boden (Luftdetonation)
 function stepProj(p, dt, sim) {
   p.age += dt;
+  if (p.type === 'lavarock' && !sim) {   // Feuerschweif + Rauch
+    p.spin = (p.spin || 0) + dt * 5;
+    if (Math.random() < dt * 40) parts.push({x: p.x + (Math.random() - 0.5) * 6, y: p.y + (Math.random() - 0.5) * 6, vx: (Math.random() - 0.5) * 30 - p.vx * 0.1, vy: (Math.random() - 0.5) * 30 - p.vy * 0.1, life: 0.5, max: 0.5, size: 3 + Math.random() * 3, color: Math.random() < 0.5 ? '#f97316' : '#fbbf24'});
+    if (Math.random() < dt * 18) parts.push({x: p.x, y: p.y, vx: (Math.random() - 0.5) * 20, vy: -15, life: 0.9, max: 0.9, size: 5, color: 'smoke'});
+  }
   if (p.type === 'megabomb' && p.vy > 0) {   // Abstandszünder: knapp über Boden, Wasser oder einer Figur
     if (p.y + MEGA_AIR >= waterY) return 'explode';
     for (let d = 4; d <= MEGA_AIR; d += 3) if (solid(p.x, p.y + d)) return 'explode';
@@ -2573,6 +2578,10 @@ function resolveProj(p, res) {
     mushroomFx(p.x, gy, p.r, parts); recEv({t: 'mush', x: p.x, y: gy, r: p.r});
     cam.shake = 18; SFX.rumble();
   }
+  if (p.type === 'lavarock') {   // Glut verteilt sich
+    for (let i = 0; i < 5; i++) projs.push({type: 'flame', x: p.x, y: p.y - 4, vx: (Math.random() - 0.5) * 220, vy: -40 - Math.random() * 150,
+      life: 2 + Math.random(), burnT: 0.25, carveT: 0.6, rest: false, age: 0});
+  }
   if (p.type === 'molotov') {
     SFX.glass();
     for (let i = 0; i < 14; i++) projs.push({type: 'flame', x: p.x, y: p.y - 4, vx: (Math.random() - 0.5) * 320, vy: -60 - Math.random() * 220,
@@ -2881,10 +2890,19 @@ function drawHellHand(f, now) {
 }
 
 // ============================================================ Sudden-Death-Spektakel
-const SD_NAMES = {storm: '⛈️ Gewitter', blood: '🩸 Blutregen', blizzard: '🌨️ Schneesturm'};
+const SD_NAMES = {storm: '⛈️ Gewitter', blood: '🩸 Blutregen', blizzard: '🌨️ Schneesturm', eruption: '🌋 Vulkanausbruch'};
 const BOLT_WARN = 1.1, SDT_UP = 0.85, SDT_WHIP = 1.15, SDT_END = 3.9;
 // Schaden durch Gewitter/Blutregen: bis zu 50, kann töten
 function sdHurt(u, amt) { DMG_ENV = true; damage(u, amt); DMG_ENV = false; }
+// Brennender Gesteinsbrocken (Vulkanausbruch): fällt mit Feuerschweif, mittlerer Schaden, setzt den Boden kurz in Brand
+const LAVAROCK = {r: 30, dmg: 22};
+function spawnLavaRock(delay = 0) {
+  const cx = G.cur && Math.random() < 0.5 ? G.cur.x + (Math.random() - 0.5) * 700 : 60 + Math.random() * (W - 120);   // oft in der Nähe des Geschehens
+  const x = Math.max(40, Math.min(W - 40, cx)), dir = Math.random() < 0.5 ? -1 : 1;
+  projs.push({type: 'lavarock', x: x - dir * 160, y: -60 - delay * 300, vx: dir * (60 + Math.random() * 90), vy: 120 + Math.random() * 120,
+    contact: true, r: LAVAROCK.r, dmg: LAVAROCK.dmg, owner: null, age: 1, rest: false, spin: Math.random() * 6, sz: 6 + Math.random() * 4});
+  if (delay === 0) { SFX.rumble(); cam.shake = Math.min(18, cam.shake + 4); }
+}
 function sdTarget() {
   const alive = units.filter(u => u.alive && !u.drowned && !u.grabbed);
   return alive.length ? alive[(Math.random() * alive.length) | 0] : null;
@@ -2895,6 +2913,11 @@ function sdStep(dt) {
     G.sdSpikeT = (G.sdSpikeT === undefined ? 4 : G.sdSpikeT) - dt;
     if (G.sdSpikeT <= 0) { G.sdSpikeT = 26 + Math.random() * 8; const n = Math.random() < 0.35 ? 2 : 1; for (let i = 0; i < n; i++) spawnSdSpike(); }
   }   // Uhr für echte Einschläge, läuft über Züge weiter
+  if (G.sdKind === 'eruption') {   // Vulkan spuckt: alle 5–9 s Zugzeit eine Salve aus 1–3 brennenden Brocken
+    G.sdRockT = (G.sdRockT === undefined ? 3 : G.sdRockT) - dt;
+    if (G.sdRockT <= 0) { G.sdRockT = 5 + Math.random() * 4; const n = 1 + ((Math.random() * 3) | 0); for (let i = 0; i < n; i++) spawnLavaRock(i * 0.25); }
+    return;
+  }
   G.sdT -= dt;
   if (G.sdT > 0) return;
   const k = G.sdKind, cx = G.cur ? G.cur.x : W / 2;
@@ -3693,6 +3716,52 @@ function drawDemon(kind, T, i) {
   }
   ctx.globalAlpha = 1;
 }
+// ---------- Vulkanausbruch im Hintergrund: großer Vulkan mit Lavafontäne, Lavaflüssen und Aschewolke
+let eruptBlobs = [], eruptLast = 0;
+function drawEruptionBg(now, Wc, Hc) {
+  const dt = Math.min(0.05, (now - eruptLast) / 1000 || 0); eruptLast = now;
+  const fade = sdIntroFade(), z = zoom, vx = Wc * 0.5 - cam.x * 0.05 * z, base = (0.66 * VIEW_H - (cam.y + 300) * 0.04) * z + 60 * z;
+  const h = 470 * z, bw = 620 * z, cw = 54 * z, top = base - h;
+  const busy = projs.some(p => p.type === 'lavarock');
+  const pulse = 0.55 + 0.25 * Math.sin(now * 0.0021) + 0.2 * Math.sin(now * 0.0057) + (busy ? 0.5 : 0);
+  ctx.save(); ctx.globalAlpha = fade;
+  // Aschewolke (hinter dem Berg)
+  for (let k = 0; k < 9; k++) {
+    const a = ((now * 0.00004 + k / 9) % 1), px = vx + Math.sin(a * 5 + k) * 50 * z + a * wind * 320 * z, py = top - 30 * z - a * 420 * z, r = (44 + a * 150) * z;
+    ctx.fillStyle = `rgba(${45 + k * 3},${32 + k * 2},${30 + k * 2},${0.75 * (1 - a * 0.85)})`; ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+  }
+  // Glut im Rauch
+  const gl = ctx.createRadialGradient(vx, top, 0, vx, top, 260 * z); gl.addColorStop(0, `rgba(255,120,30,${0.55 * pulse})`); gl.addColorStop(1, 'rgba(255,80,20,0)');
+  ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(vx, top, 260 * z, 0, Math.PI * 2); ctx.fill();
+  // Berg
+  const body = () => { ctx.beginPath(); ctx.moveTo(vx - bw, base + 40 * z); ctx.quadraticCurveTo(vx - bw * 0.45, base - h * 0.35, vx - cw, top); ctx.lineTo(vx - cw * 0.4, top + 10 * z); ctx.lineTo(vx + cw * 0.4, top + 10 * z); ctx.lineTo(vx + cw, top); ctx.quadraticCurveTo(vx + bw * 0.45, base - h * 0.35, vx + bw, base + 40 * z); ctx.closePath(); };
+  const bg = ctx.createLinearGradient(0, top, 0, base); bg.addColorStop(0, '#3a2420'); bg.addColorStop(1, '#170d0b');
+  body(); ctx.fillStyle = bg; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5 * DPR; ctx.stroke();
+  // Lavaflüsse
+  ctx.save(); body(); ctx.clip();
+  ctx.lineCap = 'round';
+  for (const [dx, len, wob] of [[-0.25, 0.75, 1], [0.15, 0.95, -1], [0.35, 0.55, 1]]) {
+    const pts = []; for (let q = 0; q <= 1; q += 0.1) pts.push([vx + dx * cw + Math.sign(dx || 1) * q * bw * 0.42 * len + Math.sin(q * 7 + wob) * 10 * z, top + 8 * z + q * h * len]);
+    for (const [w, c] of [[11 * z, `rgba(255,90,20,${0.35 * pulse})`], [5 * z, `rgba(255,140,40,${0.85})`], [2 * z, `rgba(255,230,140,${0.6 + 0.3 * Math.sin(now * 0.01 + dx * 9)})`]]) {
+      ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    }
+  }
+  ctx.restore();
+  // Krater
+  ctx.fillStyle = `rgba(255,${150 + pulse * 60 | 0},40,1)`; ctx.beginPath(); ctx.ellipse(vx, top + 5 * z, cw * 0.95, 8 * z, 0, 0, Math.PI * 2); ctx.fill();
+  // Lavafontäne: glühende Brocken fliegen im Bogen heraus
+  const n = (GFX.low ? 3 : 7) * pulse;
+  for (let i = 0; i < n * dt * 10; i++) if (Math.random() < 0.8) eruptBlobs.push({x: (Math.random() - 0.5) * cw, y: 0, vx: (Math.random() - 0.5) * 240, vy: -(220 + Math.random() * 300) * (0.8 + pulse * 0.4), life: 2.2, r: 2 + Math.random() * 4});
+  if (eruptBlobs.length > 260) eruptBlobs.splice(0, eruptBlobs.length - 260);
+  for (const b of eruptBlobs) {
+    b.vy += 300 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
+    if (b.life <= 0 || b.y > 30) continue;
+    const x = vx + b.x * z, y = top + b.y * z;
+    ctx.fillStyle = `rgba(255,${120 + (b.r * 20 | 0)},40,${Math.min(1, b.life)})`; ctx.beginPath(); ctx.arc(x, y, b.r * z, 0, Math.PI * 2); ctx.fill();
+  }
+  eruptBlobs = eruptBlobs.filter(b => b.life > 0 && b.y <= 30);
+  ctx.restore();
+}
 // Bildschirm-Überlagerung je Spektakel
 let sdAmb = [];
 function drawSdAmbient(now, dt) {
@@ -3719,6 +3788,21 @@ function drawSdAmbient(now, dt) {
     }
     if (k === 'blood' && Math.sin(now * 0.0011) > 0.985) fl = 0.12;
     if (fl) { ctx.fillStyle = k === 'storm' ? `rgba(235,240,255,${fl * (Math.random() < 0.5 ? 1 : 0.5)})` : `rgba(255,120,120,${fl})`; ctx.fillRect(0, 0, Wc, Hc); }
+  } else if (k === 'eruption') {
+    // roter Dunst, fallende Asche, aufsteigende Funken; Schein von unten, wenn die Lava steigt
+    const g = ctx.createLinearGradient(0, 0, 0, Hc); g.addColorStop(0, 'rgba(70,20,10,.35)'); g.addColorStop(0.55, 'rgba(120,40,10,.12)'); g.addColorStop(1, 'rgba(255,90,20,.22)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, Wc, Hc);
+    const N = GFX.low ? 90 : 220;
+    if (sdAmb.length !== N || sdAmb.kind !== k) { sdAmb = Array.from({length: N}, () => ({x: Math.random(), y: Math.random(), s: Math.random()})); sdAmb.kind = k; }
+    for (const p of sdAmb) {
+      const ember = p.s > 0.7;
+      if (ember) { p.y -= dt * (0.05 + p.s * 0.05); p.x += dt * Math.sin(now * 0.002 + p.s * 30) * 0.02; }
+      else { p.y += dt * (0.05 + p.s * 0.06); p.x += dt * (wind * 0.05 + Math.sin(now * 0.001 + p.s * 20) * 0.01); }
+      if (p.y > 1) p.y -= 1; if (p.y < 0) p.y += 1; if (p.x > 1) p.x -= 1; if (p.x < 0) p.x += 1;
+      const x = p.x * Wc, y = p.y * Hc;
+      if (ember) { ctx.fillStyle = `rgba(255,${130 + (p.s * 90) | 0},40,${0.5 + 0.5 * Math.abs(Math.sin(now * 0.006 + p.s * 40))})`; ctx.beginPath(); ctx.arc(x, y, (1 + p.s * 1.6) * DPR, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.fillStyle = `rgba(70,62,60,${0.35 + p.s * 0.4})`; ctx.fillRect(x, y, (1.5 + p.s * 2.5) * DPR, (1.2 + p.s * 1.5) * DPR); }
+    }
   } else if (k === 'blizzard') {
     const g = ctx.createLinearGradient(wind > 0 ? 0 : Wc, 0, wind > 0 ? Wc : 0, 0);
     const gust = 0.5 + 0.5 * Math.sin(now * 0.0013) * Math.sin(now * 0.0007);
@@ -4578,8 +4662,9 @@ function sideLabel(side) { return allyMode() ? `Allianz ${ALLY_NAMES[side] || '?
 // ============================================================ Sudden-Death-Eröffnung (Kino-Intro je Szenario)
 // Läuft ~4,6 s, das Spiel pausiert solange. Alles wird nur aus G.sdIntroT/G.sdIntroSeed berechnet → im LAN überall gleich.
 const SD_INTRO = 4.6, TITLE_Y = 0.47;
+const SD_DMG = ['storm', 'blood', 'eruption'];   // Spektakel mit eigenem Schaden: dort kein „alle auf 1 LP“
 const SD_TAG = {storm: ['⚡ GEWITTER', 'Der Himmel schlägt zurück'], blood: ['🩸 BLUTREGEN', 'Die Hölle erwacht'],
-  blizzard: ['❄️ SCHNEESTURM', 'Eiszeit für alle'], '': ['🌊 DIE FLUT', 'Das Wasser steigt – und steigt']};
+  blizzard: ['❄️ SCHNEESTURM', 'Eiszeit für alle'], eruption: ['🌋 VULKANAUSBRUCH', 'Die Erde spuckt Feuer – und das Meer wird Lava'], '': ['🌊 DIE FLUT', 'Das Wasser steigt – und steigt']};
 const sdIntroOn = () => !!(G && G.sdIntroT > 0 && G.sdIntroT < SD_INTRO);
 function sdIntroFade() { return sdIntroOn() ? Math.max(0, Math.min(1, (G.sdIntroT - 1.2) / 2.2)) : 1; }
 const easeOut = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
@@ -4592,6 +4677,7 @@ function sdIntroStep(dt) {
   if (k === 'storm') { for (const x of [0.15, 0.95, 1.75, 2.7]) if (at(x)) SFX.thunder(); }
   else if (k === 'blood') { for (const x of [0.3, 1.1, 1.9, 2.7]) if (at(x)) SFX.heart(); if (at(0.5)) SFX.rumble(); if (at(3.4)) SFX.squish(); }
   else if (k === 'blizzard') { if (at(0.2)) SFX.howl(); if (at(1.9)) SFX.howl(); if (at(0.9)) SFX.glass(); }
+  else if (k === 'eruption') { if (at(0.15)) SFX.rumble(); if (at(0.62)) SFX.boom(true); if (at(1.5)) SFX.boom(true); if (at(2.3)) SFX.rumble(); if (at(1.5)) cam.shake = Math.max(cam.shake, 16); }
   else { if (at(0.25)) SFX.flood(); if (at(2.2)) SFX.splash(); }
   if (t1 >= SD_INTRO) G.sdIntroT = SD_INTRO;
 }
@@ -4689,6 +4775,31 @@ function drawSdIntro(now) {
       const y = sdRnd(i + 300) * Hc, sp = 0.6 + sdRnd(i + 350) * 1.2, x = ((sdRnd(i + 400) + t * sp * dir) % 1 + 1) % 1 * Wc, l = (30 + sdRnd(i + 450) * 60) * s;
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - dir * l, y - 4 * s); ctx.stroke();
     }
+  } else if (k === 'eruption') {
+    // Himmel glüht, Vulkan explodiert in der Bildmitte, Lavabrocken fliegen über den Schirm
+    ctx.fillStyle = `rgba(30,6,2,${0.7 * out})`; ctx.fillRect(0, 0, Wc, Hc);
+    const glow = ctx.createLinearGradient(0, Hc * 0.4, 0, Hc); glow.addColorStop(0, 'rgba(255,80,10,0)'); glow.addColorStop(1, `rgba(255,90,20,${0.55 * out})`);
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, Wc, Hc);
+    const rise = easeOut(t / 0.6), vx = Wc / 2, vb = Hc * 1.02, vh = Hc * 0.42 * rise, vw = Wc * 0.36, cw = Wc * 0.035;
+    ctx.globalAlpha = out;
+    ctx.fillStyle = '#1a0d0a'; ctx.beginPath(); ctx.moveTo(vx - vw, vb); ctx.quadraticCurveTo(vx - vw * 0.4, vb - vh * 0.45, vx - cw, vb - vh); ctx.lineTo(vx + cw, vb - vh); ctx.quadraticCurveTo(vx + vw * 0.4, vb - vh * 0.45, vx + vw, vb); ctx.closePath(); ctx.fill();
+    const top = vb - vh;
+    for (const [bt, sz] of [[0.62, 1], [1.5, 0.8]]) {   // Explosionsblitze
+      const a = t - bt; if (a < 0 || a > 0.6) continue;
+      if (a < 0.12) { ctx.fillStyle = `rgba(255,230,160,${0.8 * (1 - a / 0.12) * out})`; ctx.fillRect(0, 0, Wc, Hc); }
+      const R = Hc * 0.5 * sz * easeOut(a / 0.6), gg = ctx.createRadialGradient(vx, top, 0, vx, top, R);
+      gg.addColorStop(0, `rgba(255,240,180,${(1 - a / 0.6) * out})`); gg.addColorStop(0.4, `rgba(255,120,30,${0.7 * (1 - a / 0.6) * out})`); gg.addColorStop(1, 'rgba(255,60,10,0)');
+      ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(vx, top, R, 0, Math.PI * 2); ctx.fill();
+    }
+    if (t > 0.62) for (let i = 0; i < 46; i++) {   // Lavabrocken in Bögen
+      const st = 0.62 + (i % 2) * 0.88 + sdRnd(i + 900) * 0.4, a = t - st; if (a < 0) continue;
+      const ang = -Math.PI / 2 + (sdRnd(i + 950) - 0.5) * 2.4, sp = (0.6 + sdRnd(i + 1000) * 0.9) * Hc;
+      const x = vx + Math.cos(ang) * sp * a, y = top + Math.sin(ang) * sp * a + 0.5 * Hc * 1.1 * a * a, r = (3 + sdRnd(i + 1050) * 7) * s;
+      if (y > Hc + 20) continue;
+      ctx.fillStyle = '#ff8a1f'; ctx.shadowColor = '#ff5a00'; ctx.shadowBlur = 12 * s; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(255,170,60,.5)'; ctx.lineWidth = r * 0.8; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(ang) * sp * 0.05, y - (Math.sin(ang) * sp + Hc * 1.1 * a) * 0.05); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   } else {
     // Flut: Wasserwand steigt von unten und zieht sich zurück
     const lvl = Math.sin(Math.min(1, t / (E - 0.4)) * Math.PI);
@@ -4709,7 +4820,7 @@ function drawSdIntro(now) {
   const bar = Hc * 0.11 * easeOut(t / 0.35) * out;
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, Wc, bar); ctx.fillRect(0, Hc - bar, Wc, bar);
   // ---------- Titel: wird eingestempelt
-  const col = {storm: ['#e0f2fe', '#1e3a8a', '#60a5fa'], blood: ['#fee2e2', '#450a0a', '#ef4444'], blizzard: ['#f0f9ff', '#0c4a6e', '#7dd3fc'], '': ['#e0f2fe', '#082f49', '#38bdf8']}[k];
+  const col = {storm: ['#e0f2fe', '#1e3a8a', '#60a5fa'], blood: ['#fee2e2', '#450a0a', '#ef4444'], blizzard: ['#f0f9ff', '#0c4a6e', '#7dd3fc'], eruption: ['#ffedd5', '#7c2d12', '#f97316'], '': ['#e0f2fe', '#082f49', '#38bdf8']}[k] || ['#e0f2fe', '#082f49', '#38bdf8'];
   const ts = t - 0.5;
   if (ts > 0) {
     const e = easeOut(ts / 0.18), sc = 1 + 2.4 * (1 - e), fs = Math.min(Wc / 9, 88 * s);
@@ -4737,19 +4848,20 @@ function drawSdIntro(now) {
     const y1 = Hc * TITLE_Y + Math.min(Wc / 9, 88 * s) * 0.85 + (1 - easeOut(us / 0.5)) * 20 * s;
     ctx.strokeText(name, Wc / 2, y1); ctx.fillStyle = col[2]; ctx.fillText(name, Wc / 2, y1);
     ctx.font = `italic 600 ${fs2 * 0.72}px system-ui,sans-serif`; ctx.strokeText(tag, Wc / 2, y1 + fs2 * 1.15); ctx.fillStyle = '#fff'; ctx.fillText(tag, Wc / 2, y1 + fs2 * 1.15);
-    if (settings.sdMode === 'onehp' && k !== 'storm' && k !== 'blood') { ctx.font = `700 ${fs2 * 0.6}px system-ui,sans-serif`; ctx.fillStyle = '#fca5a5'; ctx.fillText('Alle Figuren haben nur noch 1 LP!', Wc / 2, y1 + fs2 * 2.15); }
+    if (settings.sdMode === 'onehp' && !SD_DMG.includes(k)) { ctx.font = `700 ${fs2 * 0.6}px system-ui,sans-serif`; ctx.fillStyle = '#fca5a5'; ctx.fillText('Alle Figuren haben nur noch 1 LP!', Wc / 2, y1 + fs2 * 2.15); }
     ctx.globalAlpha = 1;
   }
   ctx.restore();
 }
 function startSuddenDeath(fx) {
   G.sd = true; SFX.alarm(); cam.shake = 6;
-  G.sdKind = fx === 'none' ? '' : fx === 'zufall' ? ['storm', 'blood', 'blizzard'][(Math.random() * 3) | 0] : fx;
+  G.sdKind = fx === 'none' ? '' : fx === 'zufall' ? ['storm', 'blood', 'blizzard', 'eruption'][(Math.random() * 4) | 0] : fx;
   G.sdT = 1.5;
   G.sdIntroT = 0.0001; G.sdIntroSeed = 1 + Math.floor(Math.random() * 9999);   // Kino-Eröffnung (Töne im Ablauf, s. sdIntroStep)
   if (G.sdKind === 'blizzard') wind = (Math.random() < 0.5 ? -1 : 1) * 0.9;
   // „Alle auf 1 LP“ nicht bei Gewitter und Blutregen – dort sorgen Blitze und Tentakel für Schaden
-  if (settings.sdMode === 'onehp' && G.sdKind !== 'storm' && G.sdKind !== 'blood') for (const u of units) if (u.alive && u.hp > 0) u.hp = 1;
+  if (settings.sdMode === 'onehp' && !SD_DMG.includes(G.sdKind)) for (const u of units) if (u.alive && u.hp > 0) u.hp = 1;
+  if (G.sdKind === 'eruption') G.sdRockT = 3;
   return ' · ☠️ SUDDEN DEATH' + (G.sdKind ? ': ' + SD_NAMES[G.sdKind] : '') + '!';
 }
 function startTurn() {
@@ -7753,6 +7865,7 @@ function skyCols() {
   if (MAP.weather === 'regen') sky = sky.map(c => mixCol(c, '#4b5563', 0.5));
   if (MAP.weather === 'nebel') sky = sky.map(c => mixCol(c, MAP.mood === 'nacht' ? '#2b3445' : '#c4ccd6', 0.5));
   if (MAP.weather === 'schnee') sky = sky.map(c => mixCol(c, '#9aa7b8', 0.3));
+  if (G && G.sd && G.sdKind === 'eruption') { const f = 0.8 * sdIntroFade(); sky = sky.map((c, i) => mixCol(c, ['#1c0805', '#5a160a', '#b4400f'][i], f)); }   // Himmel glüht
   return sky;
 }
 // Farbe einer Hintergrund-Ebene (0 = fern … 2 = nah), angepasst an Stimmung & Dunst
@@ -7762,6 +7875,7 @@ function layerCol(i) {
   if (M.hill && MAP.themeId !== 'mond') c = mixCol(c, M.hill, M.hk * (0.6 + i * 0.2));
   if (MAP.weather === 'nebel') c = mixCol(c, sky[1], [0.75, 0.55, 0.35][i]);
   else if (MAP.weather === 'regen') c = mixCol(c, sky[1], [0.45, 0.25, 0.1][i]);
+  if (G && G.sd && G.sdKind === 'eruption') c = mixCol(c, ['#4a1d12', '#3a1810', '#2a120c'][i], 0.6 * sdIntroFade());
   return c;
 }
 function hash1(n) { const x = Math.sin(n * 127.1 + MAP.bgSeed * 311.7) * 43758.5453; return x - Math.floor(x); }
@@ -7871,13 +7985,15 @@ function drawBackground(now) {
     }
   }
   // Wolken (hinter den Bergen)
-  const cloudBase = MAP.weather === 'regen' ? '#9aa3af' : MAP.mood === 'nacht' ? '#3a4566' : MAP.mood === 'abend' ? '#f7c3a0' : MAP.themeId === 'winter' ? '#eef3f9' : '#ffffff';
-  const cloudShade = MAP.weather === 'regen' ? '#6b7380' : MAP.mood === 'nacht' ? '#283250' : MAP.mood === 'abend' ? '#c9708a' : '#c9d6e6';
+  const ash = G && G.sd && G.sdKind === 'eruption';
+  const cloudBase = ash ? '#5b4a44' : MAP.weather === 'regen' ? '#9aa3af' : MAP.mood === 'nacht' ? '#3a4566' : MAP.mood === 'abend' ? '#f7c3a0' : MAP.themeId === 'winter' ? '#eef3f9' : '#ffffff';
+  const cloudShade = ash ? '#3a2a26' : MAP.weather === 'regen' ? '#6b7380' : MAP.mood === 'nacht' ? '#283250' : MAP.mood === 'abend' ? '#c9708a' : '#c9d6e6';
   const cloudInk = mixCol(cloudShade, '#000000', 0.45);
   for (const c of clouds) {
     const sx = (((c.x - cam.x * 0.15) % 3000) + 3000) % 3000 - 300;
     drawCloud(sx * zoom * 0.7, (c.y - cam.y * 0.1) * zoom * 0.7, c.s * zoom * 0.8, cloudBase, cloudShade, cloudInk);
   }
+  if (G && G.sd && G.sdKind === 'eruption') drawEruptionBg(now, Wc, Hc);
   // Parallax-Ebenen: fern → nah, mit Kontur und Silhouetten
   const step = Math.max(6, Math.round(8 * DPR));
   for (let i = 0; i < 3; i++) {
@@ -8091,7 +8207,7 @@ function drawAmbient(now) {
   }
 }
 
-let bloodWaterK = 0;
+let bloodWaterK = 0, lavaWaterK = 0;
 function drawWater(now, front) {
   const T = MAP.theme;
   ctx.fillStyle = front ? T.liquid[1] : T.liquid[0];
@@ -8101,6 +8217,26 @@ function drawWater(now, front) {
   ctx.moveTo(x0, H + 600);
   for (let x = x0; x <= x1; x += 20) ctx.lineTo(x, wv(x));
   ctx.lineTo(x1, H + 600); ctx.fill();
+  // Vulkanausbruch: das Wasser wird zu glühender Lava
+  if (front) lavaWaterK += ((G && G.sd && G.sdKind === 'eruption' ? 1 : 0) - lavaWaterK) * 0.01;
+  if (lavaWaterK > 0.01) {
+    ctx.save(); ctx.globalAlpha = Math.min(1, lavaWaterK);
+    if (front) {
+      const lg = ctx.createLinearGradient(0, waterY - 6, 0, waterY + 140);
+      lg.addColorStop(0, 'rgba(255,190,60,.95)'); lg.addColorStop(0.15, 'rgba(240,90,20,.92)'); lg.addColorStop(1, 'rgba(120,20,8,.95)');
+      ctx.fillStyle = lg;
+    } else ctx.fillStyle = '#5a1206';
+    ctx.fill();
+    if (front) {   // Krusten und Blasen
+      for (let x = Math.floor(x0 / 60) * 60; x <= x1; x += 60) {
+        const ph = Math.sin(x * 0.37) * 10, bx = x + Math.sin(now * 0.0007 + ph) * 18, by = wv(bx) + 14 + Math.sin(ph) * 6;
+        ctx.fillStyle = 'rgba(60,12,6,.55)'; ctx.beginPath(); ctx.ellipse(bx, by, 14 + Math.sin(ph) * 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+        const q = ((now * 0.0011 + ph) % 1 + 1) % 1;
+        if (q < 0.3) { ctx.fillStyle = `rgba(255,210,90,${0.8 * (1 - q / 0.3)})`; ctx.beginPath(); ctx.arc(bx + 20, wv(bx + 20) - q * 18, 2 + q * 8, 0, Math.PI * 2); ctx.fill(); }
+      }
+    }
+    ctx.restore();
+  }
   // Blutregen: das Wasser färbt sich langsam rot
   if (front) bloodWaterK += ((G && G.sd && G.sdKind === 'blood' ? 1 : 0) - bloodWaterK) * 0.012;
   if (bloodWaterK > 0.01) {
@@ -8109,7 +8245,7 @@ function drawWater(now, front) {
     ctx.restore();
   }
   if (front) {
-    ctx.strokeStyle = bloodWaterK > 0.5 ? 'rgba(255,140,140,.35)' : MAP.themeId === 'vulkan' ? 'rgba(255,220,120,.7)' : 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
+    ctx.strokeStyle = lavaWaterK > 0.5 ? 'rgba(255,236,150,.9)' : bloodWaterK > 0.5 ? 'rgba(255,140,140,.35)' : MAP.themeId === 'vulkan' ? 'rgba(255,220,120,.7)' : 'rgba(255,255,255,.35)'; ctx.lineWidth = 2;
     ctx.beginPath(); for (let x = x0; x <= x1; x += 20) ctx.lineTo(x, wv(x)); ctx.stroke();
   }
 }
@@ -9014,6 +9150,17 @@ function drawCrate(c, now) {
 function drawProj(p, now) {
   if (p.type === 'firearrow') { drawArrow(p); return; }
   ctx.save(); ctx.translate(p.x, p.y);
+  if (p.type === 'lavarock') {
+    const r = p.sz || 8, g = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r * 3.2);
+    g.addColorStop(0, 'rgba(255,150,40,.55)'); g.addColorStop(1, 'rgba(255,90,20,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r * 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.rotate(p.spin || 0);
+    ctx.fillStyle = INK; ctx.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, rr = (r + 1.6) * (0.8 + 0.25 * Math.sin(k * 2.7)); k ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3b2a26'; ctx.beginPath(); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, rr = r * (0.8 + 0.25 * Math.sin(k * 2.7)); k ? ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr) : ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); } ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 1.6; ctx.shadowColor = '#ff7a00'; ctx.shadowBlur = 8;
+    ctx.beginPath(); ctx.moveTo(-r * 0.6, -r * 0.2); ctx.lineTo(0, r * 0.1); ctx.lineTo(r * 0.3, -r * 0.5); ctx.moveTo(0, r * 0.1); ctx.lineTo(r * 0.2, r * 0.6); ctx.stroke();
+    ctx.restore(); return;
+  }
   if (p.type === 'kitty') {
     ctx.rotate(Math.atan2(p.vy || 0, p.vx || 1) * 0.5 + Math.sin(now * 0.02 + (p.col || 0)) * 0.3);
     drawKitty(p.col || 0, true);
@@ -9423,7 +9570,8 @@ const DBG_UI = [
     ['⏭ Zug beenden', dbgEndTurn], ['freeze', 'Zugzeit anhalten'], ['slow', 'Zeitlupe'], ['noReplay', '🎬 Replays aus']]],
   ['Sudden Death', [
     ['🎲 Zufall', () => dbgSd('zufall')], ['⛈️ Gewitter', () => dbgSd('storm')], ['🩸 Blutregen', () => dbgSd('blood')],
-    ['🌨️ Schneesturm', () => dbgSd('blizzard')], ['💧 nur Wasser', () => dbgSd('none')],
+    ['🌨️ Schneesturm', () => dbgSd('blizzard')], ['🌋 Vulkanausbruch', () => dbgSd('eruption')], ['💧 nur Wasser', () => dbgSd('none')],
+    ['🪨 Lavabrocken', () => { if (!dbgCur()) return; if (!G.sd || G.sdKind !== 'eruption') dbgSd('eruption'); spawnLavaRock(); }],
     ['🦅 Donnervogel', () => { if (!dbgCur()) return; if (!G.sd || G.sdKind !== 'blizzard') dbgSd('blizzard'); if (!startThunderbird()) dbgMsg('Keine Figur möglich – letzte Figuren sind geschützt'); }],
     ['✋ Höllenhand', () => { if (!dbgCur()) return; if (!G.sd || G.sdKind !== 'blood') dbgSd('blood'); if (!startHellHand()) dbgMsg('Keine Figur möglich – letzte Figuren sind geschützt'); }],
     ['⚡ Blitz hier', () => { const u = dbgCur(); if (!u) return; let y = 0; while (y < H && !solid(u.x + 60, y)) y++; foes.push({kind: 'bolt', x: u.x + 60, y: Math.min(y, waterY), t: 0, dir: 1, a: Math.random() * 1000, hit: new Map()}); }],
