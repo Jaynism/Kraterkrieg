@@ -77,6 +77,7 @@ Megabombe, Taser und Blitze: getroffene Figuren blinken kurz als Roentgen-Skelet
 Neue Waffen: Tommygun (Salve, waehrend des Feuerns mit Hoch/Runter nachzielen), Bohrmine (bohrt sich nach 5 s
 bis 300 px tief in den Boden und faellt in Hoehlen hinein, Leertaste erneut = zuenden, spaetestens am Zugende) und Torpedo (fliegt schnurgerade, kein Wind, auch unter Wasser).
 Ton: Knopf 🔊 oben rechts oder Taste M (wird gespeichert).
+Die Waffen in der Hand der Figuren sind detailreicher gezeichnet (und stehen nach links schauend nicht mehr auf dem Kopf).
 Zoom: Mausrad oder +/- (Z = zurücksetzen) – jeder Rechner zoomt für sich.
 Debug-Modus zum Testen: F2 (nur lokal oder beim Host).
 

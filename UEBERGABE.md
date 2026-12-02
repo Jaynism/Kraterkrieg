@@ -795,6 +795,19 @@ Tooltips in `WDESC_NEW`, in Kisten und in Missionen (`MS_WEAPONS`). Die KI benut
 - Netz: neue Felder `dep`/`dfuse` in `PK`, `tommyT`/`dmine` im Snapshot `g`. Fernzünden läuft wie beim Bohrer über `firePressed`.
 Tests: tools/newweap.py (lokal), tools/dmcave.py (Höhle/300 px), tools/lan_newweap.py (Gast sieht alles, Masken gleich).
 
+## Waffen in der Hand detailreicher (02.12.2026, Teil 58)
+- Alle gehaltenen Waffen neu gezeichnet in `drawHeldWeapon(id)` (vorher eine lange if-Kette in `drawUnit`). Helfer `hR`/`hP`
+  (Pfade für `cel`), `hF`/`hC`/`hL` (Detail-Rechteck/-Kreis/-Linie), `muzzleFlash`.
+- Details u. a.: Bazooka mit Trichter, Warnringen, Visier, Griff und herauslugender Raketenspitze; Lenkrakete mit
+  Zielelektronik (blinkender Schirm, Antenne); Scharfschützengewehr mit Zielfernrohr (Linsen, Turm), Kammerstängel,
+  Mündungsbremse und Zweibein; Schrotflinte mit Röhrenmagazin und Pumpe; Tommygun mit Kühlrippen, Trommel, Kimme/Korn;
+  Handgranate mit Rillen, Bügel und Sicherungsring; Dynamitbündel mit Klebeband und Funken; Enterhaken am Seil;
+  Molotow mit Etikett und Lappen; Mörser mit Bodenplatte und Zweibein; Presslufthammer, Fallschirm-Rucksack,
+  Fernbedienung (Erdbeben/Figurenwechsel). Bisher „grüne Kugel“-Waffen haben jetzt eigene Zeichnungen.
+- Blickrichtung links: die Waffe wird jetzt gespiegelt (`scale(-1, 1)` + `rotate(-aim)`) statt um 180° gedreht –
+  vorher hingen Griffe und Zielfernrohr nach links schauend auf dem Kopf. Der Schläger dreht deshalb ohne `f`.
+Tests: tools/heldgal.py (Übersicht aller Waffen), tools/heldgal_l.py (nach links).
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)
