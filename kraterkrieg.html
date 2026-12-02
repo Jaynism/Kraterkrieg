@@ -1026,21 +1026,20 @@ function genPeaks(wy) {
     let p = 40 + Math.sin(x * 0.006 + ph) * 30 + Math.sin(x * 0.021 + ph) * 12;   // Talboden
     for (const k of peaks) {
       const dx = (x - k.cx) / k.half, a = dx < 0 ? -dx * (1 + k.sk) : dx * (1 - k.sk);   // leicht schief
-      if (a < 1) p = Math.max(p, k.h * Math.pow(1 - a, 1.25));
+      if (a < 1) { const q = 0.5 + 0.5 * Math.cos(Math.PI * a); p = Math.max(p, k.h * Math.pow(q, 1.35) * (1 - 0.12 * a)); }   // runde Flanken, spitzer Gipfel
     }
-    const serr = Math.abs(((x * 7 + (x >> 4) * 5) % 23) - 11.5) / 11.5;              // gezackter Grat
-    hs[x] = base - p - (p > 160 ? serr * 9 + Math.sin(x * 0.09) * 5 : 0);
+    // natürliche Unebenheit: mehrere Wellen, oben stärker (Fels), unten sanft
+    const rough = Math.sin(x * 0.031 + ph) * 9 + Math.sin(x * 0.073 + ph * 2) * 5 + Math.sin(x * 0.0115 + ph * 3) * 16;
+    hs[x] = base - p - rough * Math.min(1, p / 260);
     fillBelow(x, edgeDrop(x, hs[x]));
   }
   // Felsvorsprünge an den Flanken (Stellplätze) und ein paar Höhlen im Berg
   for (const k of peaks) for (const side of [-1, 1]) {
     if (Math.random() < 0.25) continue;
     const x = (k.cx + side * k.half * rnd(0.35, 0.6)) | 0; if (x < 60 || x > W - 60) continue;
-    const y = hs[x] + rnd(-10, 6), w = rnd(46, 80);
-    for (let xx = Math.floor(x + (side > 0 ? 0 : -w)); xx < x + (side > 0 ? w : 0); xx++) {
-      const t = side > 0 ? (xx - x) / w : (x - xx) / w;
-      for (let yy = Math.floor(y - 2); yy < y + 12 * (1 - t * 0.6) + 4; yy++) if (xx >= 0 && xx < W && yy >= 0 && yy < H) mask[yy * W + xx] = 1;
-    }
+    const y = hs[x] + rnd(8, 18), w = rnd(28, 44);
+    ell(x + side * w * 0.45, y, w, rnd(10, 14), 1, true);                              // rundlicher Felsvorsprung, aus der Flanke wachsend
+    ell(x + side * w * 0.15, y + 14, w * 0.8, 16, 1, true);
   }
   for (let i = 0; i < 4 * scale(); i++) { const cx = rnd(220, W - 220); ell(cx, hs[cx | 0] + rnd(90, 200), rnd(45, 100), rnd(20, 34), 0, true); }
 }
@@ -1053,10 +1052,10 @@ function genCanyon(wy) {
   const mesas = Math.round(rnd(2, 4) * scale());
   for (let i = 0; i < mesas; i++) {
     const cx = rnd(250, W - 250), half = rnd(70, 160), rise = rnd(110, 230), step = Math.random() < 0.6;
-    for (let x = Math.max(0, Math.floor(cx - half - 40)); x < Math.min(W, cx + half + 40); x++) {
+    for (let x = Math.max(0, Math.floor(cx - half - 90)); x < Math.min(W, cx + half + 90); x++) {
       const d = Math.abs(x - cx);
-      let r = rise * (1 - smooth(half, half + 22, d));
-      if (step) r += rise * 0.35 * (1 - smooth(half + 22, half + 40, d)) * (d > half ? 1 : 0);   // Stufe am Fuß
+      let r = rise * (1 - smooth(half, half + 48, d));
+      if (step) r += rise * 0.3 * (1 - smooth(half + 48, half + 80, d)) * (d > half ? 1 : 0);   // Stufe am Fuß
       hs[x] = Math.min(hs[x], hs[x] - r);
     }
   }
@@ -1065,39 +1064,91 @@ function genCanyon(wy) {
   for (let i = 0; i < ng; i++) {
     const cx = (W - 400) * (i + 0.5) / ng + 200 + rnd(-80, 80), half = rnd(45, 95);
     gorges.push({cx, half});
-    for (let x = Math.max(0, Math.floor(cx - half - 30)); x < Math.min(W, cx + half + 30); x++) {
-      const d = Math.abs(x - cx), k = 1 - smooth(half - 10, half + 30, d);
+    for (let x = Math.max(0, Math.floor(cx - half - 60)); x < Math.min(W, cx + half + 60); x++) {
+      const d = Math.abs(x - cx), k = 1 - smooth(half - 20, half + 55, d);
       hs[x] = hs[x] + (wy + 30 - hs[x]) * k + Math.sin(x * 0.3) * 3 * k;
     }
   }
   for (let x = 0; x < W; x++) fillBelow(x, edgeDrop(x, hs[x]));
   // Felsbögen über einigen Schluchten
   for (const g of gorges) if (Math.random() < 0.6) {
-    const top = Math.min(hs[Math.max(0, (g.cx - g.half - 32) | 0)], hs[Math.min(W - 1, (g.cx + g.half + 32) | 0)]);
-    ell(g.cx, top + 14, g.half + 40, 34, 1, true);
-    ell(g.cx, top + 44, g.half + 6, 30, 0, false);
+    const top = Math.min(hs[Math.max(0, (g.cx - g.half - 60) | 0)], hs[Math.min(W - 1, (g.cx + g.half + 60) | 0)]);
+    ell(g.cx, top + 16, g.half + 70, 36, 1, true);
+    ell(g.cx, top + 50, g.half + 30, 34, 0, false);
   }
   // Überhänge / Höhlen in den Canyonwänden
   for (let i = 0; i < 5 * scale(); i++) { const cx = rnd(200, W - 200); if (hs[cx | 0] < wy - 120) ell(cx, hs[cx | 0] + rnd(50, 140), rnd(40, 90), rnd(18, 30), 0, true); }
 }
+// Natürlichere Formen: Gelände per glattem Rauschen leicht verzerren (Domain-Warp) und dann abrunden.
+// Aus geraden Wänden werden ausgewaschene, gewellte Felswände, aus spitzen Ecken weiche Kanten.
+function organicPass(amp) {
+  const grid = (cell) => {   // Wertrauschen auf grobem Gitter, bilinear + glatt interpoliert
+    const gw = Math.ceil(W / cell) + 2, gh = Math.ceil(H / cell) + 2, g = new Float32Array(gw * gh);
+    for (let i = 0; i < g.length; i++) g[i] = Math.random() * 2 - 1;
+    return (x, y) => {
+      const fx = x / cell, fy = y / cell, ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy;
+      const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), o = iy * gw + ix;
+      const a = g[o] + (g[o + 1] - g[o]) * sx, b = g[o + gw] + (g[o + gw + 1] - g[o + gw]) * sx;
+      return a + (b - a) * sy;
+    };
+  };
+  const ax = grid(70), ay = grid(70), bx = grid(23), by = grid(23);
+  const src = mask, out = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const dx = (ax(x, y) + bx(x, y) * 0.45) * amp, dy = (ay(x, y) + by(x, y) * 0.45) * amp * 0.7;
+    const sx = Math.min(W - 1, Math.max(0, (x + dx) | 0)), sy = Math.min(H - 1, Math.max(0, (y + dy) | 0));
+    out[y * W + x] = src[sy * W + sx];
+  }
+  // abrunden: Kastenweichzeichner (Radius 3) über Summentabelle, dann Schwelle
+  const r = 3, S = new Uint32Array((W + 1) * (H + 1));
+  for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += out[y * W + x]; S[(y + 1) * (W + 1) + x + 1] = S[y * (W + 1) + x + 1] + row; } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const x0 = Math.max(0, x - r), x1 = Math.min(W, x + r + 1), y0 = Math.max(0, y - r), y1 = Math.min(H, y + r + 1);
+    const sum = S[y1 * (W + 1) + x1] - S[y0 * (W + 1) + x1] - S[y1 * (W + 1) + x0] + S[y0 * (W + 1) + x0];
+    mask[y * W + x] = sum * 2 > (x1 - x0) * (y1 - y0) ? 1 : 0;
+  }
+  for (let y = H - 30; y < H; y++) for (let x = 0; x < W; x++) if (out[y * W + x]) mask[y * W + x] = 1;   // Boden unten geschlossen halten
+  // abgerissene Krümel (Fels- und Lochfetzen unter 350 px) entfernen, damit keine schwebenden Splitter bleiben
+  for (const val of [1, 0]) {
+    const seen = new Uint8Array(W * H), stack = new Int32Array(W * H);
+    for (let i0 = 0; i0 < W * H; i0++) {
+      if (seen[i0] || mask[i0] !== val) continue;
+      let sp = 0, n = 0; stack[sp++] = i0; seen[i0] = 1; const comp = [];
+      while (sp) {
+        const i = stack[--sp]; n++; if (n <= 350) comp.push(i);
+        const x = i % W;
+        if (x > 0 && !seen[i - 1] && mask[i - 1] === val) { seen[i - 1] = 1; stack[sp++] = i - 1; }
+        if (x < W - 1 && !seen[i + 1] && mask[i + 1] === val) { seen[i + 1] = 1; stack[sp++] = i + 1; }
+        if (i >= W && !seen[i - W] && mask[i - W] === val) { seen[i - W] = 1; stack[sp++] = i - W; }
+        if (i < W * (H - 1) && !seen[i + W] && mask[i + W] === val) { seen[i + W] = 1; stack[sp++] = i + W; }
+      }
+      if (n <= 350) for (const i of comp) mask[i] = 1 - val;
+    }
+  }
+}
 // Zusatzformen auf allen offenen Karten: spitze Felsnadeln und Überhänge (gezackte Felsnasen)
 function addFeatures(type, wy) {
   const top = x => { for (let y = 40; y < wy; y++) if (mask[y * W + x]) return y; return H; };
+  // Felsnadel wie ein ausgewaschener Hoodoo: breiter Fuß, geschwungene Taille/Wülste, leicht gebogen, runde Spitze
   const needle = (x0, y0, h, w, lean) => {
+    const ph = Math.random() * 10, bulge = rnd(0.12, 0.28);
     for (let k = 0; k <= h; k++) {
-      const t = k / h, hw = w / 2 * Math.pow(1 - t, 0.85) * (1 + 0.18 * Math.sin(k * 0.45 + x0));   // Kanten leicht ausgefranst
-      const y = Math.round(y0 - k), cx = x0 + lean * k;
+      const t = k / h;
+      const prof = Math.pow(1 - t, 0.7) * (1 + bulge * Math.sin(t * Math.PI * 2.2 + ph)) + 0.25 * Math.pow(Math.max(0, 1 - t * 5), 2);   // Fuß ausgestellt
+      const hw = Math.max(t > 0.94 ? 0 : 2, w / 2 * prof * (1 + 0.06 * Math.sin(k * 0.21 + ph)));
+      const y = Math.round(y0 - k), cx = x0 + lean * h * t * t;                    // nach oben zunehmend gebogen
       for (let x = Math.floor(cx - hw); x <= cx + hw; x++) if (x >= 0 && x < W && y >= 0 && y < H) mask[y * W + x] = 1;
     }
+    ell(x0 + lean * h * 0.88, y0 - h * 0.93, w * 0.16 + 2, w * 0.16 + 3, 1, false);    // runde Kuppe
   };
   const n = Math.round((type === 'gipfel' ? 2 : type === 'canyon' ? 5 : type === 'schweben' ? 0 : 4) * scale() * rnd(0.7, 1.3));
   for (let i = 0, tries = 0; i < n && tries < 80; tries++) {
     const x = rnd(180, W - 180) | 0, y = top(x);
     if (y >= wy - 60 || y < 260) continue;
     if (Math.abs(top(x - 14) - y) > 16 || Math.abs(top(x + 14) - y) > 16) continue;   // nicht an steilen Hängen
-    const h = rnd(70, type === 'canyon' ? 170 : 210), w = rnd(22, 44), lean = rnd(-0.18, 0.18);
+    const h = rnd(70, type === 'canyon' ? 160 : 190), w = rnd(30, 52), lean = rnd(-0.22, 0.22);
     needle(x, y + 6, Math.min(h, y - 120), w, lean);
-    if (Math.random() < 0.35) needle(x + rnd(14, 26) * (Math.random() < 0.5 ? -1 : 1), y + 6, h * rnd(0.35, 0.6), w * 0.7, -lean);   // kleine Nebennadel
+    if (Math.random() < 0.35) needle(x + rnd(16, 28) * (Math.random() < 0.5 ? -1 : 1), y + 6, h * rnd(0.35, 0.6), w * 0.75, -lean * 0.6);   // kleine Nebennadel
     i++;
   }
   // Überhänge: Felsnase, die über eine Kante hinausragt
@@ -1105,11 +1156,9 @@ function addFeatures(type, wy) {
   for (let i = 0, tries = 0; i < m && tries < 60; tries++) {
     const x = rnd(200, W - 200) | 0, y = top(x), dir = Math.random() < 0.5 ? -1 : 1;
     if (y >= wy - 80 || y < 220 || top(x + dir * 40) - y < 50) continue;              // nur an einer Kante/Stufe
-    const len = rnd(50, 95), th = rnd(14, 24);
-    for (let k = 0; k < len; k++) {
-      const t = k / len, xx = x + dir * k;
-      for (let yy = Math.floor(y - 4 + t * t * 10); yy < y + th * (1 - t * 0.7); yy++) if (xx >= 0 && xx < W && yy >= 0 && yy < H) mask[yy * W + xx] = 1;
-    }
+    const len = rnd(45, 85);
+    ell(x + dir * len * 0.45, y + 6, len * 0.55, rnd(12, 18), 1, true);
+    ell(x + dir * len * 0.2, y + 16, len * 0.4, 14, 1, true);
     i++;
   }
 }
@@ -1261,6 +1310,7 @@ function genMapInner(typeSel, themeSel, sizeSel) {
   if (ctfType) genCtf(ctfType, wy);
   else ({huegel: genHills, berge: genMountains, gipfel: genPeaks, canyon: genCanyon, inseln: genIslands, hoehle: genCave, schweben: genFloating})[type](wy);
   if (!ctfType && type !== 'hoehle') addFeatures(type, wy);
+  if (!ctfType) organicPass(type === 'hoehle' ? 6 : type === 'schweben' ? 4 : type === 'canyon' || type === 'gipfel' ? 9 : 8);
   if (themeId === 'mond') moonCraters();
   paintTerrain();
   if (MAP.backwall) paintBackwall();

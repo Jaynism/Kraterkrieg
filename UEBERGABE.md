@@ -720,6 +720,17 @@ Tests: tools/dropon.py, tools/dbgreplay.py.
 Alles läuft im Karten-Zufall (`mulberry32`), Gäste erzeugen dieselbe Karte (geprüft per Masken-Hash).
 Tests: tools/mapsheet.py (Übersichtsbilder), tools/mapgame.py (Bot-Partien je Kombination), tools/lan_maps.py.
 
+## Organischere Karten (02.12.2026, Teil 52)
+- **`organicPass(amp)`** nach Grundform + Zusatzformen (nicht CTF, damit gespiegelt/fair): Domain-Warp des Geländes mit
+  glattem Wertrauschen (zwei Gitter 70 px / 23 px, bilinear + smoothstep; Versatz amp, vertikal 70 %), danach
+  Abrunden per Kastenweichzeichner r = 3 über Summentabelle + Schwelle, unterste 30 Zeilen bleiben zu. Zum Schluss werden
+  Fels- und Lochkrümel unter 350 px entfernt (Flood-Fill). Stärke: Höhle 6, Schwebende Inseln 4, Canyon/Hochgebirge 9, sonst 8.
+  Kosten ~0,4–0,8 s pro Kartenerzeugung.
+- Hochgebirge: Gipfelprofil Kosinus-Glocke statt Dreieck, Unebenheit aus Wellen statt Sägezahn, Felsvorsprünge als
+  rundliche Wülste aus der Flanke. Felsnadeln als Hoodoo (breiter Fuß, Wülste, nach oben gebogen, runde Kuppe),
+  Überhänge als Wülste. Canyon: Wände und Tafelberg-Stufen flacher auslaufend, Felsbögen breiter.
+Tests: tools/mapsheet.py, tools/mapgame.py, tools/lan_maps.py (Host/Gast identisch).
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)
