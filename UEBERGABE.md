@@ -694,6 +694,16 @@ Ist der Host 15 s weg (`MIGRATE_MS`), übernimmt der dienstälteste noch verbund
 Tests: tools/lan_migrate.py (Host weg → Anna übernimmt, Spiel läuft weiter, alter Host kommt als Gast zurück),
 tools/bkround.py (Sicherung/Wiederherstellung in FFA, Missionen, CTF), tools/lan_reconnect.py (Host lädt neu → Gast übernimmt).
 
+## Debug: Replays aus, Landen auf Figuren (02.12.2026, Teil 50)
+- **Debug-Fenster (F2) → Waffen & Zug → „🎬 Replays aus“** (`DBG.noReplay`): `wantReplay()` liefert dann immer false;
+  eine gerade laufende Wiederholung wird sofort übersprungen (`dbgReplayToggled`). Bleibt aktiv, auch wenn das
+  Debug-Fenster geschlossen wird, bis man es wieder ausschaltet.
+- **Abstoßen beim Draufspringen behoben:** In `unitBumps()` kappte „wer oben liegt, rutscht herunter“ die Fallgeschwindigkeit
+  schon auf 30, danach wurde die alte Annäherung `vrel` nochmals abgezogen → Trampolin (bis −312 px/s, Landung bis
+  136 px daneben). Jetzt wird die Annäherung danach neu berechnet (`vr2`). Zusätzlich: wer auf einer Figur landet
+  (nicht getroffen), rutscht höchstens mit 70 px/s herunter (`slideOffT` 0,5 s). Ergebnis: Landung direkt daneben (~21 px).
+Tests: tools/dropon.py, tools/dbgreplay.py.
+
 ## Architektur – das Wichtigste
 
 ### Spiel (`kraterkrieg.html`)

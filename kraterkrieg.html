@@ -4997,12 +4997,22 @@ function unitBumps(dt) {
         top.perchT = (top.perchT || 0) + dt;
         if (top.perchT > 0.8 && low.onGround) { land(top, 0); top.knocked = false; top.perch = low; top.perchT = 0; }
       }
-      if (vrel > 0 && selfMove) {      // eigene Bewegung: nur die bewegte Figur wird gebremst, die andere bleibt, wo sie ist
+      // Annäherung neu berechnen: „wer oben liegt“ hat die Fallgeschwindigkeit evtl. schon gekappt – mit dem alten Wert
+      // wurde sie doppelt abgezogen und die Figur sprang wie von einem Trampolin über 100 px weit weg
+      const vr2 = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
+      if (vr2 > 0 && selfMove) {      // eigene Bewegung: nur die bewegte Figur wird gebremst, die andere bleibt, wo sie ist
         const sg = mover === a ? 1 : -1;
-        if (!mover.onGround) { mover.vx -= sg * vrel * nx; mover.vy -= sg * vrel * ny; }
-      } else if (vrel > 0 && vrel <= 130) {   // sanft: Geschwindigkeit entlang der Normalen aufheben
-        if (!a.onGround) { a.vx -= vrel * nx * 0.6; a.vy -= vrel * ny * 0.6; }
-        if (!b.onGround) { b.vx += vrel * nx * 0.6; b.vy += vrel * ny * 0.6; }
+        if (!mover.onGround) { mover.vx -= sg * vr2 * nx; mover.vy -= sg * vr2 * ny; }
+      } else if (vr2 > 0 && vrel <= 130) {   // sanft: Geschwindigkeit entlang der Normalen aufheben
+        if (!a.onGround) { a.vx -= vr2 * nx * 0.6; a.vy -= vr2 * ny * 0.6; }
+        if (!b.onGround) { b.vx += vr2 * nx * 0.6; b.vy += vr2 * ny * 0.6; }
+      }
+      // Landung auf einer anderen Figur: nur sanft herunterrutschen statt weggeschleudert zu werden
+      // (der Fallschwung wurde sonst an der runden Oberseite zur Seite umgelenkt – bis über 100 px weit)
+      if (!top.onGround && !top.knocked && Math.abs(nx) < 0.75 && top.y < low.y) {
+        const lim = 70;
+        if (Math.abs(top.vx) > lim) top.vx = Math.sign(top.vx) * lim;
+        top.slideOffT = 0.5;   // nach dem Herunterrutschen noch kurz bremsen
       }
     }
   }
@@ -5149,6 +5159,7 @@ function update(dt, inp) {
   // Figuren: Timer & Angst
   for (const u of units) {
     for (const k of ['hurtT', 'landT', 'hopT', 'fearT', 'happyT', 'walkingT', 'dyingT', 'flameCD', 'xrayT']) if (u[k] > 0) u[k] -= dt;
+    if (u.slideOffT > 0) { u.slideOffT -= dt; if (!u.onGround && !u.knocked && Math.abs(u.vx) > 70) u.vx = Math.sign(u.vx) * 70; }
     if (!u.alive) continue;
     for (const p of projs) {
       if (p.owner === u && p.age < 0.6) continue;
@@ -5210,7 +5221,7 @@ function stopRecording() {
   return R.frames.length > 5 ? R : null;
 }
 function wantReplay(R) {
-  if (!R || settings.replay === 'off' || !R.killed.length) return false;
+  if (!R || settings.replay === 'off' || DBG.noReplay || !R.killed.length) return false;
   if (settings.replay === 'kills') return true;
   const sh = R.frames[0].units[R.shooter];
   const far = R.killed.some(i => Math.hypot(units[i].x - sh.x, units[i].y - sh.y) > 650);
@@ -8991,7 +9002,7 @@ function render(now, terrain = tcv, noHud = false) {
 }
 
 // ============================================================ Debug-Modus (F2)
-const DBG = {on: false, teleport: false, freeze: false, slow: false, direct: false, infoT: 0, fps: 60};
+const DBG = {on: false, teleport: false, freeze: false, slow: false, direct: false, noReplay: false, infoT: 0, fps: 60};
 function dbgMsg(t) { const x = G && G.cur ? G.cur.x : cam.x + viewW() / 2, y = G && G.cur ? G.cur.y - 50 : cam.y + 100; texts.push({x, y, text: t, color: '#fbbf24', t: 2}); }
 function dbgCur() {
   if (state !== 'play' || !G || !G.cur || !G.cur.alive) { dbgMsg('Nur während eines laufenden Spiels'); return null; }
@@ -9058,7 +9069,7 @@ const DBG_UI = [
     ['teleport', 'Teleport per Klick']]],
   ['Waffen & Zug', [
     ['Alle Waffen ∞', () => { if (!dbgCur()) return; settings.unlock = 'all'; for (const t of teams) t.ammo = t.ammo.map(() => Infinity); dbgMsg('Alle Waffen freigeschaltet'); }],
-    ['⏭ Zug beenden', dbgEndTurn], ['freeze', 'Zugzeit anhalten'], ['slow', 'Zeitlupe']]],
+    ['⏭ Zug beenden', dbgEndTurn], ['freeze', 'Zugzeit anhalten'], ['slow', 'Zeitlupe'], ['noReplay', '🎬 Replays aus']]],
   ['Sudden Death', [
     ['🎲 Zufall', () => dbgSd('zufall')], ['⛈️ Gewitter', () => dbgSd('storm')], ['🩸 Blutregen', () => dbgSd('blood')],
     ['🌨️ Schneesturm', () => dbgSd('blizzard')], ['💧 nur Wasser', () => dbgSd('none')],
@@ -9079,13 +9090,18 @@ function buildDebug() {
     const row = document.createElement('div'); row.className = 'dbgRow';
     for (const [a, b] of items) {
       const btn = document.createElement('button');
-      if (typeof b === 'string') { btn.textContent = b; btn.dataset.flag = a; btn.className = 'flag'; btn.onclick = () => { DBG[a] = !DBG[a]; dbgRefresh(); btn.blur(); }; }
+      if (typeof b === 'string') { btn.textContent = b; btn.dataset.flag = a; btn.className = 'flag'; btn.onclick = () => { DBG[a] = !DBG[a]; dbgRefresh(); btn.blur(); if (a === 'noReplay') dbgReplayToggled(); }; }
       else { btn.textContent = a; btn.onclick = () => { ac(); b(); btn.blur(); }; }
       row.appendChild(btn);
     }
     box.appendChild(row);
   }
   const info = document.createElement('div'); info.id = 'dbgInfo'; box.appendChild(info);
+}
+// Replays aus (gilt, bis es wieder ausgeschaltet wird – auch bei geschlossenem Debug-Fenster); laufende Wiederholung wird übersprungen
+function dbgReplayToggled() {
+  dbgMsg(DBG.noReplay ? '🎬 Kill-Replays ausgeschaltet' : '🎬 Kill-Replays wieder an (laut Spieleinstellung)');
+  if (DBG.noReplay && state === 'replay' && REPLAY) endReplay();
 }
 function dbgRefresh() { for (const b of document.querySelectorAll('#dbg button.flag')) b.classList.toggle('on', !!DBG[b.dataset.flag]); }
 function toggleDebug() {
