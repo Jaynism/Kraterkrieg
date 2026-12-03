@@ -1,30 +1,22 @@
 # Sounds für Kraterkrieg
 
-Hier kommen die fertigen Sounddateien hinein. Welche Sounds es braucht, steht in der Soundliste
-(Claude-Dokument „Kraterkrieg – Soundliste“): jede Zeile hat eine **Kennung**, die den Dateinamen bestimmt.
+Alle Effekte und Atmosphären als **OGG Vorbis**, abgelegt nach Gruppe:
 
-## Ordner
-
-| Ordner | Inhalt (Abschnitt der Soundliste) |
+| Ordner | Inhalt |
 | --- | --- |
-| `effekte/waffen/` | Waffen und Explosionen |
-| `effekte/figuren/` | Figuren: Bewegung |
-| `effekte/welt/` | Spielwelt, Kisten, Fallen und Monster |
-| `effekte/oberflaeche/` | Oberfläche und Spielablauf |
-| `stimmen/` | Figuren: Stimmen |
-| `atmo/wetter/` · `atmo/tageszeit/` · `atmo/welten/` | Wetter, Tageszeit und Welten (Loops) |
-| `suddendeath/allgemein/` | gemeinsame Sudden-Death-Sounds (Titel-Stempel, Wasser steigt) |
-| `suddendeath/<modus>/` | `wasser`, `gewitter`, `blutregen`, `schneesturm`, `vulkan`, `tiefe`, `spinnenwald`: Intro, Loop und Ereignisse |
-| `../music/` | Musik (Menütrack liegt schon dort) |
+| `waffe/` | Waffen, Explosionen, Aufladen, Flug-Loops |
+| `figur/` | Schritte, Sprung, Landung, Treffer, Platsch, Tod, Netz, Röntgen … |
+| `welt/` | Kisten, Fallen (Katzenlady, Ritter, Tentakel), Öl, Pfützen, Gelände, Wasser |
+| `ui/` | Menü, Zugbeginn, Zeit, Sieg, Lobby, Chat, Replay |
+| `atmo/` | Loops für Welten, Wetter, Tageszeit, Wind, Höhle |
+| `sd/` | Sudden Death: Intros, Loops und Ereignisse aller Spektakel |
 
-## Dateinamen
+Dateiname: `kk_<gruppe>_<name>_<nr>.ogg` (z. B. `waffe/kk_waffe_bazooka_abschuss_2.ogg`).
+Varianten `_1`, `_2`, … wählt das Spiel zufällig (nie zweimal dieselbe hintereinander).
 
-`<kennung>_<nr>.ogg` – nur Kleinbuchstaben, Ziffern, `_` und `-`, keine Umlaute oder Leerzeichen.
-Beispiele: `effekte/waffen/bazooka_abschuss_1.ogg`, `stimmen/stimme_aua_3.ogg`, `suddendeath/vulkan/sd_vulkan_intro_1.ogg`.
-Varianten werden durchnummeriert (`_1`, `_2`, …); das Spiel wählt zufällig.
+**Neue oder zusätzliche Dateien:** in den passenden Ordner legen und im Spielordner
+`python3 tools/sounds_manifest.py` ausführen – das trägt die Liste (Kennung → Anzahl Varianten) in
+`kraterkrieg.html` ein. Welche Kennung wo erklingt, steht im Skript bei `SFX.snd('…')` bzw. in `audioWanted()` (Loops).
 
-Format: OGG Vorbis (zusätzlich gern WAV-Master separat), Effekte und Stimmen mono, Loops und Musik stereo,
-Spitze höchstens −1 dBFS, keine Stille am Anfang.
-
-Die Lautstärke regeln die Spieler getrennt für **Musik**, **Stimmen** und **Effekte** (🔊-Knopf oben rechts);
-Atmosphären-Loops und Sudden-Death-Sounds laufen über „Effekte“.
+WAV-Master gehören nicht hierher (werden auch nicht ins Docker-Image kopiert, siehe `.dockerignore`).
+Stimmen gibt es noch keine Dateien – sie bleiben vorerst synthetisch.

@@ -94,3 +94,4 @@ Blutregen: die vier apokalyptischen Reiter (Krieg, Hunger, Pest, Tod) steigen vo
 Impressum & Datenschutz: Link unten im Menue (Angaben im Skript bei const LEGAL). Der Server schreibt keine Protokolldateien mehr; F8 speichert nur lokal.
 Menuemusik: Ordner music/ (menu-wildcanyon-1.mp3) muss neben kraterkrieg.html und server.js liegen.
 Tablet/Telefon: Seite im Browser oeffnen und quer halten. Steuerkreuz links (laufen/zielen), rechts 🔥 halten = Kraft, loslassen = Schuss; ⤴ Sprung, ↶ Salto, 🔄 Figur, 🎒 Waffen. Spielfeld: ziehen = Kamera, zwei Finger = Zoom, tippen = Ziel.
+Sounds: Ordner sounds/ (OGG) muss neben kraterkrieg.html liegen; neue Dateien eintragen mit: python3 tools/sounds_manifest.py

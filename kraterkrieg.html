@@ -407,7 +407,7 @@ body.touch:not(.ingame) #buildTag{display:block}
 // Version dieser Seite – der Server setzt hier beim Ausliefern eine Prüfsumme ein und lädt veraltete Seiten neu
 const KK_BUILD = '__KK_BUILD__';   // Prüfsumme, setzt der Server beim Ausliefern ein (Erkennung veralteter Seiten)
 // Versionsnummer: bei jeder Änderung hochzählen (siehe CHANGELOG.md) – MAJOR.MINOR.PATCH, Build = laufende Nummer
-const KK_VERSION = '1.3.3', KK_BUILD_NO = 40;
+const KK_VERSION = '1.4.0', KK_BUILD_NO = 41;
 try { const bt = document.getElementById('buildTag'); bt.textContent = `v${KK_VERSION} · Build ${KK_BUILD_NO}` + (KK_BUILD.startsWith('__') ? ' · lokal' : ''); } catch (e) {}
 const NAME_MAX = 36;   // Spieler-, Team- und Raumnamen
 const KLOG = {buf: [], max: 5000, t0: Date.now(), prev: null, dirty: false, frames: 0, lastFrame: 0, hitch: 0};
@@ -638,7 +638,7 @@ function setVol(k, v) {
 try { muted = localStorage.getItem('kk_muted') === '1'; } catch (e) {}
 function ac() {
   if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); MASTER = AC.createGain(); MASTER.gain.value = muted ? 0 : 1; MASTER.connect(AC.destination);
-    SFXBUS = AC.createGain(); SFXBUS.gain.value = VOL.sfx; SFXBUS.connect(MASTER);
+    SFXBUS = AC.createGain(); SFXBUS.gain.value = VOL.sfx; sndLp = AC.createBiquadFilter(); sndLp.type = 'lowpass'; sndLp.frequency.value = 20000; SFXBUS.connect(sndLp).connect(MASTER);
     VOXBUS = AC.createGain(); VOXBUS.gain.value = VOL.voice; VOXBUS.connect(MASTER); } catch (e) { return null; } }
   if (AC.state === 'suspended') AC.resume();
   return AC;
@@ -926,6 +926,7 @@ function setTeamPanic(player, on) {
     if (!!t.panic === on) continue;
     t.panic = on;
     for (const u of t.units) u.panic = on && u.alive;
+    SFX.snd('figur_panik_blase');
     if (G && G.cur) texts.push({x: G.cur.x, y: G.cur.y - 60, text: on ? `☕ ${t.name} macht Pause` : `${t.name} ist zurück!`, color: '#fde68a', t: 2.4, big: true});
     if (on && G && teams[G.teamIdx] === t && (G.phase === 'turn' || G.phase === 'drop')) {   // laufender Zug endet sofort
       if (G.rope) releaseRope(); G.sheep = null; G.charging = false; G.drillT = 0; G.borerT = 0; G.flameT = 0; G.tommyT = 0; G.phase = 'settle';
@@ -1073,7 +1074,7 @@ cv.addEventListener('mousedown', e => {
     if (wi >= 0) {
       if (isLocalTurn() && !curTeam().cpu) {
         if (state === 'net') NET.pendingWeapon = wi;
-        else if (!G.fired && !G.charging && !(G.rope && G.rope.state === 'fly')) { if (selectWeapon(wi)) SFX.clink(); else SFX.hurt(); }
+        else if (!G.fired && !G.charging && !(G.rope && G.rope.state === 'fly')) { if (!selectWeapon(wi)) sndPlay('ui_fehler') || RAW_SFX.hurt(); }
       }
       return;
     }
@@ -1117,6 +1118,155 @@ SFX.hiss = () => { noise(1.1, 0.32, 5200, 1800, 'highpass'); noise(0.8, 0.18, 24
 SFX.skitter = () => { for (let k = 0; k < 9; k++) tone(900 + Math.random() * 900, 0.03, 'square', 0.025, 300, k * 0.06 + Math.random() * 0.03); };
 SFX.webstick = () => { tone(220, 0.35, 'sine', 0.07, 90); noise(0.3, 0.12, 1500, 300, 'bandpass'); };
 SFX.sdHit = () => { tone(58, 1.5, 'sawtooth', 0.12, 32); noise(1.3, 0.45, 1100, 50); tone(116, 0.6, 'square', 0.04, 58); };
+// ============================================================ Sounddateien (sounds/<gruppe>/kk_<kennung>_<nr>.ogg)
+// Kennung → Anzahl Varianten (erzeugt mit tools/sounds_manifest.py). Varianten werden zufällig gewählt (nie zweimal dieselbe hintereinander).
+// Solange eine Datei noch lädt oder nicht abspielbar ist, springt der bisherige synthetische Ton ein.
+// SND_FILES-BEGIN
+const SND_FILES = {"atmo_karte_hoehle":1,"atmo_regen_donner_fern":2,"atmo_welt_dschungel":1,"atmo_welt_giftsumpf":1,"atmo_welt_herbst":1,"atmo_welt_mond":1,"atmo_welt_suesswaren":1,"atmo_welt_vulkan":1,"atmo_welt_wiese":1,"atmo_welt_winter":1,"atmo_welt_wueste":1,"atmo_wetter_nebel":1,"atmo_wetter_regen":1,"atmo_wetter_schnee":1,"atmo_wind_loop":1,"atmo_zeit_abendrot":1,"atmo_zeit_nacht":1,"atmo_zeit_tag":1,"figur_fallschaden":2,"figur_landung":3,"figur_netz_klebt":1,"figur_netz_reisst":1,"figur_panik_blase":1,"figur_platsch_gross":2,"figur_platsch_klein":2,"figur_roentgen":1,"figur_rutschen_loop":1,"figur_schritt":4,"figur_sprung":2,"figur_stromschlag":1,"figur_tod_puff":2,"figur_treffer":3,"figur_versinken":1,"sd_aal_abtauchen":1,"sd_aal_ausbruch":1,"sd_aal_biss":1,"sd_aal_wuehlen_loop":1,"sd_baum_waechst":1,"sd_blitz_einschlag":3,"sd_blitz_vorwarnung":1,"sd_blutregen_intro":1,"sd_blutregen_loop":1,"sd_daemon_kreischen":3,"sd_donner_fern":3,"sd_ein_lp":1,"sd_eis_knacken":2,"sd_gewitter_intro":1,"sd_gewitter_loop":1,"sd_hoellenhand":1,"sd_hunger_verschlingt":1,"sd_knochen_bruch":1,"sd_kokon_einspinnen":1,"sd_kokon_wegziehen":1,"sd_krieg_schwert":1,"sd_lava_zischen":1,"sd_lavabrocken_einschlag":3,"sd_lavabrocken_flug":1,"sd_netz_entsteht":1,"sd_pest_seuche":1,"sd_reiter_aufstieg":1,"sd_reiter_galopp_loop":1,"sd_reiter_herabsteigen":1,"sd_reiter_landung":1,"sd_reiter_wiehern":1,"sd_schneesturm_intro":1,"sd_schneesturm_loop":1,"sd_spinne_abseilen":1,"sd_spinne_faucht":1,"sd_spinne_trippeln":2,"sd_spinnenwald_intro":1,"sd_spinnenwald_loop":1,"sd_sturmboe":2,"sd_tiefe_intro":1,"sd_tiefe_loop":1,"sd_titel_stempel":1,"sd_tod_sense":1,"sd_vulkan_eruption":1,"sd_vulkan_intro":1,"sd_vulkan_loop":1,"sd_vulkanblitz":1,"sd_wasser_intro":1,"sd_wasser_steigt_loop":1,"sd_wasser_stufe":1,"ui_chat_nachricht":1,"ui_fehler":1,"ui_hover":1,"ui_klick":2,"ui_lobby_beitritt":1,"ui_lobby_verlassen":1,"ui_replay_start":1,"ui_sieg_fanfare":1,"ui_spiel_start":1,"ui_sudden_death_warnung":1,"ui_unentschieden":1,"ui_verbindung_weg":1,"ui_waffe_waehlen":1,"ui_wind_wechsel":1,"ui_zeit_tick":1,"ui_zeit_um":1,"ui_zeitlupe":1,"ui_zug_start":1,"waffe_atompilz_grollen":1,"waffe_aufladen_loop":1,"waffe_aufprall_huepf":4,"waffe_aussetzen":1,"waffe_bazooka_abschuss":2,"waffe_bogen_sehne":1,"waffe_bohrer_kein_fels":1,"waffe_bohrer_loop":1,"waffe_bohrmine_bohren_loop":1,"waffe_bohrmine_durchbruch":1,"waffe_bohrmine_fernzuendung":1,"waffe_bombe_fallen":2,"waffe_brandflasche_zerbricht":2,"waffe_buddha_aufprall":1,"waffe_buddha_fall":1,"waffe_bumerang_fangen":1,"waffe_bumerang_loop":1,"waffe_donnervogel":1,"waffe_dynamit_lunte_loop":1,"waffe_erdbeben":1,"waffe_explosion_gross":2,"waffe_explosion_klein":3,"waffe_explosion_mittel":3,"waffe_fallschirm_auf":1,"waffe_feuer_loop":1,"waffe_figurenwechsel":1,"waffe_flammenwerfer_loop":1,"waffe_granate_wurf":3,"waffe_hoellenhand":1,"waffe_huelse_klimpern":1,"waffe_lenkrakete_lenkt":1,"waffe_lenkrakete_zielerfasst":1,"waffe_luftschlag_flugzeug":1,"waffe_megabombe":1,"waffe_mine_ausgeloest":1,"waffe_mine_legen":1,"waffe_mine_scharf":1,"waffe_moerser_abschuss":1,"waffe_moerser_pfeifen":1,"waffe_pfeil_flug":1,"waffe_presslufthammer_loop":1,"waffe_rakete_flug_loop":1,"waffe_schaf_flug":1,"waffe_schaf_maeh":3,"waffe_scharfschuetze_repetieren":1,"waffe_scharfschuetze_schuss":1,"waffe_schlaeger_schwung":2,"waffe_schlaeger_treffer":2,"waffe_schrotflinte_repetieren":1,"waffe_schrotflinte_schuss":2,"waffe_seil_fehl":1,"waffe_seil_haken":1,"waffe_seil_schuss":1,"waffe_splitter_teilen":1,"waffe_taser":2,"waffe_teleport":1,"waffe_tentakel":1,"waffe_tommygun_schuss":4,"waffe_torpedo_abschuss":1,"waffe_torpedo_loop":1,"waffe_traeger_setzen":1,"waffe_tritt":2,"waffe_zuender_tick":1,"welt_gelaende_broeckeln":3,"welt_katzenlady":1,"welt_kiste_explodiert":1,"welt_kiste_fallschirm":1,"welt_kiste_geheimwaffe":1,"welt_kiste_landet":2,"welt_kiste_leben":1,"welt_kiste_waffe":1,"welt_oel_entzuendet":1,"welt_oel_sprudeln_loop":1,"welt_oelpumpe_kaputt":1,"welt_pfuetze_strom":1,"welt_pfuetze_verdampft":1,"welt_ritter_galopp":1,"welt_ritter_wiehern":1,"welt_tentakelfalle":1,"welt_wasser_plaetschern_loop":1};
+// SND_FILES-END
+const SND_LOOPS = new Set(['waffe_schaf_flug', 'waffe_pfeil_flug', 'welt_kiste_fallschirm', 'welt_ritter_galopp']);
+const sndIsLoop = id => SND_LOOPS.has(id) || id.startsWith('atmo_') || /_loop$/.test(id);
+const SND = {buf: {}, pend: {}, bad: {}, last: {}, lastAt: {}, loops: {}, pre: false, gain: 0.55, rnd: {}};
+const sndHas = id => !!SND_FILES[id] && !SND.bad[id] && NET.available;
+const sndUrl = (id, n) => `sounds/${id.slice(0, id.indexOf('_'))}/kk_${id}_${n}.ogg`;
+function sndLoad(id, n) {
+  const key = id + '_' + n, a = ac();
+  if (!a || SND.buf[key] || SND.pend[key] || SND.bad[id]) return SND.pend[key];
+  return SND.pend[key] = fetch(sndUrl(id, n)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    .then(b => new Promise((res, rej) => a.decodeAudioData(b, res, rej)))
+    .then(buf => { SND.buf[key] = buf; }, () => { SND.bad[id] = true; });
+}
+function sndBuf(id) {   // zufällige geladene Variante (lädt fehlende nach)
+  const n = SND_FILES[id], have = [];
+  for (let k = 1; k <= n; k++) { if (SND.buf[id + '_' + k]) have.push(k); else sndLoad(id, k); }
+  if (!have.length) return null;
+  let k = have[(Math.random() * have.length) | 0];
+  if (have.length > 1 && k === SND.last[id]) k = have[(have.indexOf(k) + 1) % have.length];
+  SND.last[id] = k; return SND.buf[id + '_' + k];
+}
+const sndReady = id => sndHas(id) && Array.from({length: SND_FILES[id]}, (_, k) => SND.buf[id + '_' + (k + 1)]).some(Boolean);
+// Nach der ersten Nutzeraktion im Hintergrund laden: erst alle kurzen Effekte, dann die Waffen-/Welt-Loops (~7 MB);
+// Atmosphären- und Sudden-Death-Loops erst, wenn sie gebraucht werden
+function sndPreload() {
+  if (SND.pre || !NET.available || !ac()) return; SND.pre = true;
+  const q = [], big = id => id.startsWith('atmo_') || (id.startsWith('sd_') && sndIsLoop(id)) || id === 'welt_wasser_plaetschern_loop';   // große Loops erst bei Bedarf
+  for (const pass of [0, 1]) for (const id in SND_FILES) if (!big(id) && sndIsLoop(id) === !!pass) for (let k = 1; k <= SND_FILES[id]; k++) q.push([id, k]);
+  const next = () => { const j = q.shift(); if (!j) return; Promise.resolve(sndLoad(j[0], j[1])).finally(next); };
+  for (let i = 0; i < 6; i++) next();
+}
+for (const ev of ['pointerdown', 'keydown', 'touchstart']) addEventListener(ev, () => sndPreload(), {capture: true, passive: true});
+// Menü-Knöpfe: Klick und (mit Maus) leises Tick beim Darüberfahren
+addEventListener('click', e => { const b = e.target.closest && e.target.closest('button, .bigbtns button, select'); if (b && !b.closest('#touchUI') && !b.disabled) sndPlay('ui_klick', {v: 0.6, gap: 30}); }, true);
+addEventListener('mouseover', e => { const b = e.target.closest && e.target.closest('button'); if (b && b !== SND.hov && !b.closest('#touchUI') && !b.disabled && !TOUCH.on) { SND.hov = b; sndPlay('ui_hover', {v: 0.35, gap: 60}); } else if (!b) SND.hov = null; }, true);
+// Einmal-Sound abspielen. o: {v: Lautstärke, r: Tempo/Tonhöhe, d: Verzögerung s, gap: Mindestabstand ms}. true = erledigt (auch stumm)
+function sndPlay(id, o = {}) {
+  if (!sndHas(id)) return false;
+  const a = ac(); if (!a) return false;
+  if (muted) return true;
+  const now = performance.now();
+  if (now - (SND.lastAt[id] || 0) < (o.gap !== undefined ? o.gap : 45)) return true;
+  const buf = sndBuf(id); if (!buf) return false;
+  SND.lastAt[id] = now;
+  const s = a.createBufferSource(), g = a.createGain();
+  s.buffer = buf; s.playbackRate.value = o.r || 1; g.gain.value = (o.v !== undefined ? o.v : 1) * SND.gain;
+  s.connect(g).connect(SFXBUS); s.start(a.currentTime + (o.d || 0));
+  return true;
+}
+// Netz-/Replay-fähiger Aufruf: SFX.snd('waffe_bazooka_abschuss', 'launch', {v, r, d, a: [Ersatz-Argumente]})
+// Kennung mit '~' davor: „wird von dieser Datei (meist einem Loop) abgedeckt“ – dann kein Ton, sonst der Ersatz-Synth.
+SFX.snd = (id, fb, o) => {
+  if (id && id[0] === '~') { if (sndReady(id.slice(1))) return; }
+  else if (id && sndPlay(id, o || {})) return;
+  if (fb && RAW_SFX[fb]) RAW_SFX[fb](...((o && o.a) || []));
+};
+// ---------- Dauer-Sounds (Loops): jedes Zehntel prüft audioTick, was gerade laufen soll, und blendet weich ein und aus
+function loopTo(id, v, r) {
+  const a = AC; if (!a) return;
+  let L = SND.loops[id];
+  if (!L) {
+    if (v <= 0.001 || muted) return;
+    const buf = sndBuf(id); if (!buf) return;   // lädt noch
+    const s = a.createBufferSource(), g = a.createGain();
+    s.buffer = buf; s.loop = true; g.gain.value = 0.0001; s.connect(g).connect(SFXBUS);
+    s.start(a.currentTime, Math.random() * buf.duration);
+    L = SND.loops[id] = {s, g, v: 0, offT: 0};
+  }
+  const tv = muted ? 0 : v * SND.gain;
+  if (Math.abs(tv - L.v) > 0.004) { L.g.gain.setTargetAtTime(Math.max(0.0001, tv), a.currentTime, sndIsLoop(id) && id.startsWith('atmo_') ? 0.6 : 0.12); L.v = tv; }
+  if (r && Math.abs(L.s.playbackRate.value - r) > 0.01) L.s.playbackRate.setTargetAtTime(r, a.currentTime, 0.08);
+  if (tv <= 0.001) { L.offT += 0.1; if (L.offT > 2.5) { try { L.s.stop(); } catch (e) {} delete SND.loops[id]; } } else L.offT = 0;
+}
+const SD_LOOP = {storm: 'sd_gewitter_loop', blood: 'sd_blutregen_loop', blizzard: 'sd_schneesturm_loop', eruption: 'sd_vulkan_loop', deep: 'sd_tiefe_loop', spider: 'sd_spinnenwald_loop'};
+const WORLD_LOOP = {wiese: 'atmo_welt_wiese', wueste: 'atmo_welt_wueste', winter: 'atmo_welt_winter', vulkan: 'atmo_welt_vulkan', mond: 'atmo_welt_mond', dschungel: 'atmo_welt_dschungel',
+  herbst: 'atmo_welt_herbst', suesswaren: 'atmo_welt_suesswaren', sumpf: 'atmo_welt_giftsumpf'};
+// zufällige Einzelereignisse der Atmosphäre (nur lokal, jeder Rechner für sich)
+function sndRandom(id, min, max, o) { const t = performance.now(); if (!SND.rnd[id]) SND.rnd[id] = t + (min + Math.random() * (max - min)) * 1000; else if (t > SND.rnd[id]) { SND.rnd[id] = 0; sndPlay(id, o); } }
+function audioWanted() {
+  const W = {}, add = (id, v, r) => { if (v > 0.001 && sndHas(id) && (!W[id] || W[id][0] < v)) W[id] = [v, r]; };
+  const inGame = (state === 'play' || state === 'net' || state === 'pause' || state === 'replay') && typeof G !== 'undefined' && G && MAP && units.length;
+  if (!inGame || (typeof PANIC !== 'undefined' && PANIC.on)) return W;
+  const pause = state === 'pause' ? 0.45 : 1;
+  const intro = sdIntroOn(), spect = G.sd && G.sdKind, A = 0.55 * pause * (intro ? 0.25 : spect ? 0.45 : 1);
+  // Atmosphäre: Welt + Wetter + Tageszeit + Wind
+  if (MAP.type === 'hoehle') add('atmo_karte_hoehle', A);
+  else {
+    if (WORLD_LOOP[MAP.themeId]) add(WORLD_LOOP[MAP.themeId], A * 0.8);
+    const wl = {regen: 'atmo_wetter_regen', nebel: 'atmo_wetter_nebel', schnee: 'atmo_wetter_schnee'}[MAP.weather]; if (wl) add(wl, A);
+    if (MAP.themeId !== 'mond') add({tag: 'atmo_zeit_tag', abend: 'atmo_zeit_abendrot', nacht: 'atmo_zeit_nacht'}[MAP.mood] || 'atmo_zeit_tag', A * 0.7);
+    add('atmo_wind_loop', A * (0.12 + Math.min(1, Math.abs(wind)) * 0.88));
+    if (MAP.weather === 'regen' && state !== 'replay') sndRandom('atmo_regen_donner_fern', 30, 90, {v: 0.6 * pause});
+  }
+  if (cam.y + viewH() > waterY - 40) add('welt_wasser_plaetschern_loop', 0.3 * pause * (G.sd ? 0.6 : 1));
+  // Sudden Death
+  if (G.sd && !intro) {
+    add('sd_wasser_steigt_loop', 0.4 * pause);
+    if (SD_LOOP[G.sdKind]) add(SD_LOOP[G.sdKind], 0.7 * pause);
+    if (state !== 'pause' && state !== 'replay') {
+      if (G.sdKind === 'blood') sndRandom('sd_daemon_kreischen', 6, 16, {v: 0.55});
+      if (G.sdKind === 'blizzard') { sndRandom('sd_sturmboe', 7, 15, {v: 0.7}); sndRandom('sd_eis_knacken', 9, 20, {v: 0.6}); }
+      if (G.sdKind === 'spider') sndRandom('sd_spinne_trippeln', 8, 18, {v: 0.5});
+      if (G.sdKind === 'storm') sndRandom('sd_donner_fern', 14, 30, {v: 0.6});
+    }
+  }
+  if (state === 'pause') return W;
+  // laufende Vorgänge
+  let fl = 0;
+  for (const p of projs) {
+    if (p.type === 'rocket' || p.type === 'homing') add('waffe_rakete_flug_loop', 0.55);
+    else if (p.type === 'torpedo') add('waffe_torpedo_loop', 0.6);
+    else if (p.type === 'firearrow') add('waffe_pfeil_flug', 0.55);
+    else if (p.type === 'boomerang' && !p.falling) add('waffe_bumerang_loop', 0.55);
+    else if (p.type === 'dynamite') add('waffe_dynamit_lunte_loop', 0.6);
+    else if (p.type === 'drillmine' && p.mode === 'drill') add('waffe_bohrmine_bohren_loop', 0.6);
+    else if (p.type === 'flame') fl++;
+  }
+  if (fl) add('waffe_feuer_loop', Math.min(0.65, 0.2 + fl * 0.04));
+  if (G.sheep && G.sheep.mode === 'fly') add('waffe_schaf_flug', 0.6);
+  if (G.flameT > 0) add('waffe_flammenwerfer_loop', 0.7);
+  if (G.drillT > 0) add('waffe_presslufthammer_loop', 0.65);
+  if (G.borerT > 0) add('waffe_bohrer_loop', 0.65);
+  if (G.charging) add('waffe_aufladen_loop', 0.45, 0.75 + (G.power || 0) * 0.7);
+  for (const c of crates) if (c.para && !c.onGround && !c.gone) add('welt_kiste_fallschirm', 0.45);
+  for (const p of pumps) if (p.spoutT > 0) add('welt_oel_sprudeln_loop', 0.5);
+  for (const f of foes) {
+    if (f.kind === 'knight') add('welt_ritter_galopp', 0.6);
+    else if (f.kind === 'rider' && f.t >= RD_DOWN) add('sd_reiter_galopp_loop', 0.7);
+    else if (f.kind === 'deep' && f.t < DEEP_UP) add('sd_aal_wuehlen_loop', 0.35 + 0.5 * Math.min(1, f.t / DEEP_UP));
+  }
+  if (units.some(u => u.alive && u.sliding)) add('figur_rutschen_loop', 0.45);
+  return W;
+}
+let sndLp = null, replaySlowWas = false;
+function audioTick() {
+  if (!AC) return;
+  let W = {}; try { W = audioWanted(); } catch (e) {}
+  for (const id in W) loopTo(id, W[id][0], W[id][1]);
+  for (const id in SND.loops) if (!W[id]) loopTo(id, 0);
+  if (sndLp) { const f = state === 'pause' ? 650 : 20000; if (Math.abs(sndLp.frequency.value - f) > 50) sndLp.frequency.setTargetAtTime(f, AC.currentTime, 0.15); }   // Pause: Ton gedämpft
+  const sl = state === 'replay' && REPLAY && REPLAY.slow; if (sl && !replaySlowWas) sndPlay('ui_zeitlupe', {v: 0.7}); replaySlowWas = !!sl;
+}
+setInterval(audioTick, 100);
+const sndExpl = r => r > 60 ? 'waffe_explosion_gross' : r > 36 ? 'waffe_explosion_mittel' : 'waffe_explosion_klein';
 const RAW_SFX = {...SFX};
 for (const k of Object.keys(SFX)) SFX[k] = (...a) => { recEv({t: 'sfx', k, a}); RAW_SFX[k](...a); };
 
@@ -1997,7 +2147,7 @@ function placeSpike(x, y, h, dir, quiet) {
   spikeCanvas(tctx, x, y, h, dir); spikeMask(x, y, h, dir);
   CARVES.push(['s', x, y, h, dir]);
   recEv({t: 'spike', x, y, h, dir});
-  if (!quiet) { SFX.slap(); SFX.thud(); }
+  if (!quiet) { SFX.snd('~sd_knochen_bruch', 'slap'); SFX.snd('~sd_knochen_bruch', 'thud'); }
 }
 const GIRDER_L = 96, GIRDER_T = 10;
 function girderCanvas(c, x, y, a) {
@@ -2033,7 +2183,7 @@ function placeGirder(x, y, a, quiet) {
       const lx = (xx - x) * ca + (yy - y) * sa, ly = -(xx - x) * sa + (yy - y) * ca;
       if (Math.abs(lx) <= GIRDER_L / 2 && Math.abs(ly) <= GIRDER_T / 2) mask[yy * W + xx] = 1;
     }
-  if (!quiet) { SFX.clink(); SFX.thud(); for (let i = 0; i < 10; i++) parts.push({x: x + (Math.random() - 0.5) * GIRDER_L * ca, y: y + (Math.random() - 0.5) * GIRDER_L * sa, vx: (Math.random() - 0.5) * 80, vy: -Math.random() * 80, life: 0.5, max: 0.5, size: 2, color: '#fde68a', grav: true}); }
+  if (!quiet) { SFX.snd('waffe_traeger_setzen', 'clink'); SFX.snd('~waffe_traeger_setzen', 'thud'); for (let i = 0; i < 10; i++) parts.push({x: x + (Math.random() - 0.5) * GIRDER_L * ca, y: y + (Math.random() - 0.5) * GIRDER_L * sa, vx: (Math.random() - 0.5) * 80, vy: -Math.random() * 80, life: 0.5, max: 0.5, size: 2, color: '#fde68a', grav: true}); }
 }
 function carve(x, y, r) {
   carveCanvas(tctx, x, y, r);
@@ -2067,6 +2217,7 @@ function damage(u, amt) {
     if (att) { const sa = stOf(att); if (att === u) sa.self += real; else if (sameSide(att, u)) sa.friendly += real; else sa.dmg += real; u.lastHitBy = att; u.lastHitTurn = G.turnNo; if (G.ms) missionOnDamage(att, u, real); }
   }
   const before = u.hp;
+  SFX.snd('figur_treffer', null, {v: Math.min(1, 0.55 + amt / 80), gap: 70});
   u.hp = Math.max(0, u.hp - amt);
   const lt = u.lastDmgText;
   if (lt && lt.t > 1.1 && texts.includes(lt)) { lt.sum += amt; lt.text = '-' + lt.sum; lt.big = lt.sum >= 40; lt.x = u.x; }
@@ -2116,7 +2267,7 @@ function walk(u, dir, dt) {
   if (moved) {
     u.anim += dt; u.walkingT = 0.12;
     u.stepAcc = (u.stepAcc || 0) + dt;
-    if (u.stepAcc > 0.19) { u.stepAcc = 0; SFX.step(); }
+    if (u.stepAcc > 0.19) { u.stepAcc = 0; SFX.snd('figur_schritt', 'step', {v: 0.6}); }
   }
   return moved;
 }
@@ -2129,7 +2280,7 @@ function land(u, impact = u.vy) {
   u.onGround = true; u.vx = 0; u.vy = 0; u.slide = false; u.slideT = 0; u.slideTime = 0; u.skips = 0; u.sliding = false; u.flip = false; u.chute = false;
   if (wasFlip && !u.knocked) u.landT = 0.18;
   if (impact > 140) u.landT = 0.22;
-  if (impact > 260) SFX.thud();
+  if (impact > 260) SFX.snd('figur_landung', 'thud'); else if (impact > 120) SFX.snd('figur_landung', null, {v: 0.5});
   if (u.knocked) { u.knocked = false; u.spin = 0; u.landT = 0.3; }
   for (let i = 0; i < Math.min(10, impact / 40); i++) parts.push({x: u.x + (Math.random() - 0.5) * 14, y: u.y + 8, vx: (Math.random() - 0.5) * 80,
     vy: -20 - Math.random() * 40, life: 0.4, max: 0.4, size: 2 + Math.random() * 2, color: 'rgba(160,140,120,.8)', grav: true});
@@ -2143,7 +2294,7 @@ function slideContact(u, dt) {
   if (impact > 150 && !u.slideT) {
     // erster harter Aufprall: Fallschaden + Staub
     fallDamage(u, impact);
-    if (impact > 260) SFX.thud();
+    if (impact > 260) SFX.snd(impact > 420 ? 'figur_fallschaden' : 'figur_landung', 'thud');
     for (let i = 0; i < Math.min(8, impact / 50); i++) parts.push({x: u.x + (Math.random() - 0.5) * 14, y: u.y + 8, vx: (Math.random() - 0.5) * 80,
       vy: -20 - Math.random() * 40, life: 0.4, max: 0.4, size: 2 + Math.random() * 2, color: 'rgba(160,140,120,.8)', grav: true});
   }
@@ -2180,7 +2331,7 @@ function trySkip(u) {
   u.vy = -Math.max(90, u.vy * 0.75);
   u.vx *= 0.8;
   u.y = waterY - 10;
-  SFX.splash(); recEv({t: 'splash', x: u.x, y: waterY});
+  SFX.snd('figur_platsch_klein', 'splash'); recEv({t: 'splash', x: u.x, y: waterY});
   for (let i = 0; i < 10; i++) parts.push({x: u.x + (Math.random() - 0.5) * 10, y: waterY, vx: (Math.random() - 0.5) * 120 + u.vx * 0.15,
     vy: -60 - Math.random() * 120, life: 0.6, max: 0.6, size: 1.5 + Math.random() * 2, color: splashCol(), grav: true});
   if (u.alive && u.skips === 1) voice(u, 'whee', 0.3);
@@ -2244,7 +2395,7 @@ function physUnit(u, dt) {
   if (u.y > waterY + 6) {
     u.drowned = true; u.sinkT = 0; u.knocked = false; u.slide = false; u.sliding = false;
     if (u.alive) {
-      voice(u, 'blub', 0);
+      voice(u, 'blub', 0); SFX.snd(G && G.sd && G.sdKind === 'eruption' ? 'sd_lava_zischen' : 'figur_versinken', null, {d: 0.25});
       recEv({t: 'kill', i: units.indexOf(u), drown: true});
       u.alive = false; u.hp = 0;
       texts.push({x: u.x, y: waterY - 30, text: u.name + ' ' + (G && G.sd && G.sdKind === 'eruption' ? 'verglüht in der Lava' : MAP.theme.drown) + '!', color: splashCol(), t: 2});
@@ -2254,8 +2405,8 @@ function physUnit(u, dt) {
   }
 }
 
-function splash(x) {
-  SFX.splash();
+function splash(x, big) {
+  SFX.snd(big ? 'figur_platsch_gross' : 'figur_platsch_klein', 'splash');
   recEv({t: 'splash', x, y: waterY});
   splashFx(x, waterY, parts);
 }
@@ -2310,7 +2461,7 @@ function stepProj(p, dt, sim) {
   const homing = p.home && p.age > (p.homeD ?? 0.35) && p.age < (p.homeD ?? 0.35) + 6;
   if (homing && !p.locked) {   // Zielerfassung: abbremsen und herumschwenken, danach beschleunigt sie aufs Ziel
     p.locked = true; const v = Math.hypot(p.vx, p.vy) || 1, k = Math.min(1, 240 / v); p.vx *= k; p.vy *= k;
-    if (!sim) { SFX.clink(); SFX.launch(); }
+    if (!sim) { SFX.snd('waffe_lenkrakete_lenkt', 'clink'); SFX.snd('~waffe_lenkrakete_lenkt', 'launch'); }
   }
   if (homing) {
     const want = Math.atan2(p.home.y - p.y, p.home.x - p.x), cur = Math.atan2(p.vy, p.vx);
@@ -2339,7 +2490,7 @@ function stepProj(p, dt, sim) {
       if (vn < 0) {
         p.vx -= (1 + p.e) * vn * n[0]; p.vy -= (1 + p.e) * vn * n[1];
         p.vx *= p.fr; p.vy *= p.fr;
-        if (!sim && -vn > 80) SFX.bounce();
+        if (!sim && -vn > 80) SFX.snd('waffe_aufprall_huepf', 'bounce', {v: Math.min(1, 0.3 + -vn / 500), r: 0.85 + Math.random() * 0.3});
       } else { p.x += n[0] * 2; p.y += n[1] * 2; }
       if (Math.hypot(p.vx, p.vy) < 35) { p.vx = 0; p.vy = 0; p.rest = true; }
       break;
@@ -2365,7 +2516,7 @@ function sheepCrates(p) {
     if (c.type === 'trap') { triggerTrap(c, {x: c.x - dir * 10, facing: dir}); continue; }
     const o = p.owner;
     if (o && o.alive && o.hp > 0) pickCrate(c, o);
-    else { c.gone = true; SFX.pick(); }
+    else { c.gone = true; SFX.snd('welt_kiste_waffe', 'pick'); }
   }
 }
 function stepSheep(p, dt) {
@@ -2419,7 +2570,7 @@ function stepSheep(p, dt) {
 function sheepControl(dt, inp) {
   const s = G.sheep;
   if (inp.firePressed) {
-    if (s.mode === 'walk') { s.mode = 'fly'; s.ang = -Math.PI / 2 + s.dir * 0.35; SFX.whoosh(); }
+    if (s.mode === 'walk') { s.mode = 'fly'; s.ang = -Math.PI / 2 + s.dir * 0.35; SFX.snd('~waffe_schaf_flug', 'whoosh'); }
     else s.detonate = true;
   }
   if (s.mode === 'fly') {
@@ -2457,7 +2608,7 @@ function stepFlame(p, dt) {
   if (wp) {   // Flamme zischt in der Pfütze aus
     wp.fill = Math.max(0, wp.fill - 0.015);
     for (let i = 0; i < 4; i++) parts.push({x: p.x + (Math.random() - 0.5) * 6, y: p.y, vx: (Math.random() - 0.5) * 30, vy: -30 - Math.random() * 40, life: 0.8, max: 0.8, size: 4 + Math.random() * 3, color: 'smoke'});
-    if (Math.random() < 0.3) SFX.burn();
+    if (Math.random() < 0.3) SFX.snd('~waffe_feuer_loop', 'burn');
     return 'gone';
   }
   p.burnT -= dt;
@@ -2503,11 +2654,12 @@ function updateMines(dt) {
   for (const m of mines) {
     if (m.gone) continue;
     physMine(m, dt);
+    if (m.armT > 0 && m.armT - dt <= 0) SFX.snd('waffe_mine_scharf', null, {v: 0.7});
     m.armT -= dt;
-    if (m.armT <= 0 && m.trig < 0 && units.some(u => u.alive && Math.hypot(u.x - m.x, u.y - m.y) < 28)) { m.trig = 1.0; SFX.beep(); }
+    if (m.armT <= 0 && m.trig < 0 && units.some(u => u.alive && Math.hypot(u.x - m.x, u.y - m.y) < 28)) { m.trig = 1.0; SFX.snd('waffe_mine_ausgeloest', 'beep'); }
     if (m.trig >= 0) {
       const prev = m.trig; m.trig -= dt;
-      if (Math.floor(prev * 6) !== Math.floor(m.trig * 6) && m.trig > 0) SFX.beep();
+      if (Math.floor(prev * 6) !== Math.floor(m.trig * 6) && m.trig > 0) SFX.snd('~waffe_mine_ausgeloest', 'beep');
       if (m.trig <= 0) { m.gone = true; explode(m.x, m.y, 45, 45); }
     }
   }
@@ -2529,7 +2681,7 @@ function drillStep(dt) {
   while (G.drillAcc > 0.07) {
     G.drillAcc -= 0.07;
     carve(u.x + (Math.random() - 0.5) * 2, u.y + 8, 12);
-    SFX.drill();
+    SFX.snd('~waffe_presslufthammer_loop', 'drill');
     for (let i = 0; i < 3; i++) parts.push({x: u.x + (Math.random() - 0.5) * 16, y: u.y + 8, vx: (Math.random() - 0.5) * 160, vy: -60 - Math.random() * 120,
       life: 0.5, max: 0.5, size: 2, color: '#6b4423', grav: true});
   }
@@ -2569,7 +2721,7 @@ function explode(x, y, r, dmg) {
   for (const pd of puddles) if (pd.fill > 0.05 && x > pd.x0 - r && x < pd.x1 + r && Math.abs(y - pudLevel(pd)) < r + 6) {
     const lv = pudLevel(pd); pd.fill = Math.max(0, pd.fill - 0.65);
     for (let i = 0; i < 22; i++) parts.push({x: pd.x0 + Math.random() * (pd.x1 - pd.x0), y: lv, vx: (Math.random() - 0.5) * 260, vy: -120 - Math.random() * 260, life: 0.8, max: 0.8, size: 2 + Math.random() * 2.5, color: pudCol(pd, 0.9), grav: true});
-    SFX.splash();
+    SFX.snd('figur_platsch_gross', 'splash', {v: 0.7});
   }
   if (oils.length) igniteOilAt(x, y, r * 0.6);   // vorhandenes Öl fängt Feuer …
   for (const pm of pumps) if (!pm.broken && Math.hypot(pm.x - x, pm.y - 10 - y) < r + 12) breakPump(pm, false);   // … frisch austretendes noch nicht
@@ -2582,7 +2734,7 @@ function explode(x, y, r, dmg) {
   recEv({t: 'boom', x, y, r});
   explodeFx(x, y, r, parts);
   cam.shake = Math.min(18, cam.shake + r / 5);
-  SFX.boom(r > 60);
+  SFX.snd(sndExpl(r), 'boom', {a: [r > 60]}); if (r > 24) SFX.snd('welt_gelaende_broeckeln', null, {v: 0.5, d: 0.15});
 }
 
 // ---------- Atompilz der Megabombe: Feuerball → Pilzstiel + rollende Kappe steigen auf, Staubring am Boden, verblasst zu Rauch
@@ -2681,7 +2833,7 @@ function drawMushroom(p) {
 }
 // Röntgenblick: getroffene Figuren blinken kurz als Skelett (Megabombe, Taser, Blitz)
 const XRAY_T = 1.3;
-function setXray(u, t = XRAY_T) { if (u && u.alive && !u.drowned) u.xrayT = Math.max(u.xrayT || 0, t); }
+function setXray(u, t = XRAY_T) { if (u && u.alive && !u.drowned) { if (!(u.xrayT > 0)) SFX.snd('figur_roentgen', null, {v: 0.6, gap: 250}); u.xrayT = Math.max(u.xrayT || 0, t); } }
 const xrayOn = (u, t) => u.xrayT > 0 && ((t * 13 + (u.seed || 0)) | 0) % 2 === 0;
 function drawXray(u, f, t) {
   const j = () => (Math.random() - 0.5) * 0.9;   // Zittern unter Strom
@@ -2827,18 +2979,20 @@ function resolveProj(p, res) {
   if (p.type === 'megabomb') {   // Atompilz steigt auf
     const gy = Math.min(waterY, groundBelow(p.x, p.y)) + 2;   // nach dem Krater: Fuß des Pilzes sitzt auf dem (neuen) Boden
     mushroomFx(p.x, gy, p.r, parts); recEv({t: 'mush', x: p.x, y: gy, r: p.r});
-    cam.shake = 18; SFX.rumble();
+    cam.shake = 18; SFX.snd('waffe_megabombe', 'rumble'); SFX.snd('waffe_atompilz_grollen', null, {d: 1.2});
   }
   if (p.type === 'lavarock') {   // Glut verteilt sich
+    SFX.snd('sd_lavabrocken_einschlag');
     for (let i = 0; i < 5; i++) projs.push({type: 'flame', x: p.x, y: p.y - 4, vx: (Math.random() - 0.5) * 220, vy: -40 - Math.random() * 150,
       life: 2 + Math.random(), burnT: 0.25, carveT: 0.6, rest: false, age: 0, env: 1});
   }
   if (p.type === 'molotov') {
-    SFX.glass();
+    SFX.snd('waffe_brandflasche_zerbricht', 'glass');
     for (let i = 0; i < 14; i++) projs.push({type: 'flame', x: p.x, y: p.y - 4, vx: (Math.random() - 0.5) * 320, vy: -60 - Math.random() * 220,
       life: 3.5 + Math.random() * 1.5, burnT: 0.25, carveT: 0.6, rest: false, age: 0});
   }
   if (p.type === 'cluster' || p.type === 'mortar') {
+    SFX.snd('waffe_splitter_teilen', null, {d: 0.05});
     for (let i = 0; i < 6; i++) projs.push({type: 'bomblet', x: p.x + (Math.random() - 0.5) * 6, y: p.y - 4,
       vx: (i - 2.5) * 38 + (Math.random() - 0.5) * 30, vy: -150 - Math.random() * 150,
       contact: true, r: 28, dmg: 26, owner: null, age: 1, rest: false});
@@ -2864,7 +3018,7 @@ function startTrap(kind, x, gy, dir) {
   if (G) { G.banner = TRAP_NAMES[kind]; G.bannerT = 1.8; }
   if (kind === 'boom') { explode(x, gy - 7, 40, 32); return; }
   if (kind === 'fire') {
-    explode(x, gy - 7, 34, 22); SFX.glass(); SFX.burn();
+    explode(x, gy - 7, 34, 22); SFX.snd('welt_oel_entzuendet', 'glass'); SFX.snd('~welt_oel_entzuendet', 'burn');
     for (let i = 0; i < 48; i++) {
       const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.7, sp = 120 + Math.random() * 380;
       projs.push({type: 'flame', x: x + (Math.random() - 0.5) * 12, y: gy - 12, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
@@ -2875,9 +3029,9 @@ function startTrap(kind, x, gy, dir) {
     return;
   }
   const f = {kind, x, y: gy, t: 0, dir, a: 0, hit: new Map()};
-  if (kind === 'tentacle') { f.life = 6.5; f.willGrab = Math.random() < TENT_GRAB; SFX.squish(); SFX.rumble(); }   // höchstens 1 Opfer, nur bei 10 % der Auftritte
-  if (kind === 'catlady') { f.life = 99; f.throwT = 0.9; f.cats = 7; SFX.cackle(); poofFx(x, gy - 20); }
-  if (kind === 'knight') { f.life = 99; f.lastCarve = x; SFX.fanfare(); SFX.neigh(); poofFx(x, gy - 20); }
+  if (kind === 'tentacle') { f.life = 6.5; f.willGrab = Math.random() < TENT_GRAB; SFX.snd('waffe_tentakel', 'squish'); SFX.snd('~waffe_tentakel', 'rumble'); }   // höchstens 1 Opfer, nur bei 10 % der Auftritte
+  if (kind === 'catlady') { f.life = 99; f.throwT = 0.9; f.cats = 7; SFX.snd('welt_katzenlady', 'cackle'); poofFx(x, gy - 20); }
+  if (kind === 'knight') { f.life = 99; f.lastCarve = x; SFX.snd('welt_ritter_wiehern', 'fanfare'); SFX.snd('~welt_ritter_wiehern', 'neigh'); poofFx(x, gy - 20); }
   foes.push(f);
 }
 
@@ -2961,7 +3115,7 @@ function stepTentacle(f, dt) {
       const d = Math.sign(dx) || 1;
       damage(u, 10);
       tentNudge(u, d);
-      SFX.slap(); SFX.squish(); voice(u, 'ouch', 0.3); recEv({t: 'hit'});
+      SFX.snd('~figur_treffer', 'slap'); SFX.snd('~figur_treffer', 'squish'); voice(u, 'ouch', 0.3); recEv({t: 'hit'});
       for (let j = 0; j < 8; j++) parts.push({x: u.x, y: u.y, vx: (Math.random() - 0.5) * 160, vy: -Math.random() * 140,
         life: 0.5, max: 0.5, size: 2, color: Math.random() < 0.5 ? '#bef264' : '#a78bfa', grav: true});
     }
@@ -2980,7 +3134,7 @@ function stepTentacle(f, dt) {
           const nxt = tentArm({...f, t: f.t + 0.05}, i)[k];
           let vx = nxt[0] - pts[k][0], vy = nxt[1] - pts[k][1]; const m = Math.hypot(vx, vy) || 1; vx /= m; vy /= m;
           tentNudge(u, Math.sign(vx) || 1);
-          SFX.slap(); voice(u, 'whee', 0.4); recEv({t: 'hit'});
+          SFX.snd('waffe_schlaeger_treffer', 'slap'); voice(u, 'whee', 0.4); recEv({t: 'hit'});
           for (let j = 0; j < 6; j++) parts.push({x: u.x, y: u.y, vx: (Math.random() - 0.5) * 140, vy: -Math.random() * 120,
             life: 0.4, max: 0.4, size: 2, color: '#a78bfa', grav: true});
           break;
@@ -3002,7 +3156,7 @@ function startGrab(f, u, p0) {
   u.grabbed = true; u.knocked = true; u.vx = 0; u.vy = 0; u.onGround = false; u.slide = false;
   if (G && u === G.cur) G.lostControl = true;
   texts.push({x: u.x, y: u.y - 36, text: 'Gepackt!', color: '#c084fc', t: 1.4, big: true});
-  SFX.squish(); voice(u, 'uhoh', 0); recEv({t: 'hit'});
+  SFX.snd('welt_tentakelfalle', 'squish'); voice(u, 'uhoh', 0); recEv({t: 'hit'});
 }
 function grabPos(f) {
   const g = f.grab, m = tentMouth(f), k = Math.min(1, g.t / GRAB_T), e = k * k * (3 - 2 * k);
@@ -3017,14 +3171,14 @@ function stepGrab(f, dt) {
   const p = g.t < GRAB_T ? grabPos(f) : tentMouth(f);
   u.x = p.x; u.y = p.y; u.vx = 0; u.vy = 0; u.onGround = false; u.fearT = 0.4; u.spin = Math.sin(f.t * 10) * 0.6;
   if (Math.random() < dt * 3) voice(u, 'uhoh', 0.6);
-  if (g.t >= GRAB_T && g.t - dt < GRAB_T) { SFX.squish(); voice(u, 'ouch', 0); }        // Schlund schnappt zu
-  if (g.t >= GRAB_T && Math.random() < dt * 5) SFX.slap();                              // Schmatzen
+  if (g.t >= GRAB_T && g.t - dt < GRAB_T) { SFX.snd('sd_aal_biss', 'squish'); voice(u, 'ouch', 0); }        // Schlund schnappt zu
+  if (g.t >= GRAB_T && Math.random() < dt * 5) SFX.snd('~welt_tentakelfalle', 'slap');                              // Schmatzen
   if (g.t >= GRAB_T + EAT_T) {
     // gefressen: Figur ist raus
     u.grabbed = false; u.eaten = true; u.alive = false; u.drowned = true; u.sinkT = 99; u.hp = 0;
     recEv({t: 'kill', i: units.indexOf(u), eaten: true});
     texts.push({x: u.x, y: u.y - 40, text: u.name + ' wurde gefressen!', color: '#c084fc', t: 2.2, big: true});
-    SFX.squish(); SFX.thud(); cam.shake = Math.min(18, cam.shake + 8);
+    SFX.snd('sd_hunger_verschlingt', 'squish'); SFX.snd('~sd_hunger_verschlingt', 'thud'); cam.shake = Math.min(18, cam.shake + 8);
     for (let j = 0; j < 14; j++) parts.push({x: u.x, y: u.y, vx: (Math.random() - 0.5) * 120, vy: -40 - Math.random() * 120, life: 0.7, max: 0.7, size: 2.2, color: Math.random() < 0.5 ? '#bef264' : TEAMCOL[u.team].c, grav: true});
     f.grab = null; f.chewT = 1.1; f.burpT = 0.9; f.burpTeam = u.team;
   }
@@ -3048,14 +3202,14 @@ function stepCatlady(f, dt) {
     bounce: true, e: 0.55, fr: 0.82, fuse: 2 + Math.random() * 1.2, r: 30, dmg: 24, owner: null, age: 0, rest: false, spin: 0,
     col: (Math.random() * KITTY_COLS.length) | 0});
   f.target = null;
-  SFX.meow(); if (Math.random() < 0.4) SFX.cackle();
+  SFX.meow(); if (Math.random() < 0.4) SFX.snd('welt_katzenlady', 'cackle', {v: 0.6, gap: 3000});
 }
 
 function stepKnight(f, dt) {
   const sp = f.t < 0.6 ? 0 : Math.min(440, (f.t - 0.6) * 900);
   f.x += f.dir * sp * dt;
   f.a += sp * dt * 0.06;
-  if (sp > 0 && Math.floor(f.a / 2.2) !== Math.floor((f.a - sp * dt * 0.06) / 2.2)) SFX.gallop();
+  if (sp > 0 && Math.floor(f.a / 2.2) !== Math.floor((f.a - sp * dt * 0.06) / 2.2)) SFX.snd('~welt_ritter_galopp', 'gallop');
   // gerade Bahn durchs Gelände
   while (sp > 0 && (f.x - f.lastCarve) * f.dir >= 9) { f.lastCarve += f.dir * 9; carve(f.lastCarve + f.dir * 16, f.y - 21, 22); }
   // Figuren aufspießen, ein Stück mitschieben, dann wegschleudern
@@ -3064,7 +3218,7 @@ function stepKnight(f, dt) {
     const rel = (u.x - f.x) * f.dir, st = f.hit.get(u);
     if (st === undefined && sp > 0 && rel > -12 && rel < 40 && u.y > f.y - 58 && u.y < f.y + 6) {
       f.hit.set(u, 0.4); damage(u, 25); u.knocked = true; u.slide = true; u.slideT = 0;
-      SFX.slap(); SFX.thud(); voice(u, 'whee', 0); recEv({t: 'hit'});
+      SFX.snd('waffe_schlaeger_treffer', 'slap'); SFX.snd('~waffe_schlaeger_treffer', 'thud'); voice(u, 'whee', 0); recEv({t: 'hit'});
       cam.shake = Math.min(18, cam.shake + 6);
     }
     const v = f.hit.get(u);
@@ -3170,7 +3324,7 @@ function spawnDeep(victim) {
   const dir = Math.random() < 0.5 ? -1 : 1, x = Math.max(30, Math.min(W - 30, v.x - dir * (260 + Math.random() * 200)));
   foes.push({kind: 'deep', x, y: deepGround(x, v.y + UR), t: 0, dir, a: 0, life: DEEP_END, hit: new Map(), target: v});
   G.banner = '🕳️ Etwas bewegt sich unter der Erde …'; G.bannerT = 2;
-  SFX.rumble(); cam.shake = Math.min(18, cam.shake + 4);
+  SFX.snd('~sd_aal_wuehlen_loop', 'rumble'); cam.shake = Math.min(18, cam.shake + 4);
   return true;
 }
 function stepDeep(f, dt) {
@@ -3183,12 +3337,12 @@ function stepDeep(f, dt) {
   if (t < DEEP_UP && Math.random() < dt * 30) parts.push({x: f.x + (Math.random() - 0.5) * 26, y: f.y - 1, vx: (Math.random() - 0.5) * 70, vy: -50 - Math.random() * 110 * Math.min(1, t / DEEP_WAVE + 0.3), life: 0.6, max: 0.6, size: 1.5 + Math.random() * 2.5, color: Math.random() < 0.5 ? 'rgba(150,120,90,.9)' : 'rgba(90,70,55,.9)', grav: true});
   if (t < DEEP_UP && Math.random() < dt * 4) cam.shake = Math.min(18, cam.shake + 1.5);
   if (t >= DEEP_UP && !f.burst) {   // bricht hervor
-    f.burst = true; carve(f.x, f.y + 6, 30); f.y = Math.min(waterY, groundBelow(f.x, f.y - 10)) - 1; SFX.thud();   // steht im frischen Loch, nicht darüber SFX.rumble(); cam.shake = Math.min(18, cam.shake + 10);
+    f.burst = true; carve(f.x, f.y + 6, 30); f.y = Math.min(waterY, groundBelow(f.x, f.y - 10)) - 1; SFX.snd('sd_aal_ausbruch', 'thud');   // steht im frischen Loch, nicht darüber SFX.rumble(); cam.shake = Math.min(18, cam.shake + 10);
     for (let i = 0; i < 26; i++) parts.push({x: f.x + (Math.random() - 0.5) * 30, y: f.y, vx: (Math.random() - 0.5) * 300, vy: -120 - Math.random() * 320, life: 1, max: 1, size: 2 + Math.random() * 4, color: Math.random() < 0.5 ? 'rgba(140,110,80,1)' : 'rgba(80,64,52,1)', grav: true});
     if (v) f.a = Math.sign(v.x - f.x) || f.dir;
   }
   if (t >= DEEP_BITE && !f.bitten) {   // schnappt zu
-    f.bitten = true; SFX.squish(); SFX.slap();
+    f.bitten = true; SFX.snd('sd_aal_biss', 'squish'); SFX.snd('~sd_aal_biss', 'slap'); SFX.snd('sd_aal_abtauchen', null, {d: 0.7});
     const hx = f.x + (f.a || f.dir) * 14;
     for (const u of units) {
       if (!u.alive || u.drowned || u.grabbed || f.hit.has(u)) continue;
@@ -3323,7 +3477,8 @@ function spawnLavaRock(delay = 0) {
   const x = Math.max(40, Math.min(W - 40, cx)), dir = Math.random() < 0.5 ? -1 : 1;
   projs.push({type: 'lavarock', x: x - dir * 160, y: -60 - delay * 300, vx: dir * (60 + Math.random() * 90), vy: 120 + Math.random() * 120,
     contact: true, r: LAVAROCK.r, dmg: LAVAROCK.dmg, owner: null, age: 1, rest: false, spin: Math.random() * 6, sz: 6 + Math.random() * 4});
-  if (delay === 0) { SFX.rumble(); cam.shake = Math.min(18, cam.shake + 4); }
+  SFX.snd('sd_lavabrocken_flug', null, {d: delay * 0.6, v: 0.7});
+  if (delay === 0) { SFX.snd('sd_vulkan_eruption', 'rumble'); cam.shake = Math.min(18, cam.shake + 4); }
 }
 function sdTarget() {
   const alive = units.filter(u => u.alive && !u.drowned && !u.grabbed);
@@ -3358,12 +3513,12 @@ function webSpot() {
 function spawnWeb(spot) {
   const s = spot || webSpot(); if (!s) return null;
   const w = {id: ++WEB_ID, x: s.x, y: s.y, r: s.r, a: s.a};
-  webs.push(w); return w;
+  webs.push(w); if (G && G.sd && G.phase === 'turn') SFX.snd('sd_netz_entsteht', null, {v: 0.7}); return w;
 }
 function tearWeb(w, quiet) {
   webs = webs.filter(o => o !== w);
   for (const u of units) if (u.webbed && u.webId === w.id) { u.webbed = false; u.webId = 0; u.onGround = false; u.vx = 0; u.vy = 0; }
-  if (!quiet) SFX.whoosh();
+  if (!quiet) SFX.snd('figur_netz_reisst', 'whoosh');
   for (let k = 0; k < 16; k++) parts.push({x: w.x + (Math.random() - 0.5) * w.r * 1.4, y: w.y + (Math.random() - 0.5) * w.r * 1.4, vx: (Math.random() - 0.5) * 80, vy: -20 - Math.random() * 60, life: 0.9, max: 0.9, size: 1.3, color: 'rgba(235,235,245,.9)', grav: true});
 }
 function stickWeb(u, w) {
@@ -3371,7 +3526,7 @@ function stickWeb(u, w) {
   if (u.chute) u.chute = false;
   if (G && u === G.cur && G.rope) releaseRope();
   texts.push({x: u.x, y: u.y - 30, text: u.name + ' klebt fest!', color: '#e5e7eb', t: 1.6});
-  SFX.webstick(); voice(u, 'uhoh', 0.3);
+  SFX.snd('figur_netz_klebt', 'webstick'); voice(u, 'uhoh', 0.3);
   if (G && G.sd && G.sdKind === 'spider' && u.hp > 0 && !hellLast(u) && !foes.some(f => f.kind === 'spider') && Math.random() < SPIDER_P) spawnSpider(u);
 }
 function webStep() {
@@ -3400,7 +3555,7 @@ function spawnSpider(v) {
   foes.push({kind: 'spider', x: v.x, y: v.y, y0: v.y, t: 0, dir: Math.random() < 0.5 ? -1 : 1, a: 0, life: SP_END, hit: new Map(), v});
   if (G && v === G.cur) { G.lostControl = true; if (G.rope) releaseRope(); }
   G.banner = '🕷️ Die Riesenspinne kommt!'; G.bannerT = 2;
-  SFX.hiss(); SFX.skitter();
+  SFX.snd('sd_spinne_abseilen', 'hiss'); SFX.snd('~sd_spinne_abseilen', 'skitter');
   return true;
 }
 function stepSpider(f, dt) {
@@ -3409,15 +3564,15 @@ function stepSpider(f, dt) {
   f.a = Math.max(0, Math.min(1, (t - SP_DOWN) / SP_WRAP));   // Kokon-Fortschritt
   if (t < SP_DOWN + SP_WRAP) {
     f.x = v.x; f.y = v.y; v.fearT = 0.5;
-    if (t > SP_DOWN) { v.spin = Math.sin(t * 9) * 0.35 * (1 - f.a); if (Math.random() < dt * 6) SFX.whoosh(); }
-    if (t >= SP_DOWN && t - dt < SP_DOWN) { SFX.hiss(); voice(v, 'ouch', 0); cam.shake = Math.min(14, cam.shake + 4); }
+    if (t > SP_DOWN) { v.spin = Math.sin(t * 9) * 0.35 * (1 - f.a); if (Math.random() < dt * 6) SFX.snd('~sd_kokon_einspinnen', 'whoosh'); }
+    if (t >= SP_DOWN && t - dt < SP_DOWN) { SFX.snd('sd_spinne_faucht', 'hiss'); SFX.snd('sd_kokon_einspinnen', null, {d: 0.3}); voice(v, 'ouch', 0); cam.shake = Math.min(14, cam.shake + 4); }
     if (Math.random() < dt * 2.5) voice(v, 'uhoh', 0.5);
     return;
   }
   // hochziehen
   if (t - dt < SP_DOWN + SP_WRAP) {
     const w = webs.find(o => o.id === v.webId); if (w) tearWeb(w, true);
-    v.webbed = false; v.webId = 0; SFX.skitter();
+    v.webbed = false; v.webId = 0; SFX.snd('sd_kokon_wegziehen', 'skitter');
   }
   const q = (t - SP_DOWN - SP_WRAP) / SP_UP;
   v.y = f.y0 - 700 * q * q; v.x = f.x + Math.sin(t * 3) * 4 * q; v.vx = 0; v.vy = 0; v.onGround = false; v.spin = Math.sin(t * 2.2) * 0.25;
@@ -3576,7 +3731,7 @@ function spawnRider(type) {
   foes.push({kind: 'rider', cats: type, x: lx - dir * 380, y: ly - 460, x0: lx - dir * 380, y0: ly - 460, lx, ly, t: 0, dir, a: 0, life: RD_LIFE, hit: new Map(), trail: 0});
   const R = RIDERS[type];
   G.banner = `${R.icon} Der apokalyptische Reiter „${R.name}“ steigt herab!`; G.bannerT = 2.4;
-  SFX.thunder(); SFX.neigh(); cam.shake = Math.min(18, cam.shake + 5);
+  SFX.snd('sd_reiter_herabsteigen', 'thunder'); SFX.snd('sd_reiter_wiehern', 'neigh', {d: 0.5});
   return true;
 }
 function stepRider(f, dt) {
@@ -3586,7 +3741,7 @@ function stepRider(f, dt) {
     const q = f.t / RD_DOWN, e = 1 - (1 - q) * (1 - q);
     f.x = f.x0 + (f.lx - f.x0) * q; f.y = f.y0 + (f.ly - f.y0) * e;
     if (f.t + dt >= RD_DOWN) {   // Landung
-      f.x = f.lx; f.y = f.ly; SFX.thud(); SFX.boom(); SFX.neigh(); cam.shake = Math.min(18, cam.shake + 9);
+      f.x = f.lx; f.y = f.ly; SFX.snd('sd_reiter_landung', 'thud'); SFX.snd('~sd_reiter_landung', 'boom'); SFX.snd('~sd_reiter_landung', 'neigh'); cam.shake = Math.min(18, cam.shake + 9);
       for (let k = 0; k < 24; k++) parts.push({x: f.x + (Math.random() - 0.5) * 50, y: f.y - 2, vx: (Math.random() - 0.5) * 260, vy: -60 - Math.random() * 200, life: 0.8, max: 0.8, size: 2 + Math.random() * 2.5, color: Math.random() < 0.5 ? R.fire[0] : 'rgba(120,20,20,.9)', grav: true});
       carve(f.x, f.y + 4, 16);
     }
@@ -3601,7 +3756,8 @@ function stepRider(f, dt) {
     else f.y += (gy - f.y) * Math.min(1, dt * 14);              // Hügel hinauf (springt über Kanten)
     f.y = Math.min(f.y, waterY - 2);
   }
-  if (Math.floor(f.a / 2.4) !== Math.floor((f.a - dt * 9) / 2.4)) SFX.gallop();
+  if (leaving && f.t - dt <= RD_LIFE - 1.2) SFX.snd('sd_reiter_aufstieg');
+  if (Math.floor(f.a / 2.4) !== Math.floor((f.a - dt * 9) / 2.4)) SFX.snd('~sd_reiter_galopp_loop', 'gallop');
   // Spur des Chaos
   f.trail -= dt;
   if (f.trail <= 0 && !leaving) {
@@ -3618,16 +3774,16 @@ function stepRider(f, dt) {
     if (rel > -16 && rel < 58 && u.y > f.y - 95 && u.y < f.y + 12) {
       f.hit.set(u, 1); recEv({t: 'hit'}); sdHurt(u, R.dmg); voice(u, 'ouch', 0);
       u.onGround = false; u.knocked = true; u.y -= 2;
-      if (f.cats === 0) { u.vx = f.dir * 430; u.vy = -330; for (let k = 0; k < 3; k++) projs.push({type: 'flame', x: u.x, y: u.y, vx: (Math.random() - 0.5) * 160, vy: -120 - Math.random() * 80, life: 1.5, burnT: 0.25, carveT: 0.6, rest: false, age: 0, env: 1}); SFX.slap(); }
-      else if (f.cats === 1) { u.vx = f.dir * 220; u.vy = -200; SFX.squish(); texts.push({x: u.x, y: u.y - 40, text: 'Hunger!', color: '#c084fc', t: 1.2}); }
-      else if (f.cats === 2) { u.vx = f.dir * 260; u.vy = -240; SFX.squish(); for (let k = 0; k < 16; k++) parts.push({x: u.x, y: u.y, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, life: 1.2, max: 1.2, size: 4 + Math.random() * 4, color: 'rgba(132,204,22,.45)'}); }
-      else { u.vx = f.dir * 380; u.vy = -420; SFX.gong(); for (let k = 0; k < 10; k++) parts.push({x: u.x, y: u.y, vx: (Math.random() - 0.5) * 100, vy: -40 - Math.random() * 80, life: 1, max: 1, size: 3, color: 'rgba(103,232,249,.7)'}); }
+      if (f.cats === 0) { u.vx = f.dir * 430; u.vy = -330; for (let k = 0; k < 3; k++) projs.push({type: 'flame', x: u.x, y: u.y, vx: (Math.random() - 0.5) * 160, vy: -120 - Math.random() * 80, life: 1.5, burnT: 0.25, carveT: 0.6, rest: false, age: 0, env: 1}); SFX.snd('sd_krieg_schwert', 'slap'); }
+      else if (f.cats === 1) { u.vx = f.dir * 220; u.vy = -200; SFX.snd('sd_hunger_verschlingt', 'squish'); texts.push({x: u.x, y: u.y - 40, text: 'Hunger!', color: '#c084fc', t: 1.2}); }
+      else if (f.cats === 2) { u.vx = f.dir * 260; u.vy = -240; SFX.snd('sd_pest_seuche', 'squish'); for (let k = 0; k < 16; k++) parts.push({x: u.x, y: u.y, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, life: 1.2, max: 1.2, size: 4 + Math.random() * 4, color: 'rgba(132,204,22,.45)'}); }
+      else { u.vx = f.dir * 380; u.vy = -420; SFX.snd('sd_tod_sense', 'gong'); for (let k = 0; k < 10; k++) parts.push({x: u.x, y: u.y, vx: (Math.random() - 0.5) * 100, vy: -40 - Math.random() * 80, life: 1, max: 1, size: 3, color: 'rgba(103,232,249,.7)'}); }
       cam.shake = Math.min(18, cam.shake + 6);
     }
   }
   // Kisten und Minen im Weg: Hunger verschlingt Kisten, sonst fliegen sie in die Luft
   for (const c of crates) if (!c.gone && !c.boom && Math.abs(c.x - (f.x + f.dir * 26)) < 26 && Math.abs(c.y - (f.y - 14)) < 34) {
-    if (f.cats === 1) { c.gone = true; texts.push({x: c.x, y: c.y - 20, text: 'verschlungen!', color: '#c084fc', t: 1.4}); SFX.burp(); } else c.boom = true;
+    if (f.cats === 1) { c.gone = true; texts.push({x: c.x, y: c.y - 20, text: 'verschlungen!', color: '#c084fc', t: 1.4}); SFX.snd('sd_hunger_verschlingt', 'burp'); } else c.boom = true;
   }
   for (const m of mines) if (!m.gone && Math.abs(m.x - (f.x + f.dir * 26)) < 24 && Math.abs(m.y - (f.y - 10)) < 30) { m.trig = 0.05; m.armT = 0; }
   if (f.x < -200 || f.x > W + 200 || f.y < -700 || f.t >= RD_LIFE) f.done = true;
@@ -3830,11 +3986,11 @@ function sdStep(dt) {
   if (k === 'storm') {
     G.sdT = 1.3 + Math.random() * 2.2;
     // Einschläge selten (alle 12–20 s Zugzeit), sonst nur Blitze im Hintergrund
-    if (G.sdBoltT > 0 || foes.some(f => f.kind === 'bolt')) { foes.push({kind: 'bgbolt', x: cx + (Math.random() - 0.5) * 1600, y: 0, t: 0, dir: 1, a: Math.random() * 1000, hit: new Map()}); SFX.thunder(); return; }
+    if (G.sdBoltT > 0 || foes.some(f => f.kind === 'bolt')) { foes.push({kind: 'bgbolt', x: cx + (Math.random() - 0.5) * 1600, y: 0, t: 0, dir: 1, a: Math.random() * 1000, hit: new Map()}); SFX.snd('sd_donner_fern', 'thunder'); return; }
     const x = 30 + Math.random() * (W - 60);   // zufällig irgendwo auf der Karte
     let y = 0; while (y < H && !solid(x, y)) y++;
     if (y >= waterY) y = waterY;
-    foes.push({kind: 'bolt', x, y, t: 0, dir: 1, a: Math.random() * 1000, hit: new Map()}); SFX.zap();
+    foes.push({kind: 'bolt', x, y, t: 0, dir: 1, a: Math.random() * 1000, hit: new Map()}); SFX.snd('sd_blitz_vorwarnung', 'zap');
     G.sdBoltT = 12 + Math.random() * 8;
   } else if (k === 'blood') {
     G.sdT = 20 + Math.random() * 10;                                 // selten: etwa alle 20–30 s, nie zwei gleichzeitig
@@ -3844,7 +4000,7 @@ function sdStep(dt) {
       if (!ss.length) continue;
       const gy = ss[(Math.random() * ss.length) | 0];
       foes.push({kind: 'sdtent', x, y: gy, t: 0, dir: Math.random() < 0.5 ? -1 : 1, a: 0, life: SDT_END, hit: new Map()});
-      SFX.squish(); return;
+      SFX.snd('waffe_tentakel', 'squish'); return;
     }
   }
 }
@@ -3858,7 +4014,7 @@ function startHellHand(victim) {
   const gy = groundBelow(v.x, v.y - 4);
   foes.push({kind: 'hellhand', x: v.x, y: Math.min(gy, waterY - 2), t: 0, dir: Math.random() < 0.5 ? -1 : 1, a: 0, life: HH_END, hit: new Map(), target: v});
   G.banner = '✋ Die Hölle greift nach ' + v.name + '!'; G.bannerT = 2.2;
-  SFX.rumble(); SFX.squish(); cam.shake = Math.min(18, cam.shake + 6);
+  SFX.snd('sd_hoellenhand', 'rumble'); SFX.snd('~sd_hoellenhand', 'squish'); cam.shake = Math.min(18, cam.shake + 6);
   return true;
 }
 // Handflächen-Mitte (aus f.t ableitbar, Opferposition wird mitgesendet)
@@ -3876,7 +4032,7 @@ function stepHellHand(f, dt) {
     else if (t < HH_GRAB - 0.1) { f.x = v.x; const gy = groundBelow(v.x, v.y - 4); if (gy < waterY) f.y = gy; }   // folgt dem Opfer bis zum Zugriff
     if (t > HH_UP - 0.4 && Math.random() < dt * 30) parts.push({x: f.x + (Math.random() - 0.5) * 30, y: f.y, vx: (Math.random() - 0.5) * 60, vy: -60 - Math.random() * 120, life: 0.6, max: 0.6, size: 2 + Math.random() * 2, color: Math.random() < 0.5 ? '#f97316' : '#fde047'});
     if (t >= HH_UP && t - dt < HH_UP) {
-      SFX.slap(); SFX.thud(); cam.shake = Math.min(18, cam.shake + 8);
+      SFX.snd('~sd_hoellenhand', 'slap'); SFX.snd('~sd_hoellenhand', 'thud'); cam.shake = Math.min(18, cam.shake + 8);
       for (let i = 0; i < 20; i++) parts.push({x: f.x + (Math.random() - 0.5) * 24, y: f.y, vx: (Math.random() - 0.5) * 240, vy: -100 - Math.random() * 240, life: 0.8, max: 0.8, size: 2 + Math.random() * 3, color: Math.random() < 0.5 ? '#5b3a1e' : '#7f1d1d', grav: true});
     }
     if (t >= HH_GRAB && v && v.alive && !v.drowned && !v.grabbed && (f.force || !hellLast(v))) {
@@ -3896,7 +4052,7 @@ function stepHellHand(f, dt) {
       v.grabbed = false; v.eaten = true; v.hell = true; v.alive = false; v.drowned = true; v.sinkT = 99; v.hp = 0;
       recEv({t: 'kill', i: units.indexOf(v), eaten: true});
       texts.push({x: f.x, y: f.y - 40, text: v.name + ' fährt zur Hölle!', color: '#f87171', t: 2.4, big: true});
-      SFX.boom(true); SFX.cackle(); cam.shake = Math.min(20, cam.shake + 10);
+      SFX.snd('waffe_explosion_gross', 'boom', {a: [true]}); SFX.snd('sd_daemon_kreischen', 'cackle', {d: 0.2});
       for (let i = 0; i < 30; i++) parts.push({x: f.x + (Math.random() - 0.5) * 20, y: f.y, vx: (Math.random() - 0.5) * 200, vy: -150 - Math.random() * 300, life: 0.9, max: 0.9, size: 3 + Math.random() * 4, color: Math.random() < 0.5 ? '#f97316' : '#fde047'});
       f.grab = null; f.t = Math.max(f.t, HH_END - 0.55);
     }
@@ -3915,14 +4071,14 @@ function spawnSdSpike() {
     if (foes.some(f => f.kind === 'sdspike' && Math.abs(f.x - x) < 60)) continue;
     const h = 36 + Math.random() * 50, dir = Math.random() < 0.5 ? -1 : 1;
     foes.push({kind: 'sdspike', x, y, t: 0, dir, a: Math.round(h), life: SPK_WARN + SPK_GROW, hit: new Map()});
-    SFX.rumble();
+    SFX.snd('~sd_knochen_bruch', 'rumble');
     return true;
   }
   return false;
 }
 function stepSdSpike(f, dt) {
   if (f.t >= SPK_WARN && !f.burst) {
-    f.burst = true; SFX.slap();
+    f.burst = true; SFX.snd('sd_knochen_bruch', 'slap');
     for (let i = 0; i < 14; i++) parts.push({x: f.x + (Math.random() - 0.5) * 20, y: f.y, vx: (Math.random() - 0.5) * 200, vy: -60 - Math.random() * 220, life: 0.7, max: 0.7, size: 2 + Math.random() * 2.5, color: Math.random() < 0.5 ? '#5b3a1e' : '#7f1d1d', grav: true});
   }
   if (f.t >= SPK_WARN && f.t < SPK_WARN + SPK_GROW && Math.random() < dt * 30)
@@ -4032,7 +4188,7 @@ function puddleAt(x, y) {
 // Stromschlag: alle Figuren in der Pfütze bekommen Schaden und sind betäubt
 function electrify(p, dmg) {
   if (p.elecT > 0.3) return;
-  p.elecT = 1.3; SFX.zap(); cam.shake = Math.min(18, cam.shake + 4);
+  p.elecT = 1.3; SFX.snd('welt_pfuetze_strom', 'zap'); cam.shake = Math.min(18, cam.shake + 4);
   texts.push({x: (p.x0 + p.x1) / 2, y: pudLevel(p) - 34, text: '⚡ STROMSCHLAG IN DER PFÜTZE!', color: '#93c5fd', t: 1.8, big: true});
   for (const u of units) if (u.alive && !u.drowned && puddleOf(u) === p) {
     damage(u, dmg); u.stun = true; u.hurtT = 0.8; setXray(u); voice(u, 'ouch', 0);
@@ -4091,7 +4247,7 @@ const PUMP_W = 15, PUMP_H = 24;
 function pumpAt(x, y, pad = 0) { return pumps.find(p => !p.broken && x > p.x - PUMP_W - pad && x < p.x + PUMP_W + pad && y > p.y - PUMP_H - pad && y < p.y + 2 + pad); }
 function breakPump(p, igniteNow) {
   if (!p || p.broken) return;
-  p.broken = true; p.spoutT = 7; SFX.clink(); SFX.thud(); SFX.splash();
+  p.broken = true; p.spoutT = 7; SFX.snd('welt_oelpumpe_kaputt', 'clink'); SFX.snd('~welt_oelpumpe_kaputt', 'thud'); SFX.snd('~welt_oelpumpe_kaputt', 'splash');
   texts.push({x: p.x, y: p.y - 40, text: '🛢️ Öl sprudelt!', color: '#d6d3d1', t: 1.8});
   for (let i = 0; i < 12; i++) parts.push({x: p.x, y: p.y - 12, vx: (Math.random() - 0.5) * 220, vy: -80 - Math.random() * 200, life: 0.7, max: 0.7, size: 2.5, color: '#6b7280', grav: true});
   let o = oils.find(o => Math.abs(o.cx - p.x) < 4);
@@ -4121,7 +4277,7 @@ function stepOil(dt) {
         p.y += p.vy * dt / n;
         if (sup()) {
           while (solid(p.x, p.y) && p.y > 0) p.y--;
-          if (p.vy > 260 && !p.broken) breakPump(p, false); else if (p.vy > 120) SFX.thud();
+          if (p.vy > 260 && !p.broken) breakPump(p, false); else if (p.vy > 120) SFX.snd('figur_landung', 'thud');
           if (p.broken && p.spoutT > 0 && p.oil && Math.abs(p.oil.y0 - p.y) > 10) {   // neuer Teppich an der Landestelle
             const o = {cx: p.x, y0: p.y, x0: p.x, x1: p.x, ys: [p.y], amt: 0.2, burn: 0, fl: 0, fr: 0, burnT: 0}; oils.push(o); p.oil = o;
           }
@@ -4151,7 +4307,7 @@ function stepOil(dt) {
         if (side < 0) o.fl = to; else o.fr = to;
       }
       o.burnT += dt; o.amt = Math.max(0, o.amt - dt * 0.18);
-      if (o.burnT > 1 && Math.random() < dt * 3) SFX.burn();
+      if (o.burnT > 1 && Math.random() < dt * 3) SFX.snd('~waffe_feuer_loop', 'burn');
     }
   }
   oils = oils.filter(o => o.x1 >= o.x0 && o.ys.length && (o.amt > 0.02 || !o.burn));
@@ -4164,7 +4320,7 @@ function igniteOilAt(x, y, pad = 6) {
     if (o.burn || o.amt < 0.05 || x < o.x0 - pad || x > o.x1 + pad) continue;
     if (Math.abs(oilY(o, Math.max(o.x0, Math.min(o.x1, x))) - y) > 16 + pad) continue;
     o.burn = 1; o.fl = o.fr = Math.max(o.x0, Math.min(o.x1, x)); any = true;
-    SFX.burn(); SFX.whoosh(); cam.shake = Math.min(18, cam.shake + 4);
+    SFX.snd('welt_oel_entzuendet', 'burn'); SFX.snd('~welt_oel_entzuendet', 'whoosh'); cam.shake = Math.min(18, cam.shake + 4);
     texts.push({x, y: y - 30, text: '🔥 Das Öl brennt!', color: '#fb923c', t: 1.6, big: true});
     const pmp = pumps.find(p => p.oil === o && p.spoutT > 0 && !p.boomed);
     if (pmp) { pmp.boomed = true; pmp.boomT = 1.2; }
@@ -4194,8 +4350,8 @@ function stepArrow(p, dt) {
     }
     const pm = pumpAt(nx, ny);
     if (pm) { breakPump(pm, true); return 'gone'; }
-    if (ny > waterY) { splash(nx); SFX.burn(); return 'gone'; }
-    if (puddleAt(nx, ny)) { SFX.burn(); for (let k = 0; k < 4; k++) parts.push({x: nx, y: ny, vx: (Math.random() - 0.5) * 30, vy: -40, life: 0.8, max: 0.8, size: 4, color: 'smoke'}); return 'gone'; }
+    if (ny > waterY) { splash(nx); SFX.snd('welt_pfuetze_verdampft', 'burn'); return 'gone'; }
+    if (puddleAt(nx, ny)) { SFX.snd('welt_pfuetze_verdampft', 'burn'); for (let k = 0; k < 4; k++) parts.push({x: nx, y: ny, vx: (Math.random() - 0.5) * 30, vy: -40, life: 0.8, max: 0.8, size: 4, color: 'smoke'}); return 'gone'; }
     if (solid(nx, ny)) {
       // steckt im Boden und brennt weiter
       projs.push({type: 'flame', x: p.x, y: p.y, vx: 0, vy: 0, life: 3, burnT: 0.3, carveT: 9, rest: true, age: 0, shallow: true, arrow: true, ang: p.ang});
@@ -4274,7 +4430,7 @@ function startThunderbird(victim) {
   if (!v) return false;
   foes.push({kind: 'thunderbird', x: v.x, y: v.y, t: 0, dir: Math.random() < 0.5 ? -1 : 1, a: 620, life: TB_END, hit: new Map(), target: v});
   G.banner = '⚡🦅 Ein Donnervogel kreist über ' + v.name + '!'; G.bannerT = 2.2;
-  SFX.thunder(); setTimeout(() => SFX.screech(), 250);
+  SFX.snd('waffe_donnervogel', 'thunder'); setTimeout(() => SFX.snd('~waffe_donnervogel', 'screech'), 250);
   return true;
 }
 // Position des Vogels (nur aus f.t/f.x/f.y/f.dir/f.a → identisch auf Clients)
@@ -4289,14 +4445,14 @@ function stepThunderbird(f, dt) {
   const t = f.t, v = f.grab ? f.grab.u : f.target;
   if (!f.grab) {
     if (t < TB_GRAB - 0.15 && v && v.alive && !v.drowned && !v.grabbed) { f.x = v.x; f.y = v.y; }   // folgt dem Opfer bis zum Zugriff
-    if (t >= TB_WARN && t - dt < TB_WARN) { SFX.screech(); SFX.whoosh(); }
+    if (t >= TB_WARN && t - dt < TB_WARN) { SFX.snd('waffe_donnervogel', 'screech', {gap: 1500}); SFX.snd('~waffe_donnervogel', 'whoosh'); }
     if (t >= TB_GRAB) {
       if (v && v.alive && !v.drowned && !v.grabbed && (f.force || !hellLast(v)) && Math.hypot(v.x - f.x, v.y - f.y) < 40) {
         f.grab = {u: v, t: 0, side: 0}; setXray(v);
         v.grabbed = true; v.knocked = true; v.vx = 0; v.vy = 0; v.onGround = false; v.slide = false; v.chute = false;
         if (G && v === G.cur) { G.lostControl = true; if (G.rope) releaseRope(); }
         texts.push({x: v.x, y: v.y - 36, text: 'HILFEEE!', color: '#bfdbfe', t: 1.4, big: true});
-        SFX.thunder(); voice(v, 'uhoh', 0); recEv({t: 'hit'}); cam.shake = Math.min(18, cam.shake + 10);
+        SFX.snd('sd_blitz_einschlag', 'thunder'); SFX.snd('figur_stromschlag'); voice(v, 'uhoh', 0); recEv({t: 'hit'}); cam.shake = Math.min(18, cam.shake + 10);
         for (let i = 0; i < 20; i++) parts.push({x: f.x, y: f.y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 220, life: 0.5, max: 0.5, size: 2, color: Math.random() < 0.5 ? '#bfdbfe' : '#ffffff'});
       } else { f.missed = true; f.t = Math.max(f.t, TB_GRAB + 0.01); }
     }
@@ -4308,7 +4464,7 @@ function stepThunderbird(f, dt) {
       v.grabbed = false; v.eaten = true; v.taken = true; v.alive = false; v.drowned = true; v.sinkT = 99; v.hp = 0;
       recEv({t: 'kill', i: units.indexOf(v), eaten: true});
       texts.push({x: f.x, y: f.y - 50, text: v.name + ' wurde vom Donnervogel entführt!', color: '#bfdbfe', t: 2.6, big: true});
-      SFX.thunder(); f.grab = null;
+      SFX.snd('sd_blitz_einschlag', 'thunder'); f.grab = null;
     }
   }
   if (f.t > TB_END) f.done = true;
@@ -4390,7 +4546,7 @@ function drawThunderbird(f, now) {
 function stepBolt(f, dt) {
   if (f.t >= BOLT_WARN && !f.struck) {
     f.struck = true;
-    SFX.thunder(); const sh0 = cam.shake;
+    SFX.snd('sd_blitz_einschlag', 'thunder'); const sh0 = cam.shake;
     // bis zu 50 Schaden, aber nie tödlich; Explosion nur fürs Gelände und einen leichten Stoß
     for (const u of units) {
       if (!u.alive || u.drowned || u.grabbed) continue;
@@ -4430,7 +4586,7 @@ function sdTentPts(f) {
 function stepSdTent(f, dt) {
   const t = f.t;
   if (t >= SDT_UP && !f.burst) {
-    f.burst = true; SFX.slap(); cam.shake = Math.min(18, cam.shake + 6);
+    f.burst = true; SFX.snd('~waffe_tentakel', 'slap'); cam.shake = Math.min(18, cam.shake + 6);
     for (let i = 0; i < 18; i++) parts.push({x: f.x + (Math.random() - 0.5) * 16, y: f.y, vx: (Math.random() - 0.5) * 220, vy: -80 - Math.random() * 260, life: 0.8, max: 0.8, size: 2 + Math.random() * 3, color: Math.random() < 0.6 ? '#7f1d1d' : '#5b3a1e', grav: true});
     for (const u of units) if (u.alive && Math.abs(u.x - f.x) < 15 && Math.abs(u.y - f.y) < 26) {   // direkt drüber: hochgeschleudert
       sdHurt(u, 50); tentNudge(u, f.dir); f.hit.set(u, 9);
@@ -4450,7 +4606,7 @@ function stepSdTent(f, dt) {
     for (const u of units) {
       if (!u.alive || u.drowned || (f.hit.get(u) || 0) > 0) continue;
       for (let i = 4; i < pts.length; i++) if (Math.hypot(pts[i][0] - u.x, pts[i][1] - u.y) < UR + 6) {
-        f.hit.set(u, 9); sdHurt(u, 50); SFX.slap();
+        f.hit.set(u, 9); sdHurt(u, 50); SFX.snd('~figur_treffer', 'slap');
         tentNudge(u, f.dir);
         texts.push({x: u.x, y: u.y - 34, text: 'KLATSCH!', color: '#fca5a5', t: 1.1});
         break;
@@ -4661,7 +4817,7 @@ function drawEruptionBg(now, Wc, Hc) {
   ctx.globalAlpha = fade;
   // Vulkanblitze in der Aschewolke
   eruptBolt.t -= dt;
-  if (eruptBolt.t <= 0) { eruptBolt.t = (busy ? 0.6 : 2.5) + Math.random() * 3; eruptBolt.life = 0.25; eruptBolt.x0 = (Math.random() - 0.5) * 300; eruptBolt.seed = Math.random() * 1000; if (busy || Math.random() < 0.6) eruptBolt.on = true; }
+  if (eruptBolt.t <= 0) { if (Math.random() < 0.4 && !sdIntroOn()) sndPlay('sd_vulkanblitz', {v: 0.45}); eruptBolt.t = (busy ? 0.6 : 2.5) + Math.random() * 3; eruptBolt.life = 0.25; eruptBolt.x0 = (Math.random() - 0.5) * 300; eruptBolt.seed = Math.random() * 1000; if (busy || Math.random() < 0.6) eruptBolt.on = true; }
   if (eruptBolt.on && eruptBolt.life > 0) {
     eruptBolt.life -= dt;
     const bx = vx + eruptBolt.x0 * z, by = top - 380 * z; let x = bx, y = by;
@@ -5202,7 +5358,7 @@ function flameStep(dt) {
     projs.push({type: 'flame', jet: true, x: u.x + dx * 16, y: u.y - 1 + dy * 16, vx: dx * sp + u.vx * 0.5, vy: dy * sp, life: 0.75 + Math.random() * 0.45,
       burnT: 0.35, carveT: 1.5 + Math.random() * 2, shallow: true, rest: false, age: 0, owner: u, hitU: []});
   }
-  if (Math.random() < dt * 9) SFX.burn();
+  if (Math.random() < dt * 9) SFX.snd('~waffe_flammenwerfer_loop', 'burn');
   cam.shake = Math.max(cam.shake, 1.5);
 }
 
@@ -5215,11 +5371,11 @@ function makeBoomerang(u, power) {
 }
 function stepBoomerang(p, dt) {
   p.age += dt; p.spin += dt * 26;
-  p.wT = (p.wT || 0) - dt; if (p.wT <= 0 && !p.falling) { p.wT = 0.4; SFX.whoosh(); }
+  p.wT = (p.wT || 0) - dt; if (p.wT <= 0 && !p.falling) { p.wT = 0.4; SFX.snd('~waffe_bumerang_loop', 'whoosh'); }
   if (p.falling) {
     p.vy += GRAV * dt; p.vx *= 0.99;
     const nx = p.x + p.vx * dt, ny = p.y + p.vy * dt;
-    if (solid(nx, ny)) { SFX.clink(); for (let i = 0; i < 6; i++) parts.push({x: p.x, y: p.y, vx: (Math.random() - 0.5) * 90, vy: -Math.random() * 80, life: 0.4, max: 0.4, size: 2, color: '#b45309', grav: true}); return 'gone'; }
+    if (solid(nx, ny)) { SFX.snd('waffe_aufprall_huepf', 'clink'); for (let i = 0; i < 6; i++) parts.push({x: p.x, y: p.y, vx: (Math.random() - 0.5) * 90, vy: -Math.random() * 80, life: 0.4, max: 0.4, size: 2, color: '#b45309', grav: true}); return 'gone'; }
     p.x = nx; p.y = ny;
   } else {
     // Federkraft zum Abwurfpunkt (der sich mit dem Werfer mitbewegt) → hin und zurück
@@ -5231,12 +5387,12 @@ function stepBoomerang(p, dt) {
       p.vx += (-(p.x - ax0) * BOOM_W * BOOM_W + p.f * 1.25 * p.vy + wind * 18) * h;
       p.vy += (-(p.y - ay0) * BOOM_W * BOOM_W - p.f * 1.25 * p.vx) * h;
       const nx = p.x + p.vx * h, ny = p.y + p.vy * h;
-      if (solid(nx, ny)) { p.falling = true; p.vx *= -0.25; p.vy = -60; SFX.clink(); break; }
+      if (solid(nx, ny)) { p.falling = true; p.vx *= -0.25; p.vy = -60; SFX.snd('waffe_aufprall_huepf', 'clink'); break; }
       p.x = nx; p.y = ny;
     }
     // gefangen?
     if (o && o.alive && p.age > 0.7 && Math.hypot(p.x - o.x, p.y - o.y) < UR + 7) {
-      SFX.pick(); texts.push({x: o.x, y: o.y - 30, text: 'Gefangen!', color: '#fde68a', t: 1});
+      SFX.snd('waffe_bumerang_fangen', 'pick'); texts.push({x: o.x, y: o.y - 30, text: 'Gefangen!', color: '#fde68a', t: 1});
       return 'gone';
     }
     if (p.age > 2.4 * BOOM_T) p.falling = true;
@@ -5252,7 +5408,7 @@ function stepBoomerang(p, dt) {
       const m = Math.hypot(u.vx, u.vy); if (m > 230) { u.vx *= 230 / m; u.vy *= 230 / m; }   // halbe Wucht
       u.onGround = false; u.y -= 2;
       u.knocked = true; u.slide = true; u.slideT = 0;
-      voice(u, 'whee', 0); SFX.bat(); recEv({t: 'hit'}); cam.shake = Math.max(cam.shake, 6);
+      voice(u, 'whee', 0); SFX.snd('waffe_schlaeger_treffer', 'bat'); recEv({t: 'hit'}); cam.shake = Math.max(cam.shake, 6);
       texts.push({x: u.x, y: u.y - 34, text: 'ZONK!', color: '#fde68a', t: 1});
     }
   }
@@ -5283,7 +5439,7 @@ function drawGirderPreview(x, y, a) {
 // ---------- Buddha-Statue: fällt vom Himmel und stampft mehrmals, jedes Mal wie eine Bazooka-Explosion
 function startBuddha(x) {
   foes.push({kind: 'buddha', x, y: Math.min(cam.y - 120, -60), vy: 260, t: 0, dir: 1, a: 0, stomps: 4, hit: new Map()});
-  SFX.whistle();
+  SFX.snd('waffe_buddha_fall', 'whistle');
 }
 function stepBuddha(f, dt) {
   f.a = Math.max(0, f.a - dt * 3.5);
@@ -5295,7 +5451,7 @@ function stepBuddha(f, dt) {
       // STAMPF!
       explode(f.x, f.y - 4, 48, 34);
       f.stomps--; f.a = 1; cam.shake = Math.min(22, cam.shake + 10);
-      SFX.gong(); SFX.thud();
+      SFX.snd('waffe_buddha_aufprall', 'gong'); SFX.snd('~waffe_buddha_aufprall', 'thud');
       for (let k = 0; k < 14; k++) parts.push({x: f.x + (Math.random() - 0.5) * 70, y: f.y, vx: (Math.random() - 0.5) * 260, vy: -40 - Math.random() * 120,
         life: 0.7, max: 0.7, size: 5 + Math.random() * 5, color: 'smoke', puff: true});
       if (f.stomps <= 0 || f.y > waterY - 4) {
@@ -5383,6 +5539,7 @@ function drawBuddhaIcon(x, y, sz) {
 
 // ============================================================ Spielablauf
 function newGame() {
+  sndPlay('ui_spiel_start');
   klog('spiel', `Neues Spiel · Karte ${MAP_SEL ? JSON.stringify(MAP_SEL) : '?'} · Netz ${NET.role || 'lokal'}`);
   if (!mapReady) genMap(settings.mapType, settings.mapTheme, settings.mapSize);
   mapReady = false;
@@ -5724,6 +5881,17 @@ function sdRnd(i) { const v = Math.sin(i * 127.1 + (G.sdIntroSeed || 1) * 311.7)
 function sdIntroStep(dt) {
   const t0 = G.sdIntroT, t1 = t0 + dt, at = x => t0 < x && t1 >= x, k = G.sdKind || '';
   G.sdIntroT = t1;
+  // Mit Sounddateien: ein durchgehendes Intro (4,6 s) + Titel-Stempel; sonst die synthetischen Töne darunter
+  const introId = 'sd_' + ({storm: 'gewitter', blood: 'blutregen', blizzard: 'schneesturm', eruption: 'vulkan', deep: 'tiefe', spider: 'spinnenwald'}[k] || 'wasser') + '_intro';
+  if (sndHas(introId)) {
+    if (at(0.02)) SFX.snd(introId);
+    if (at(0.62)) { SFX.snd('sd_titel_stempel', 'sdHit'); cam.shake = Math.max(cam.shake, 14); }
+    if (k === 'deep' && at(DEEP_INTRO_BURST)) cam.shake = Math.max(cam.shake, 16);
+    if (k === 'eruption' && at(1.5)) cam.shake = Math.max(cam.shake, 16);
+    if (k === 'spider' && at(2.35)) cam.shake = Math.max(cam.shake, 10);
+    if (t1 >= SD_INTRO) G.sdIntroT = SD_INTRO;
+    return;
+  }
   if (at(0.62)) { SFX.sdHit(); cam.shake = Math.max(cam.shake, 14); }
   if (k === 'storm') { for (const x of [0.15, 0.95, 1.75, 2.7]) if (at(x)) SFX.thunder(); }
   else if (k === 'blood') { for (const x of [0.3, 1.1, 1.9, 2.7]) if (at(x)) SFX.heart(); if (at(0.5)) SFX.rumble(); if (at(3.4)) SFX.squish(); }
@@ -6009,13 +6177,13 @@ function drawSdIntro(now) {
   ctx.restore();
 }
 function startSuddenDeath(fx) {
-  G.sd = true; SFX.alarm(); cam.shake = 6;
+  G.sd = true; SFX.snd('ui_sudden_death_warnung', 'alarm'); cam.shake = 6;
   G.sdKind = fx === 'none' ? '' : fx === 'zufall' ? ['storm', 'blood', 'blizzard', 'eruption', 'deep', 'spider'][(Math.random() * 6) | 0] : fx;
   G.sdT = 1.5;
   G.sdIntroT = 0.0001; G.sdIntroSeed = 1 + Math.floor(Math.random() * 9999);   // Kino-Eröffnung (Töne im Ablauf, s. sdIntroStep)
   if (G.sdKind === 'blizzard') wind = (Math.random() < 0.5 ? -1 : 1) * 0.9;
   // „Alle auf 1 LP“ gilt bei jedem Spektakel, wenn in der Lobby gewählt
-  if (settings.sdMode === 'onehp') for (const u of units) if (u.alive && u.hp > 0) u.hp = 1;
+  if (settings.sdMode === 'onehp') { for (const u of units) if (u.alive && u.hp > 0) u.hp = 1; SFX.snd('sd_ein_lp', null, {d: SD_INTRO}); }
   if (G.sdKind === 'eruption') G.sdRockT = 3;
   if (G.sdKind === 'deep') G.deepT = 6;
   if (G.sdKind === 'spider') { const n = webMax(); for (let i = 0; i < n; i++) spawnWeb(); spawnSpiderTrees(); }
@@ -6023,7 +6191,7 @@ function startSuddenDeath(fx) {
 }
 function startTurn() {
   if (NET.role === 'host' && NET.inGame) netBackup();   // Sicherung für einen möglichen Host-Wechsel (alles liegt still)
-  const prevIdx = G.teamIdx;
+  const prevIdx = G.teamIdx, prevWind = wind;
   // alle verbliebenen Teams machen Pause? → warten, bis jemand zurückkommt
   if (teams.every(t => !t.units.some(u => u.alive) || teamPanic(t))) { G.phase = 'panic'; G.banner = '☕ Alle machen Pause …'; G.bannerT = 2; return; }
   if (webs.length || units.some(u => u.webbed) || G.sdKind === 'spider') websNewTurn();   // Netze: Festhängende reißen sich los, ggf. neues Netz
@@ -6052,7 +6220,7 @@ function startTurn() {
   let extra = '';
   if (G.sd || (settings.sdRound > 0 && G.round >= settings.sdRound)) {
     if (!G.sd) extra = startSuddenDeath(settings.sdFx || 'zufall');
-    else extra = ' · Das Wasser steigt!';
+    else { extra = ' · Das Wasser steigt!'; SFX.snd('sd_wasser_stufe', null, {v: 0.8}); }
     G.waterTarget = Math.max(220, G.waterTarget - 24);
   }
   const drop = settings.crates > 0 && Math.random() < settings.crates ? spawnCrate() : null;
@@ -6071,7 +6239,8 @@ function startTurn() {
   if (G.sd && G.sdKind === 'blood') { G.hellCD = (G.hellCD || 0) - 1; if (G.hellCD <= 0 && Math.random() < 0.12 && startHellHand()) G.hellCD = 6; }   // selten: 12 % pro Zug, danach mind. 6 Züge Pause
   cam.manual = 0;
   if (G.ms) missionTurnStart();
-  SFX.turn();
+  SFX.snd('ui_zug_start', 'turn');
+  if (Math.abs(wind - prevWind) > 0.35) SFX.snd('ui_wind_wechsel', null, {v: 0.7, d: 0.4});
   G.cur.hopT = 0.35; voice(G.cur, 'ready', 0);
 }
 
@@ -6094,7 +6263,7 @@ function tryUnitSwitch(u, t) {
   if (G.moved || !u.onGround || G.rope) { switchMsg(u, '🔄 Wechsel nur vor dem ersten Schritt', '#fca5a5'); return false; }
   if (!t.units.some(o => o !== u && o.alive && !o.stun)) { switchMsg(u, '🔄 Keine andere Figur da', '#fca5a5'); return false; }
   if (!G.switchOpen) {
-    if (!(t.ammo[SW] > 0) || weaponLocked(SW)) { switchMsg(u, '🔄 Kein Figurenwechsel mehr übrig', '#fca5a5'); SFX.ropeMiss(); return false; }
+    if (!(t.ammo[SW] > 0) || weaponLocked(SW)) { switchMsg(u, '🔄 Kein Figurenwechsel mehr übrig', '#fca5a5'); SFX.snd('ui_fehler', 'ropeMiss'); return false; }
     if (t.ammo[SW] !== Infinity) t.ammo[SW]--;
     G.switchOpen = true;
     klog('waffe', `${u.name} (${t.name}) setzt switch ein`);
@@ -6103,7 +6272,7 @@ function tryUnitSwitch(u, t) {
   for (let k = 1; k <= n; k++) { const c = (t.cursor + k) % n; if (t.units[c].alive && !t.units[c].stun) { t.cursor = c; G.cur = t.units[c]; break; } }
   const left = t.ammo[SW] === Infinity ? '∞' : t.ammo[SW];
   switchMsg(G.cur, `🔄 ${G.cur.name} übernimmt (Wechsel übrig: ${left})`); G.swMsgT = 0;
-  G.cur.hopT = 0.3; SFX.clink();
+  G.cur.hopT = 0.3; SFX.snd('waffe_figurenwechsel', 'clink');
   return true;
 }
 function selectWeapon(i) {
@@ -6112,6 +6281,7 @@ function selectWeapon(i) {
   if ((t.ammo[i] <= 0 && !(WEAPONS[i].id === 'switch' && G.switchOpen)) || weaponLocked(i)) return false;
   if (G.rope && G.rope.state === 'attached' && !(WEAPONS[i].ropeOk || WEAPONS[i].id === 'rope')) return false;
   if (WEAPONS[i].id !== 'switch') G.prevWeapon = i;
+  if (G.weapon !== i && isLocalTurn() && !t.cpu && !sndPlay('ui_waffe_waehlen', {v: 0.7})) RAW_SFX.clink();
   G.weapon = i;
   G.homeTgt = null;
   if (WEAPONS[i].target) G.tgt = {x: G.cur.x + G.cur.facing * 160, y: G.cur.y - 80};
@@ -6131,15 +6301,16 @@ function fire(power) {
   if (w.id === 'firearrow') {
     const dx = u.facing * Math.cos(u.aim), dy = -Math.sin(u.aim), sp = Math.max(0.1, power) * MAXV * 0.95;
     projs.push({type: 'firearrow', x: u.x + dx * 12, y: u.y - 3 + dy * 12, vx: dx * sp, vy: dy * sp, owner: u, age: 0, ang: Math.atan2(dy, dx), rest: false});
-    SFX.whoosh(); finishShot(3);
+    SFX.snd('waffe_bogen_sehne', 'whoosh'); finishShot(3);
   } else if (w.id === 'homing') {
     if (!G.homeTgt) return;
     projs.push(makeProj(u, 'homing', u.facing, u.aim, Math.max(0.08, power)));
-    SFX.launch();
+    SFX.snd('waffe_bazooka_abschuss', 'launch');
     finishShot(3);
   } else if (['bazooka', 'grenade', 'cluster', 'mortar', 'molotov'].includes(w.id)) {
     projs.push(makeProj(u, w.id, u.facing, u.aim, Math.max(0.08, power)));
-    SFX.launch();
+    SFX.snd(w.id === 'bazooka' ? 'waffe_bazooka_abschuss' : w.id === 'mortar' ? 'waffe_moerser_abschuss' : 'waffe_granate_wurf', 'launch');
+    if (w.id === 'mortar') SFX.snd('waffe_moerser_pfeifen', null, {d: 0.9, v: 0.6});
     finishShot(3);
   } else if (w.id === 'tommygun') {
     G.tommyT = TOMMY_T; G.tommyAcc = TOMMY_RATE; G.fired = true; G.canFire = false; G.charging = false; G.retreat = -1;
@@ -6147,12 +6318,12 @@ function fire(power) {
     const dx = u.facing * Math.cos(u.aim), dy = -Math.sin(u.aim);
     projs.push({type: 'torpedo', x: u.x + dx * 14, y: u.y - 2 + dy * 14, vx: dx * TORPEDO_V, vy: dy * TORPEDO_V, contact: true, nograv: true, sub: true,
       r: 46, dmg: 48, owner: u, age: 0, rest: false});
-    SFX.launch(); finishShot(3);
+    SFX.snd('waffe_torpedo_abschuss', 'launch'); finishShot(3);
   } else if (w.id === 'drillmine') {
     const m = {type: 'drillmine', mode: 'drop', x: u.x + u.facing * 8, y: u.y, vx: u.facing * 50, vy: -90, bounce: true, e: 0.2, fr: 0.55,
       r: 58, dmg: 55, owner: u, age: 0, rest: false, dfuse: 5, dep: 0};
     projs.push(m); G.dmine = m; G.fired = true; G.canFire = false; G.charging = false; G.retreat = -1;
-    SFX.bounce(); SFX.beep();
+    SFX.snd('waffe_mine_legen', 'bounce'); SFX.snd('~waffe_mine_legen', 'beep');
   } else if (w.id === 'shotgun') {
     shotgun(u);
     G.shots--; G.fired = true;
@@ -6167,7 +6338,7 @@ function fire(power) {
     // Bohrer: bohrt sich in Zielrichtung (gerade oder schräg) durchs Gelände, Leertaste stoppt
     u.aim = Math.max(-BORER_MAX, Math.min(BORER_MAX, u.aim));
     if (!borerRock(u, {x: u.facing * Math.cos(u.aim), y: -Math.sin(u.aim)}, 6, 24)) {   // nur, wenn die Spitze am Fels ansetzt
-      texts.push({x: u.x, y: u.y - 30, text: 'Kein Fels zum Bohren!', color: '#fca5a5', t: 1.3}); SFX.clink(); return;
+      texts.push({x: u.x, y: u.y - 30, text: 'Kein Fels zum Bohren!', color: '#fca5a5', t: 1.3}); SFX.snd('waffe_bohrer_kein_fels', 'clink'); return;
     }
     G.borerT = 4.5; G.borerAir = 0; G.borerAge = 0; G.borerAcc = 0; G.borerDir = {x: u.facing * Math.cos(u.aim), y: -Math.sin(u.aim)};
     G.fired = true; G.canFire = false; G.charging = false; G.retreat = -1;
@@ -6186,25 +6357,25 @@ function fire(power) {
       age: 0, life: 9, fuel: 7, owner: u, r: 55, dmg: 65, team: u.team, anim: 0};
     projs.push(sh);
     G.sheep = sh; G.fired = true; G.canFire = false; G.charging = false; G.retreat = -1;
-    SFX.baa();
+    SFX.snd('waffe_schaf_maeh', 'baa');
   } else if (w.id === 'mine') {
     mines.push({x: u.x + u.facing * 8, y: u.y, vx: u.facing * 40, vy: -70, onGround: false, armT: 1.5, trig: -1, gone: false});
-    SFX.bounce();
+    SFX.snd('waffe_mine_legen', 'bounce');
     finishShot(3);
   } else if (w.id === 'drill') {
     G.drillT = 2.6; G.drillAge = 0; G.fired = true; G.canFire = false; G.charging = false; G.retreat = -1;
   } else if (w.id === 'quake') {
-    G.quakeT = 3; SFX.rumble(); finishShot(3.4);
+    G.quakeT = 3; SFX.snd('waffe_erdbeben', 'rumble'); finishShot(3.4);
     G.banner = 'ERDBEBEN!'; G.bannerT = 1.5;
   } else if (w.id === 'skip') {
-    finishShot(0);
+    SFX.snd('waffe_aussetzen'); finishShot(0);
   } else if (w.id === 'flamer') {
     G.flameT = 2.4; G.flameAge = 0; G.flameAcc = 0; G.fired = true; G.canFire = false; G.charging = false; G.retreat = -1;
-    SFX.burn(); SFX.whoosh();
+    SFX.snd('~waffe_flammenwerfer_loop', 'burn'); SFX.snd('~waffe_flammenwerfer_loop', 'whoosh');
   } else if (w.id === 'boomerang') {
     // Munition nur beim ersten Wurf des Zugs – danach beliebig oft, bis die Zeit um ist
     G.boomProj = makeBoomerang(u, Math.max(0.08, power));
-    projs.push(G.boomProj); SFX.whoosh();
+    projs.push(G.boomProj); SFX.snd('waffe_granate_wurf', 'whoosh');
     G.fired = true; G.canFire = false; G.charging = false; G.retreat = -1;
     if (!G.boomUsed) { G.boomUsed = true; useAmmo(); }
     return;
@@ -6212,7 +6383,7 @@ function fire(power) {
   useAmmo();
 }
 function batSwing(u) {
-  G.swingT = 0.3; SFX.whoosh();
+  G.swingT = 0.3; SFX.snd(WEAPONS[G.weapon].id === 'kick' ? 'waffe_tritt' : 'waffe_schlaeger_schwung', 'whoosh');
   const dx = u.facing * Math.cos(u.aim), dy = -Math.sin(u.aim);
   let hit = false;
   for (const v of units) {
@@ -6228,7 +6399,7 @@ function batSwing(u) {
     }
   }
   for (const pm of pumps) if (!pm.broken && (pm.x - u.x) * u.facing > -6 && (pm.x - u.x) * u.facing < 34 && Math.abs(pm.y - 10 - u.y) < 24) breakPump(pm, false);
-  if (hit) { SFX.bat(); cam.shake = 9; texts.push({x: u.x + u.facing * 22, y: u.y - 32, text: 'BONK!', color: '#fde68a', t: 1.1}); }
+  if (hit) { SFX.snd('waffe_schlaeger_treffer', 'bat'); cam.shake = 9; texts.push({x: u.x + u.facing * 22, y: u.y - 32, text: 'BONK!', color: '#fde68a', t: 1.1}); }
 }
 
 // Bohrer: Figur wird in Bohrrichtung mitgezogen, vorne wird ein Tunnel freigefräst
@@ -6246,7 +6417,7 @@ function borerStep(dt) {
   while (G.borerAcc > 0.05) {
     G.borerAcc -= 0.05;
     carve(u.x + d.x * 9, u.y - 1 + d.y * 9, 11.5);
-    SFX.drill();
+    SFX.snd('~waffe_bohrer_loop', 'drill');
     for (let i = 0; i < 2; i++) parts.push({x: u.x + d.x * 14, y: u.y + d.y * 14, vx: -d.x * 80 + (Math.random() - 0.5) * 120, vy: -d.y * 80 - 40 - Math.random() * 80, life: 0.45, max: 0.45, size: 2, color: Math.random() < 0.7 ? '#6b4423' : '#a8a29e', grav: true});
   }
   const nx = u.x + d.x * BORER_V * dt, ny = u.y + d.y * BORER_V * dt;
@@ -6257,7 +6428,7 @@ function borerStep(dt) {
   if (u.x < 8 || u.x > W - 8 || u.y < -200 || u.y > waterY - 4) G.borerT = 0;
   if (G.borerT <= 0) borerStop();
 }
-function borerStop() { G.borerT = 0; G.retreat = 1.5; SFX.bounce(); const u = G.cur; if (u) { u.onGround = false; u.vx = 0; u.vy = 0; } }
+function borerStop() { G.borerT = 0; G.retreat = 1.5; SFX.snd('~waffe_bohrer_loop', 'bounce'); const u = G.cur; if (u) { u.onGround = false; u.vx = 0; u.vy = 0; } }
 // Scharfschützengewehr: Sofortschuss über große Distanz, Schaden steigt mit der Entfernung
 const SNIPER_RANGE = 2200;
 function sniperRay(u, facing, angle) {
@@ -6276,7 +6447,7 @@ const sniperDmg = dist => Math.round(Math.min(95, 10 + dist * 0.055));
 function sniper(u) {
   const dx = u.facing * Math.cos(u.aim), dy = -Math.sin(u.aim), r = sniperRay(u, u.facing, u.aim);
   tracers.push({x1: u.x + dx * 12, y1: u.y - 2 + dy * 12, x2: r.x, y2: r.y, t: 0.35});
-  SFX.shot(); SFX.zap(); cam.shake = Math.min(18, cam.shake + 3);
+  SFX.snd('waffe_scharfschuetze_schuss', 'shot'); SFX.snd('~waffe_scharfschuetze_schuss', 'zap'); SFX.snd('waffe_scharfschuetze_repetieren', null, {d: 0.9}); cam.shake = Math.min(18, cam.shake + 3);
   if (r.pump) { breakPump(r.pump, false); return; }
   if (r.v) {
     const dist = Math.hypot(r.v.x - u.x, r.v.y - u.y), dmg = sniperDmg(dist);
@@ -6303,7 +6474,7 @@ function taserRay(u, facing, angle) {
 function taser(u) {
   const r = taserRay(u, u.facing, u.aim), dx = u.facing * Math.cos(u.aim), dy = -Math.sin(u.aim);
   tracers.push({x1: u.x + dx * 12, y1: u.y - 2 + dy * 12, x2: r.x, y2: r.y, t: 0.3, zap: true});
-  SFX.zap();
+  SFX.snd('waffe_taser', 'zap');
   const wetHit = puddleAt(r.x, r.y) || (r.v && puddleOf(r.v));
   if (wetHit) electrify(wetHit, 10);
   if (!r.v) { if (!wetHit) texts.push({x: r.x, y: r.y - 16, text: 'daneben', color: '#93c5fd', t: 0.9}); return; }
@@ -6342,7 +6513,7 @@ function berserkReload() {
 }
 // Tritt: Nahkampf, schubst die Figur nur ein kleines Stück weiter (kein Rollen)
 function kick(u) {
-  G.swingT = 0.3; SFX.whoosh();
+  G.swingT = 0.3; SFX.snd(WEAPONS[G.weapon].id === 'kick' ? 'waffe_tritt' : 'waffe_schlaeger_schwung', 'whoosh');
   let hit = false;
   for (const v of units) {
     if (!v.alive || v === u || v.drowned || v.grabbed) continue;
@@ -6355,16 +6526,16 @@ function kick(u) {
     }
   }
   for (const pm of pumps) if (!pm.broken && (pm.x - u.x) * u.facing > -4 && (pm.x - u.x) * u.facing < 28 && Math.abs(pm.y - 10 - u.y) < 22) breakPump(pm, false);
-  if (hit) { SFX.slap(); cam.shake = Math.min(18, cam.shake + 3); texts.push({x: u.x + u.facing * 18, y: u.y - 30, text: 'TRITT!', color: '#fde68a', t: 1}); }
+  if (hit) { SFX.snd('~figur_treffer', 'slap'); cam.shake = Math.min(18, cam.shake + 3); texts.push({x: u.x + u.facing * 18, y: u.y - 30, text: 'TRITT!', color: '#fde68a', t: 1}); }
 }
 // Fallschirm: wie das Seil – verbraucht keinen Zug, danach darf noch eine Waffe benutzt werden
 function openChute(u) {
   const t = curTeam();
   if (!(t.ammo[G.weapon] > 0) || weaponLocked(G.weapon)) return;
   if (G.rope) releaseRope();
-  if (u.onGround) { u.vy = -235; u.vx = u.facing * 135; u.onGround = false; u.y -= 1; SFX.jump(); }
+  if (u.onGround) { u.vy = -235; u.vx = u.facing * 135; u.onGround = false; u.y -= 1; SFX.snd('~waffe_fallschirm_auf', 'jump'); }
   useAmmo(); u.chute = true; u.flip = false; G.moved = true; G.chuteIn = {};
-  SFX.chute(); voice(u, 'whee', 0.4);
+  SFX.snd('waffe_fallschirm_auf', 'chute'); voice(u, 'whee', 0.4);
   texts.push({x: u.x, y: u.y - 46, text: 'Plopp! 🪂', color: '#e0f2fe', t: 1});
 }
 function closeChute(u) { u.chute = false; G.chuteIn = {}; }
@@ -6389,10 +6560,10 @@ function fireTarget() {
     const gy = Math.min(groundBelow(x | 0, Math.max(0, y - 30)), waterY - 2);
     if (w.id === 'w_thunderbird') {
       foes.push({kind: 'thunderbird', x: near ? near.x : x, y: near ? near.y : gy - UR, t: 0, dir: x < u.x ? 1 : -1, a: 620, life: TB_END, hit: new Map(), target: near || null, force: true});
-      G.banner = '⚡🦅 Der Donnervogel folgt deinem Ruf!'; G.bannerT = 2; SFX.thunder(); setTimeout(() => SFX.screech(), 250);
+      G.banner = '⚡🦅 Der Donnervogel folgt deinem Ruf!'; G.bannerT = 2; SFX.snd('waffe_donnervogel', 'thunder'); setTimeout(() => SFX.snd('~waffe_donnervogel', 'screech'), 250);
     } else if (w.id === 'w_hellhand') {
       foes.push({kind: 'hellhand', x: near ? near.x : x, y: near ? Math.min(groundBelow(near.x, near.y - 4), waterY - 2) : gy, t: 0, dir: 1, a: 0, life: HH_END, hit: new Map(), target: near || null, force: true});
-      G.banner = '✋ Die Hölle öffnet sich!'; G.bannerT = 2; SFX.rumble(); SFX.squish();
+      G.banner = '✋ Die Hölle öffnet sich!'; G.bannerT = 2; SFX.snd('waffe_hoellenhand', 'rumble'); SFX.snd('~waffe_hoellenhand', 'squish');
     } else if (w.id === 'w_tentacle') {
       startTrap('tentacle', x, gy, x < u.x ? 1 : -1);
     }
@@ -6403,30 +6574,30 @@ function fireTarget() {
     startRecording();
     for (let i = 0; i < 5; i++) projs.push({type: 'missile', x: x + (i - 2) * 34 - wind * 120, y: cam.y - 150 - i * 45, vx: 0, vy: 260,
       contact: true, wind: true, r: 30, dmg: 28, owner: null, age: 1, rest: false});
-    SFX.plane(); useAmmo(); finishShot(3);
+    SFX.snd('waffe_luftschlag_flugzeug', 'plane'); SFX.snd('waffe_bombe_fallen', null, {d: 1.1, v: 0.8}); useAmmo(); finishShot(3);
   } else if (w.id === 'homing') {
     // Schritt 1: Zielpunkt merken – abgefeuert wird danach wie mit der Bazooka
     G.homeTgt = {x, y}; u.facing = x >= u.x ? 1 : -1; G.charging = false;
-    SFX.clink(); texts.push({x, y: y - 22, text: '🎯 Ziel erfasst', color: '#93c5fd', t: 1.1});
+    SFX.snd('waffe_lenkrakete_zielerfasst', 'clink'); texts.push({x, y: y - 22, text: '🎯 Ziel erfasst', color: '#93c5fd', t: 1.1});
   } else if (w.id === 'megabomb') {
     startRecording();
     projs.push({type: 'megabomb', x, y: Math.min(cam.y - 120, y - 400), vx: 0, vy: 120, contact: true, r: 110, dmg: 95, owner: null, age: 1, rest: false});
-    SFX.whistle(); useAmmo(); finishShot(3);
+    SFX.snd('waffe_bombe_fallen', 'whistle'); useAmmo(); finishShot(3);
   } else if (w.id === 'girder') {
     const a = G.gAng || 0;
-    if (!girderFits(x, y, a) || Math.hypot(x - u.x, y - u.y) > 340) { SFX.hurt(); texts.push({x, y: y - 16, text: 'Passt hier nicht', color: '#f87171', t: 1}); return; }
+    if (!girderFits(x, y, a) || Math.hypot(x - u.x, y - u.y) > 340) { SFX.snd('ui_fehler', 'hurt'); texts.push({x, y: y - 16, text: 'Passt hier nicht', color: '#f87171', t: 1}); return; }
     startRecording(); placeGirder(x, y, a); useAmmo(); finishShot(3);
   } else if (w.id === 'buddha') {
     startRecording(); startBuddha(x); useAmmo(); finishShot(3);
     G.banner = 'OMMM …'; G.bannerT = 1.4;
   } else if (w.id === 'teleport') {
-    if (x < 10 || x > W - 10 || y < 10 || y > waterY - 15 || hitsUnit(x, y)) { SFX.hurt(); return; }
+    if (x < 10 || x > W - 10 || y < 10 || y > waterY - 15 || hitsUnit(x, y)) { SFX.snd('ui_fehler', 'hurt'); return; }
     for (let i = 0; i < 20; i++) parts.push({x: u.x, y: u.y, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, life: 0.6, max: 0.6, size: 3, color: '#c4b5fd'});
     poofFx(u.x, u.y);
     u.x = x; u.y = y; u.onGround = false; u.vx = 0; u.vy = 0;
     for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; parts.push({x: x + Math.cos(a) * 22, y: y + Math.sin(a) * 22, vx: -Math.cos(a) * 70, vy: -Math.sin(a) * 70, life: 0.45, max: 0.45, size: 2.6, color: '#c4b5fd'}); }
     texts.push({x, y: y - 30, text: '*PLOPP*', color: '#c4b5fd', t: 1});
-    SFX.tele(); useAmmo(); finishShot(1.5);
+    SFX.snd('waffe_teleport', 'tele'); useAmmo(); finishShot(1.5);
   }
 }
 
@@ -6447,7 +6618,7 @@ function tommyStep(dt) {
       if (solid(x, y) || x < 0 || x > W || y > waterY) break;
     }
     tracers.push({x1: u.x + dx * 16, y1: u.y - 2 + dy * 16, x2: x, y2: y, t: 0.07});
-    SFX.shot();
+    SFX.snd('waffe_tommygun_schuss', 'shot', {gap: 30});
     if (hit) {
       recEv({t: 'hit'}); damage(hit, TOMMY_DMG);
       hit.vx += dx * 45; hit.vy += Math.min(0, dy * 45) - 25; if (hit.onGround) { hit.onGround = false; hit.y -= 1; }
@@ -6464,18 +6635,18 @@ const TORPEDO_V = 470, DMINE_V = 70, DMINE_MAX = 300;   // Bohrmine: bohrt bis 3
 function dmineStep(p, dt) {
   if (p.mode === 'drop') {
     p.dfuse = Math.max(0, 5 - p.age);
-    if (p.age >= 5 && (p.rest || solid(p.x, p.y + 6))) { p.mode = 'drill'; p.vx = p.vy = 0; p.rest = false; p.y0 = p.y; SFX.drill(); }
+    if (p.age >= 5 && (p.rest || solid(p.x, p.y + 6))) { p.mode = 'drill'; p.vx = p.vy = 0; p.rest = false; p.y0 = p.y; SFX.snd('~waffe_bohrmine_bohren_loop', 'drill'); }
     return false;
   }
   if (p.mode === 'drill') {
     const d = DMINE_V * dt; p.y += d; p.dep = p.y - p.y0;
     p.drillAcc = (p.drillAcc || 0) + d;
-    if (p.drillAcc >= 5) { p.drillAcc = 0; carve(p.x, p.y - 2, 8); if (Math.random() < 0.5) SFX.drill(); }
+    if (p.drillAcc >= 5) { p.drillAcc = 0; carve(p.x, p.y - 2, 8); if (Math.random() < 0.5) SFX.snd('~waffe_bohrmine_bohren_loop', 'drill'); }
     if (Math.random() < dt * 25) parts.push({x: p.x + (Math.random() - 0.5) * 10, y: p.y0 - 2, vx: (Math.random() - 0.5) * 60, vy: -60 - Math.random() * 60, life: 0.5, max: 0.5, size: 2, color: 'rgba(150,120,90,.9)', grav: true});
     if (p.dep > 10 && !solid(p.x, p.y + 7) && !solid(p.x, p.y + 12)) {   // in eine Höhle durchgebrochen → fällt hinein
-      p.mode = 'cave'; carve(p.x, p.y + 4, 9); p.vx = 0; p.vy = 30; p.rest = false; SFX.clink();
+      p.mode = 'cave'; carve(p.x, p.y + 4, 9); p.vx = 0; p.vy = 30; p.rest = false; SFX.snd('waffe_bohrmine_durchbruch', 'clink');
       for (let k = 0; k < 10; k++) parts.push({x: p.x + (Math.random() - 0.5) * 14, y: p.y + 6, vx: (Math.random() - 0.5) * 50, vy: Math.random() * 40, life: 0.8, max: 0.8, size: 2, color: 'rgba(150,120,90,.9)', grav: true});
-    } else if (p.dep >= DMINE_MAX || p.y > waterY - 6 || p.y > H - 12) { p.mode = 'buried'; SFX.clink(); }
+    } else if (p.dep >= DMINE_MAX || p.y > waterY - 6 || p.y > H - 12) { p.mode = 'buried'; SFX.snd('waffe_mine_scharf', 'clink'); }
     return true;
   }
   if (p.mode === 'cave') {   // normale Physik bis sie auf dem Höhlenboden liegt
@@ -6490,7 +6661,7 @@ function dmineBoom() {
   if (!m || !projs.includes(m)) return;
   projs = projs.filter(p => p !== m);
   startRecording();
-  explode(m.x, m.y, m.r, m.dmg); SFX.boom(true); cam.shake = Math.min(18, cam.shake + 10);
+  SFX.snd('waffe_bohrmine_fernzuendung'); explode(m.x, m.y, m.r, m.dmg); SFX.snd('~waffe_explosion_mittel', 'boom', {a: [true]}); cam.shake = Math.min(18, cam.shake + 10);
   if (G.phase === 'turn' && G.retreat < 0) finishShot(3);
 }
 function shotgun(u) {
@@ -6504,7 +6675,7 @@ function shotgun(u) {
     if (solid(x, y) || x < 0 || x > W || y > waterY) break;
   }
   tracers.push({x1: u.x + dx * 12, y1: u.y - 2 + dy * 12, x2: x, y2: y, t: 0.25});
-  SFX.shot();
+  SFX.snd('waffe_schrotflinte_schuss', 'shot'); if (G.canFire) SFX.snd('waffe_schrotflinte_repetieren', null, {d: 0.5});
   if (hit) {
     recEv({t: 'hit'});
     damage(hit, 25);
@@ -6539,7 +6710,7 @@ function spawnCrate() {
         return pool[0].id;
       })(), sway: Math.random() * 6};
     if (c.type === 'trap') c.trap = TRAPS[(Math.random() * TRAPS.length) | 0];
-    crates.push(c); SFX.chute();
+    crates.push(c); SFX.snd('~welt_kiste_fallschirm', 'chute');
     return c;
   }
   return null;
@@ -6557,7 +6728,8 @@ function physCrate(c, dt) {
     if (!hitsCirc(nx, c.y, 7)) c.x = nx;
     const ny = c.y + c.vy * dt / steps;
     if (hitsCirc(c.x, ny, 7)) {
-      if (c.fast && c.vy > 400) { SFX.thud(); cam.shake = Math.min(18, cam.shake + 4); for (let k = 0; k < 10; k++) parts.push({x: c.x + (Math.random() - 0.5) * 16, y: c.y + 7, vx: (Math.random() - 0.5) * 140, vy: -30 - Math.random() * 90, life: 0.5, max: 0.5, size: 2 + Math.random() * 2, color: 'rgba(160,140,120,.8)', grav: true}); }
+      if (c.vy > 60) SFX.snd('welt_kiste_landet', null, {v: c.fast ? 1 : 0.6});
+      if (c.fast && c.vy > 400) { SFX.snd('~welt_kiste_landet', 'thud'); cam.shake = Math.min(18, cam.shake + 4); for (let k = 0; k < 10; k++) parts.push({x: c.x + (Math.random() - 0.5) * 16, y: c.y + 7, vx: (Math.random() - 0.5) * 140, vy: -30 - Math.random() * 90, life: 0.5, max: 0.5, size: 2 + Math.random() * 2, color: 'rgba(160,140,120,.8)', grav: true}); }
       c.onGround = true; c.para = false; c.vy = 0; c.fast = false; break;
     }
     c.y = ny;
@@ -6568,7 +6740,7 @@ function physCrate(c, dt) {
 function pickCrate(c, u) {
   const t = teams.find(t => t.idx === u.team);
   if (c.type === 'trap') { triggerTrap(c, u); return; }
-  c.gone = true; SFX.pick();
+  c.gone = true; SFX.snd(c.type === 'health' ? 'welt_kiste_leben' : 'welt_kiste_waffe', 'pick');
   if (G && G.ms) missionOnCrate(u);
   if (c.type === 'berserk') { grantBerserk(u); return; }
   if (c.type === 'health') {
@@ -6596,7 +6768,7 @@ function grantWeapon(t, id, x, y, prefix = '') {
   const wi = WI[id], add = ['cluster', 'mine', 'molotov', 'mortar'].includes(id) ? 2 : 1;
   if (t.ammo[wi] !== Infinity) t.ammo[wi] += add;
   texts.push({x, y, text: `${prefix}+${add} ${WEAPONS[wi].icon} ${WEAPONS[wi].name}`, color: WEAPONS[wi].hidden ? '#f0abfc' : '#fde68a', t: WEAPONS[wi].hidden ? 3 : 2.2, big: !!WEAPONS[wi].hidden || !!prefix});
-  if (WEAPONS[wi].hidden && G) { G.banner = `✨ ${t.name} hat eine Geheimwaffe gefunden: ${WEAPONS[wi].icon} ${WEAPONS[wi].name.replace(' (Geheimwaffe)', '')}!`; G.bannerT = 3; SFX.fanfare(); }
+  if (WEAPONS[wi].hidden && G) { G.banner = `✨ ${t.name} hat eine Geheimwaffe gefunden: ${WEAPONS[wi].icon} ${WEAPONS[wi].name.replace(' (Geheimwaffe)', '')}!`; G.bannerT = 3; SFX.snd('welt_kiste_geheimwaffe', 'fanfare'); }
   return wi;
 }
 function updateCrates(dt) {
@@ -6610,7 +6782,7 @@ function updateCrates(dt) {
     }
   }
   let b;
-  while ((b = crates.find(c => c.boom && !c.gone))) { b.gone = true; explode(b.x, b.y, 40, 32); }
+  while ((b = crates.find(c => c.boom && !c.gone))) { b.gone = true; SFX.snd('welt_kiste_explodiert'); explode(b.x, b.y, 40, 32); }
   crates = crates.filter(c => !c.gone);
 }
 
@@ -6627,7 +6799,7 @@ function checkDeaths(dt) {
     if (before > DEATH_ANIM && u.deathT <= DEATH_ANIM) { voice(u, 'bye', 0); SFX.fuse(); }
     if (u.deathT <= 0) {
       u.deathT = 0; u.alive = false; u.slide = false; u.sliding = false;
-      recEv({t: 'kill', i: units.indexOf(u)});
+      recEv({t: 'kill', i: units.indexOf(u)}); SFX.snd('figur_tod_puff', null, {d: 0.1});
       texts.push({x: u.x, y: u.y - 34, text: u.name + ' ist raus', color: '#e5e7eb', t: 2});
       explode(u.x, u.y, 28, 16);
     }
@@ -6661,7 +6833,7 @@ function unitBumps(dt) {
         const dmg = Math.min(12, Math.round(vrel / 55));
         damage(t, dmg); if (dmg > 4) damage(m, Math.round(dmg / 3));
         a.bumpT = b.bumpT = 0.25;
-        SFX.thud(); voice(t, 'whee', 0.5);
+        SFX.snd('figur_landung', 'thud'); voice(t, 'whee', 0.5);
         texts.push({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 22, text: ['RUMMS!', 'BONK!', 'Strike!', 'Kegeln!'][(Math.random() * 4) | 0], color: '#fde68a', t: 0.9});
         for (let k = 0; k < 8; k++) parts.push({x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, vx: (Math.random() - 0.5) * 160, vy: (Math.random() - 0.5) * 160, life: 0.35, max: 0.35, size: 2.2, color: '#fff7d6'});
       }
@@ -6793,7 +6965,7 @@ function update(dt, inp) {
     if (p.type === 'dynamite' && Math.random() < 0.5) parts.push({x: p.x + 4, y: p.y - 9, vx: (Math.random() - 0.5) * 60, vy: -40 - Math.random() * 40, life: 0.3, max: 0.3, size: 2, color: '#ffd23f'});
     if (p.type === 'kitty' && Math.random() < dt * 0.8) SFX.meow();
     if ((p.type === 'grenade' || p.type === 'cluster' || p.type === 'dynamite') && p.fuse !== undefined) {
-      const s = Math.ceil(p.fuse); if (s !== p.lastSec) { p.lastSec = s; if (p.age > 0.1) SFX.tick(); }
+      const s = Math.ceil(p.fuse); if (s !== p.lastSec) { p.lastSec = s; if (p.age > 0.1) SFX.snd('waffe_zuender_tick', 'tick'); }
     }
     if (res) { projs.splice(i, 1); resolveProj(p, res); if (p === G.dmine) { G.dmine = null; if (G.phase === 'turn' && G.retreat < 0) finishShot(3); } }
   }
@@ -6825,9 +6997,9 @@ function update(dt, inp) {
     else if (G.drillT > 0) { G.drillT -= dt; G.drillAge += dt; drillStep(dt); if (G.drillT <= 0) G.retreat = 1.5; }
     else if (G.borerT > 0) { G.borerT -= dt; G.borerAge += dt; borerStep(dt); }
     else if (G.flameT > 0) { G.flameT -= dt; G.flameAge += dt; flameStep(dt); if (G.flameT <= 0) { G.flameT = 0; G.retreat = 3; } }
-    else if (G.tommyT > 0) { G.tommyT -= dt; tommyStep(dt); if (G.tommyT <= 0) { G.tommyT = 0; G.retreat = 3; } }
+    else if (G.tommyT > 0) { G.tommyT -= dt; tommyStep(dt); if (G.tommyT <= 0) { G.tommyT = 0; G.retreat = 3; SFX.snd('waffe_huelse_klimpern', null, {d: 0.15}); } }
     else {
-      if (G.retreat < 0) { if (!DBG.freeze) G.turnTime -= dt; if (G.turnTime <= 0) { G.turnTime = 0; G.phase = 'settle'; G.charging = false; } }
+      if (G.retreat < 0) { const tt0 = G.turnTime; if (!DBG.freeze) G.turnTime -= dt; if (G.turnTime > 0 && G.turnTime < 5 && Math.ceil(G.turnTime) !== Math.ceil(tt0)) SFX.snd('ui_zeit_tick', null, {v: 0.7}); if (G.turnTime <= 0) { G.turnTime = 0; G.phase = 'settle'; G.charging = false; SFX.snd('ui_zeit_um', null, {v: 0.8}); } }
       else if (G.berserk && G.berserk.u === G.cur && G.berserk.left > 0 && G.cur.alive) berserkReload();   // Berserker: gleich die nächste Waffe
       else { G.retreat -= dt; if (G.retreat <= 0) G.phase = 'settle'; }
     }
@@ -6951,7 +7123,7 @@ function replayTitle(R) {
   return `${prefix}${sh.name} erledigt ${list}!`;
 }
 function startReplay(R, next) {
-  klog('replay', 'Wiederholung startet');
+  klog('replay', 'Wiederholung startet'); sndPlay('ui_replay_start', {v: 0.8});
   const imp = R.events.filter(e => e.t === 'boom' || e.t === 'hit' || e.t === 'kill').map(e => e.f);
   const kills = R.events.filter(e => e.t === 'kill').map(e => e.f);
   const first = imp.length ? Math.min(...imp) : 0;
@@ -7059,7 +7231,7 @@ function shootRope(u) {
   const dx = u.facing * Math.cos(u.aim), dy = -Math.sin(u.aim);
   G.rope = {state: 'fly', hx: u.x, hy: u.y - 2, dx, dy, dist: 0, anchors: [], L: 0};
   G.moved = true;
-  SFX.ropeShot();
+  SFX.snd('waffe_seil_schuss', 'ropeShot');
 }
 function ropeHookStep(dt) {
   const R = G.rope, u = G.cur, sp = 1500 * dt, n = Math.ceil(sp / 3);
@@ -7071,12 +7243,12 @@ function ropeHookStep(dt) {
       R.anchors = [{x: R.hx, y: R.hy}];
       R.L = Math.max(18, Math.min(ROPE_MAX, Math.hypot(u.x - R.hx, u.y - R.hy)));
       u.onGround = false; u.knocked = false;
-      SFX.clink();
+      SFX.snd('waffe_seil_haken', 'clink');
       for (let k = 0; k < 6; k++) parts.push({x: R.hx, y: R.hy, vx: (Math.random() - 0.5) * 90, vy: (Math.random() - 0.5) * 90, life: 0.3, max: 0.3, size: 1.6, color: '#e5e7eb'});
       return;
     }
     R.hx = nx; R.hy = ny;
-    if (R.dist > ROPE_MAX || ny > waterY || nx < -50 || nx > W + 50) { G.rope = null; SFX.ropeMiss(); return; }
+    if (R.dist > ROPE_MAX || ny > waterY || nx < -50 || nx > W + 50) { G.rope = null; SFX.snd('waffe_seil_fehl', 'ropeMiss'); return; }
   }
 }
 function releaseRope() {
@@ -7117,7 +7289,7 @@ function ropePhys(u, dt) {
         for (let xx = u.x; free && (nx - xx) * f > 0; xx += f * 3) if (solid(xx, ny) || solid(xx, ny - 5)) free = false;
         if (free) {
           u.x = nx; u.y = ny; u.vx = f * 40; u.vy = -70; releaseRope();
-          texts.push({x: u.x, y: u.y - 30, text: 'Hopp!', color: '#e5e7eb', t: 0.7}); SFX.jump();
+          texts.push({x: u.x, y: u.y - 30, text: 'Hopp!', color: '#e5e7eb', t: 0.7}); SFX.snd('figur_sprung', 'jump');
           return;
         }
         break;
@@ -7206,7 +7378,7 @@ function control(dt, inp) {
   }
   if (G.drillT > 0) {
     // Presslufthammer vorzeitig stoppen: Leertaste/Feuer oder Enter
-    if ((inp.firePressed || inp.jump) && G.drillAge > 0.2) { G.drillT = 0; G.retreat = 1.5; SFX.bounce(); }
+    if ((inp.firePressed || inp.jump) && G.drillAge > 0.2) { G.drillT = 0; G.retreat = 1.5; SFX.snd('~waffe_presslufthammer_loop', 'bounce'); }
     return;
   }
   if (!G.fired && !G.charging && !(G.rope && G.rope.state === 'fly')) {
@@ -7257,8 +7429,8 @@ function control(dt, inp) {
   if (!G.charging && u.onGround && !u.webbed) {
     if (inp.left && !inp.right) { if (walk(u, -1, dt)) G.moved = true; }
     else if (inp.right && !inp.left) { if (walk(u, 1, dt)) G.moved = true; }
-    if (inp.jump) { u.vy = -235; u.vx = u.facing * 135; u.onGround = false; u.y -= 1; G.moved = true; SFX.jump(); voice(u, 'hup', 0.2); }
-    else if (inp.flip) { u.vy = -FLIP_V; u.vx = -u.facing * 45; u.onGround = false; u.y -= 1; G.moved = true; SFX.jump(); voice(u, 'hup', 0.2); u.flip = true; }
+    if (inp.jump) { u.vy = -235; u.vx = u.facing * 135; u.onGround = false; u.y -= 1; G.moved = true; SFX.snd('figur_sprung', 'jump'); voice(u, 'hup', 0.2); }
+    else if (inp.flip) { u.vy = -FLIP_V; u.vx = -u.facing * 45; u.onGround = false; u.y -= 1; G.moved = true; SFX.snd('figur_sprung', 'jump'); voice(u, 'hup', 0.2); u.flip = true; }
   }
   if (G.canFire) {
     if (inp.up) u.aim = Math.min(1.5, u.aim + 1.3 * dt);
@@ -8083,7 +8255,8 @@ function gameOver(t, end = {}) {
   const winTeams = !t ? [] : allyMode() ? sideTeams(allyOfTeam(t.idx)) : [t];
   klog('spiel', 'Spielende – Sieger: ' + (winTeams.map(w => w.name).join(' & ') || 'keiner') + (end.reason ? ' (' + end.reason + ')' : ''));
   state = 'over';
-  if (t) { SFX.win(); for (const wt of winTeams) { const w = wt.units.filter(u => u.alive); w.forEach(u => u.winner = true); if (w[0]) setTimeout(() => rawVoice(wt.idx, 'yay'), 500); } }
+  if (!t) SFX.snd('ui_unentschieden');
+  if (t) { SFX.snd('ui_sieg_fanfare', 'win'); for (const wt of winTeams) { const w = wt.units.filter(u => u.alive); w.forEach(u => u.winner = true); if (w[0]) setTimeout(() => rawVoice(wt.idx, 'yay'), 500); } }
   const surv = winTeams.flatMap(wt => wt.units.filter(u => u.alive)).map(u => `${esc(u.name)} (${u.hp})`).join(', ');
   const names = winTeams.map(wt => `<span style="color:${TEAMCOL[wt.idx].c}">${esc(wt.name)}</span>`).join(' & ');
   const title = !t ? 'Unentschieden – alle weg!' : allyMode() ? `🏆 <span style="color:${ALLY_COLS[allyOfTeam(t.idx)]}">${sideLabel(allyOfTeam(t.idx))}</span> gewinnt!` : `🏆 ${names} gewinnt!`;
@@ -8234,7 +8407,7 @@ function syncVolUi() {
 for (const [id, k] of [['volMusic', 'music'], ['volVoice', 'voice'], ['volSfx', 'sfx']]) {
   const r = document.getElementById(id);
   r.oninput = () => { setVol(k, r.value / 100); document.getElementById(id + 'V').textContent = r.value + ' %'; musicTick(); };
-  r.onchange = () => { r.blur(); if (k === 'sfx') SFX.pick(); else if (k === 'voice' && G && G.cur) rawVoice(G.cur.team, 'yay'); };   // Hörprobe
+  r.onchange = () => { r.blur(); if (k === 'sfx') RAW_SFX.snd('ui_klick', 'pick'); else if (k === 'voice' && G && G.cur) rawVoice(G.cur.team, 'yay'); };   // Hörprobe
 }
 document.getElementById('volMute').onchange = (e) => { setMuted(e.target.checked); e.target.blur(); musicTick(); };
 volPanel.addEventListener('pointerdown', e => e.stopPropagation());
@@ -8441,7 +8614,7 @@ function netConnect() {
     NET.ws = null;
     if (NET.room || NET.inGame || state === 'net') {
       // im Raum/Spiel: nicht aufgeben – der Server hält den Platz RECONNECT_S lang frei
-      if (!NET.reconnecting) { NET.reconnecting = true; NET.reconnectUntil = performance.now() + RECONNECT_S * 1000; klog('netz', 'Versuche, die Verbindung wiederherzustellen …'); }
+      if (!NET.reconnecting) { sndPlay('ui_verbindung_weg'); NET.reconnecting = true; NET.reconnectUntil = performance.now() + RECONNECT_S * 1000; klog('netz', 'Versuche, die Verbindung wiederherzustellen …'); }
       if (performance.now() < NET.reconnectUntil) { setStatus('🟠 Verbindung unterbrochen – verbinde neu …'); setTimeout(netConnect, 1000); return; }
       NET.reconnecting = false;
       leaveNetGame(); showLobby('Verbindung zum Server verloren.');
@@ -8541,7 +8714,7 @@ function addChat(m) {
   m.at = performance.now();
   NET.chat.push(m);
   if (NET.chat.length > 100) NET.chat.shift();
-  if (!m.sys && m.id !== NET.myId) { RAW_SFX.tick(); tone(1500, 0.06, 'sine', 0.04, null, 0.06); }
+  if (!m.sys && m.id !== NET.myId && !sndPlay('ui_chat_nachricht')) { RAW_SFX.tick(); tone(1500, 0.06, 'sine', 0.04, null, 0.06); }
   renderChat();
 }
 function renderChat() {
@@ -8621,7 +8794,7 @@ function netMsg(m) {
   }
   else if (m.t === 'hostChanged') {
     NET.hostAwayUntil = 0;
-    klog('netz', `Host-Wechsel: ${m.name} übernimmt (vorher ${m.oldName})`);
+    klog('netz', `Host-Wechsel: ${m.name} übernimmt (vorher ${m.oldName})`); sndPlay('ui_verbindung_weg', {v: 0.7});
     if (m.host === NET.myId) {
       if (NET.inGame || state === 'net') {
         let ok = false;
@@ -8649,6 +8822,7 @@ function netMsg(m) {
   else if (m.t === 'rooms') { NET.rooms = m.rooms; renderRoomList(); }
   else if (m.t === 'joined') { if (m.host) { NET.chat = []; renderChat(); } MENU_MODE = 'room'; NET.role = m.host ? 'host' : 'client'; NET.lastSettings = ''; showPanel('menu'); setMenuMode(); if (m.host) roomSettingsChanged(); }
   else if (m.t === 'roomState') {
+    { const n0 = NET.room && NET.room.members ? NET.room.members.length : -1, n1 = m.room.members ? m.room.members.length : -1; if (n0 >= 0 && n1 > n0) sndPlay('ui_lobby_beitritt'); else if (n0 > 0 && n1 >= 0 && n1 < n0) sndPlay('ui_lobby_verlassen'); }
     NET.room = m.room; try { sessionStorage.setItem('kkInRoom', '1'); } catch (e) {}
     NET.role = m.room.host === NET.myId ? 'host' : 'client';
     if (MENU_MODE === 'room') { setMenuMode(); renderRoom(); applyRoomSettings(); }
@@ -9631,7 +9805,7 @@ function placeTree(x, y, n, k, dir, quiet) {
   treeCanvas(tctx, x, y, n, k, dir); treeMask(x, y, n, k, dir);
   CARVES.push(['t', x, y, n, k, dir]);
   recEv({t: 'tree', x, y, n, k, dir});
-  if (!quiet) { SFX.thud(); cam.shake = Math.min(10, cam.shake + 2); }
+  if (!quiet) { SFX.snd('~sd_baum_waechst', 'thud'); cam.shake = Math.min(10, cam.shake + 2); }
 }
 function spawnSpiderTrees() {
   sptrees = [];
@@ -9648,7 +9822,7 @@ function stepSpiderTrees(dt) {
   for (const t of sptrees) {
     if (t.d > 0) { t.d -= dt; continue; }
     if (!solid(t.x, t.y + 2)) { const g = groundBelow(t.x, t.y); if (g > waterY - 10) { t.gone = true; continue; } t.y = g; }
-    if (t.g < 1) { if (t.g === 0) SFX.rumble(); t.g = Math.min(1, t.g + dt / 2.5); continue; }
+    if (t.g < 1) { if (t.g === 0) SFX.snd('sd_baum_waechst', 'rumble', {gap: 300}); t.g = Math.min(1, t.g + dt / 2.5); continue; }
     if (treeHits(t)) { t.w += dt; if (t.w > 8) t.gone = true; continue; }   // Figur im Weg: warten (sonst steckt sie im Holz)
     placeTree(t.x, t.y, t.n, t.k, t.dir); t.gone = true;
   }

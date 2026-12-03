@@ -1031,3 +1031,15 @@ Telefon/Tablet/Hochformat), tools/lan_touch.py (LAN-Gast steuert per Touch).
 
 ## Startseite aktualisiert (03.12.2026, Teil 75 · v1.3.3 Build 40)
 - `#start`: Merkmal-Leiste `.feat`, neue Knopftexte, `#touchHint` (nur `body.touch`), Text in `initStartScreen()` angepasst. Test: tools/start.py.
+
+## Sounddateien (03.12.2026, Teil 76 · v1.4.0 Build 41)
+- Dateien: `sounds/<gruppe>/kk_<kennung>_<nr>.ogg` (Gruppen waffe, figur, welt, ui, atmo, sd). Liste `SND_FILES` (Kennung → Varianten)
+  steht zwischen `// SND_FILES-BEGIN/END` und wird mit `python3 tools/sounds_manifest.py` neu erzeugt.
+- Abspielen: `sndPlay(id, {v, r, d, gap})` (lokal) bzw. `SFX.snd(id, ersatzSynth, opt)` (geht wie alle SFX als Ereignis an Gäste und
+  ins Replay). `'~id'` = „von dieser Datei/diesem Loop abgedeckt“ → stumm, sonst Ersatz-Synth (z. B. periodische Bohrgeräusche,
+  die jetzt ein Loop übernimmt). Fehlt/lädt die Datei, spielt der alte Synth.
+- Loops: `audioWanted()` ermittelt aus dem Spielzustand (projs, foes, crates, G.*, MAP, wind, G.sd …) was laufen soll,
+  `audioTick()` (alle 100 ms) blendet per `loopTo()` ein/aus. Läuft auf Host und Gästen unabhängig aus dem jeweiligen Zustand.
+- SD-Intros: `sdIntroStep` spielt bei vorhandener Datei nur `sd_<modus>_intro` + `sd_titel_stempel`, sonst die alte Synth-Folge.
+- Pause: Tiefpass `sndLp` zwischen SFXBUS und MASTER. Docker: `.dockerignore` schließt `sounds/**/*.wav|mp3` aus.
+Tests: tools/snd.py (laden, Loops, Zählung Datei/Synth), tools/snd2.py (Waffen-Loops), tools/lan_snd.py (Gast hört Ereignisse + Loops).

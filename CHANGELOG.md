@@ -6,6 +6,22 @@ Schema: **MAJOR.MINOR.PATCH · Build N**
 - Pflege: `KK_VERSION` und `KK_BUILD_NO` oben im Skript von `kraterkrieg.html` + Eintrag hier. Die Anzeige steht unten
   links im Spiel; der Server prüft weiterhin zusätzlich die Prüfsumme (`KK_BUILD`) und fordert veraltete Seiten zum Neuladen auf.
 
+## 1.4.0 · Build 41 – 03.12.2026
+- **Echte Sounds**: 232 OGG-Dateien (181 Kennungen) aus der Soundliste eingebaut – Waffen, Explosionen (3 Größen), Figuren,
+  Kisten, Fallen, Oberfläche, Lobby/Chat und alle Sudden-Death-Spektakel samt Intros, Monstern und Reitern.
+- Varianten (`_1`, `_2`, …) werden zufällig gewählt, nie zweimal dieselbe hintereinander.
+- **Atmosphäre** aus Loops: Welt (9 Welten bzw. Höhle) + Wetter + Tageszeit + Wind (lauter bei starkem Wind), Ufer-Plätschern,
+  im Sudden Death „Wasser steigt“ und der Loop des Spektakels; dazu zufällige Ereignisse (ferner Donner bei Regen, Dämonen,
+  Sturmböen, Eis, Spinnentrippeln, Vulkanblitze).
+- **Dauer-Sounds** solange etwas läuft: Kraft aufladen (Tonhöhe folgt der Kraft), Rakete, Torpedo, Pfeil, Bumerang, Lunte,
+  Bohrmine, Flammenwerfer, Presslufthammer, Bohrer, Feuer, Super-Schaf, Kistenfallschirm, Öl, Ritter, Reiter, Stein-Aal, Rutschen.
+- Neu vertont: Treffer, Röntgen, Mine scharf, Hülsen, Kisten-Explosion, letzte 5 Sekunden + Zeit um, Windwechsel, Wasserstufe,
+  1-LP-Sting, Netz entsteht, Unentschieden, Spielstart, Replay/Zeitlupe, Lobby betreten/verlassen, Verbindung weg, Menü-Klick/-Hover.
+- Pause dämpft den Ton (Tiefpass). Lautstärke wie gehabt über „Effekte“; Stimmen bleiben synthetisch (noch keine Dateien).
+- Ohne Server (Datei direkt geöffnet) oder solange eine Datei noch lädt, spielt der bisherige Synth-Ton.
+- Kurze Effekte und Waffen-Loops werden nach dem ersten Klick im Hintergrund geladen, Atmosphären erst bei Bedarf.
+- Docker: nur OGG-Dateien ins Image (`.dockerignore` schließt WAV/MP3 in `sounds/` aus).
+
 ## 1.3.3 · Build 40 – 03.12.2026
 - Startseite aktualisiert: Merkmale als Leiste (2–8 Teams, über 30 Waffen, zerstörbares Gelände, 6 Sudden-Death-Spektakel,
   CPU-Gegner); „Lokal spielen“ = an einem Gerät/Hot-Seat; „LAN-Mehrspieler“ heißt jetzt „Mehrspieler“ (eigene Geräte, Räume, Chat);

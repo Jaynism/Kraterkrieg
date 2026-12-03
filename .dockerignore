@@ -5,3 +5,6 @@ logs
 *.txt
 *.bat
 *.sh
+sounds/**/*.wav
+sounds/**/*.mp3
+music/**/*.wav
