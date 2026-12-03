@@ -989,3 +989,7 @@ Test: tools/music.py.
   `/music/<name>.mp3` mit `Cache-Control: public, max-age=31536000, immutable`, ETag/Last-Modified (304 bei
   `If-None-Match`), Range/If-Range. **Neuer Track = neuer Dateiname**, sonst behalten Browser ein Jahr lang den alten.
 
+## „Alle auf 1 LP“ bei allen Spektakeln (03.12.2026, Teil 70 · v1.1.2 Build 35)
+- Die Ausnahmeliste `SD_DMG` ist entfernt: Mit Sudden-Death-Art „Alle auf 1 LP + Wasser“ setzt `startSuddenDeath` jetzt
+  immer alle lebenden Figuren auf 1 LP, egal welches Spektakel kommt; der Hinweis steht in jeder Eröffnung. Test: tools/onehp.py.
+

@@ -6,6 +6,10 @@ Schema: **MAJOR.MINOR.PATCH · Build N**
 - Pflege: `KK_VERSION` und `KK_BUILD_NO` oben im Skript von `kraterkrieg.html` + Eintrag hier. Die Anzeige steht unten
   links im Spiel; der Server prüft weiterhin zusätzlich die Prüfsumme (`KK_BUILD`) und fordert veraltete Seiten zum Neuladen auf.
 
+## 1.1.2 · Build 35 – 03.12.2026
+- „Alle auf 1 LP + Wasser“ gilt jetzt bei jedem Sudden-Death-Spektakel (vorher nicht bei Gewitter, Blutregen,
+  Vulkanausbruch, Die Tiefe erwacht und Spinnenwald). Der Hinweis „Alle Figuren haben nur noch 1 LP!“ erscheint in jeder Eröffnung.
+
 ## 1.1.1 · Build 34 – 03.12.2026
 - Musik wird ein Jahr im Browser zwischengespeichert (`Cache-Control: immutable`) und hat eine Prüfmarke (ETag → 304);
   Dateiname mit Versionsnummer (`music/menu-wildcanyon-1.mp3`) – ein neuer Track bekommt einen neuen Namen.

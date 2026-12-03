@@ -348,7 +348,7 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 // Version dieser Seite – der Server setzt hier beim Ausliefern eine Prüfsumme ein und lädt veraltete Seiten neu
 const KK_BUILD = '__KK_BUILD__';   // Prüfsumme, setzt der Server beim Ausliefern ein (Erkennung veralteter Seiten)
 // Versionsnummer: bei jeder Änderung hochzählen (siehe CHANGELOG.md) – MAJOR.MINOR.PATCH, Build = laufende Nummer
-const KK_VERSION = '1.1.1', KK_BUILD_NO = 34;
+const KK_VERSION = '1.1.2', KK_BUILD_NO = 35;
 try { const bt = document.getElementById('buildTag'); bt.textContent = `v${KK_VERSION} · Build ${KK_BUILD_NO}` + (KK_BUILD.startsWith('__') ? ' · lokal' : ''); } catch (e) {}
 const NAME_MAX = 36;   // Spieler-, Team- und Raumnamen
 const KLOG = {buf: [], max: 5000, t0: Date.now(), prev: null, dirty: false, frames: 0, lastFrame: 0, hitch: 0};
@@ -5569,7 +5569,6 @@ function sideLabel(side) { return allyMode() ? `Allianz ${ALLY_NAMES[side] || '?
 // ============================================================ Sudden-Death-Eröffnung (Kino-Intro je Szenario)
 // Läuft ~4,6 s, das Spiel pausiert solange. Alles wird nur aus G.sdIntroT/G.sdIntroSeed berechnet → im LAN überall gleich.
 const SD_INTRO = 4.6, TITLE_Y = 0.47, DEEP_INTRO_BURST = 2.1;
-const SD_DMG = ['storm', 'blood', 'eruption', 'deep', 'spider'];   // Spektakel mit eigenem Schaden: dort kein „alle auf 1 LP“
 const SD_TAG = {storm: ['⚡ GEWITTER', 'Der Himmel schlägt zurück'], blood: ['🩸 BLUTREGEN', 'Die Hölle erwacht'],
   blizzard: ['❄️ SCHNEESTURM', 'Eiszeit für alle'], eruption: ['🌋 VULKANAUSBRUCH', 'Die Erde spuckt Feuer – und das Meer wird Lava'], deep: ['🕳️ DIE TIEFE ERWACHT', 'Wer sich bewegt, wird gehört'], spider: ['🕷️ SPINNENWALD', 'Wer im Netz hängt, wird eingesponnen'], '': ['🌊 DIE FLUT', 'Das Wasser steigt – und steigt']};
 const sdIntroOn = () => !!(G && G.sdIntroT > 0 && G.sdIntroT < SD_INTRO);
@@ -5858,7 +5857,7 @@ function drawSdIntro(now) {
     const y1 = Hc * TITLE_Y + Math.min(Wc / 9, 88 * s) * 0.85 + (1 - easeOut(us / 0.5)) * 20 * s;
     ctx.strokeText(name, Wc / 2, y1); ctx.fillStyle = col[2]; ctx.fillText(name, Wc / 2, y1);
     ctx.font = `italic 600 ${fs2 * 0.72}px system-ui,sans-serif`; ctx.strokeText(tag, Wc / 2, y1 + fs2 * 1.15); ctx.fillStyle = '#fff'; ctx.fillText(tag, Wc / 2, y1 + fs2 * 1.15);
-    if (settings.sdMode === 'onehp' && !SD_DMG.includes(k)) { ctx.font = `700 ${fs2 * 0.6}px system-ui,sans-serif`; ctx.fillStyle = '#fca5a5'; ctx.fillText('Alle Figuren haben nur noch 1 LP!', Wc / 2, y1 + fs2 * 2.15); }
+    if (settings.sdMode === 'onehp') { ctx.font = `700 ${fs2 * 0.6}px system-ui,sans-serif`; ctx.fillStyle = '#fca5a5'; ctx.fillText('Alle Figuren haben nur noch 1 LP!', Wc / 2, y1 + fs2 * 2.15); }
     ctx.globalAlpha = 1;
   }
   if (fg) { ctx.save(); fg(); ctx.restore(); }
@@ -5870,8 +5869,8 @@ function startSuddenDeath(fx) {
   G.sdT = 1.5;
   G.sdIntroT = 0.0001; G.sdIntroSeed = 1 + Math.floor(Math.random() * 9999);   // Kino-Eröffnung (Töne im Ablauf, s. sdIntroStep)
   if (G.sdKind === 'blizzard') wind = (Math.random() < 0.5 ? -1 : 1) * 0.9;
-  // „Alle auf 1 LP“ nicht bei Gewitter und Blutregen – dort sorgen Blitze und Tentakel für Schaden
-  if (settings.sdMode === 'onehp' && !SD_DMG.includes(G.sdKind)) for (const u of units) if (u.alive && u.hp > 0) u.hp = 1;
+  // „Alle auf 1 LP“ gilt bei jedem Spektakel, wenn in der Lobby gewählt
+  if (settings.sdMode === 'onehp') for (const u of units) if (u.alive && u.hp > 0) u.hp = 1;
   if (G.sdKind === 'eruption') G.sdRockT = 3;
   if (G.sdKind === 'deep') G.deepT = 6;
   if (G.sdKind === 'spider') { const n = webMax(); for (let i = 0; i < n; i++) spawnWeb(); spawnSpiderTrees(); }
