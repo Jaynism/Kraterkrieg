@@ -6,6 +6,11 @@ Schema: **MAJOR.MINOR.PATCH · Build N**
 - Pflege: `KK_VERSION` und `KK_BUILD_NO` oben im Skript von `kraterkrieg.html` + Eintrag hier. Die Anzeige steht unten
   links im Spiel; der Server prüft weiterhin zusätzlich die Prüfsumme (`KK_BUILD`) und fordert veraltete Seiten zum Neuladen auf.
 
+## 1.3.1 · Build 38 – 03.12.2026
+- Eigenes **Favicon** (Explosion über einem Krater): `favicon.ico` (16/32/48 px), `icons/favicon.svg`, Apple-Touch-Icon,
+  App-Icons 192/512 (auch „maskable“) und `manifest.webmanifest` – auf Telefon/Tablet „Zum Startbildschirm hinzufügen“
+  startet das Spiel im Vollbild-Querformat. Server liefert die Dateien aus (ein Tag Cache); Dockerfile kopiert sie mit.
+
 ## 1.3.0 · Build 37 – 03.12.2026
 - **Mobile Version** für Tablet und Telefon: Touch-Knöpfe im Spiel (Steuerkreuz ◀ ▶ laufen / ▲ ▼ zielen, großer 🔥 = halten für
   Kraft und loslassen zum Schießen, ⤴ Sprung, ↶ Salto, 🔄 Figur wechseln, 🎒 Waffenleiste, 💬 Chat im LAN).

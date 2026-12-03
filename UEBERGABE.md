@@ -1019,3 +1019,9 @@ Test: tools/vol.py.
 - Hilfetexte auf Touch: `touchHelp()` (leer = kein Text). Teamleisten bei Touch oben links.
 Tests: tools/touch.py (Telefon: laufen, zielen, springen, Waffe wählen, schieben, zoomen, schießen), tools/mob.py (Screenshots
 Telefon/Tablet/Hochformat), tools/lan_touch.py (LAN-Gast steuert per Touch).
+
+## Favicon, App-Icons und Manifest (03.12.2026, Teil 73 · v1.3.1 Build 38)
+- Quelle ist `icons/favicon.svg`; daraus mit `rsvg-convert` die PNGs (192, 512, Apple 180 und maskable 512 ohne runde Ecken) und
+  mit ImageMagick `favicon.ico` (16/32/48). Neu erzeugen nach Änderung am SVG.
+- `server.js`: Route für `/favicon.ico`, `/manifest.webmanifest` und `/icons/<name>.(png|svg)` (keine Unterordner, kein `..`).
+- Dockerfile: `COPY ... favicon.ico manifest.webmanifest ./` und `COPY icons ./icons`.

@@ -410,6 +410,18 @@ const server = http.createServer((req, res) => {
     });
     return;
   }
+  // Icons und Web-App-Manifest (ein Tag zwischengespeichert)
+  const ic = url === '/favicon.ico' ? 'favicon.ico' : url === '/manifest.webmanifest' ? 'manifest.webmanifest'
+    : (/^\/icons\/([a-z0-9-]+\.(png|svg))$/.exec(url) || [])[0]?.slice(1);
+  if (ic) {
+    const ext = ic.split('.').pop(), f = path.join(__dirname, ...ic.split('/'));
+    fs.readFile(f, (err, data) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, {'Content-Type': {ico: 'image/x-icon', png: 'image/png', svg: 'image/svg+xml', webmanifest: 'application/manifest+json'}[ext], 'Cache-Control': 'public, max-age=86400'});
+      res.end(data);
+    });
+    return;
+  }
   if (url === '/' || url === '/index.html' || url === '/kraterkrieg.html') {
     if (!loadGame()) { res.writeHead(500, {'Content-Type': 'text/plain; charset=utf-8'}); res.end('kraterkrieg.html nicht gefunden – sie muss im selben Ordner wie server.js liegen.'); return; }
     res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'});
