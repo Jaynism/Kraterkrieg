@@ -1,0 +1,7 @@
+.git
+tools
+logs
+*.md
+*.txt
+*.bat
+*.sh
