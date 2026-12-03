@@ -993,3 +993,14 @@ Test: tools/music.py.
 - Die Ausnahmeliste `SD_DMG` ist entfernt: Mit Sudden-Death-Art „Alle auf 1 LP + Wasser“ setzt `startSuddenDeath` jetzt
   immer alle lebenden Figuren auf 1 LP, egal welches Spektakel kommt; der Hinweis steht in jeder Eröffnung. Test: tools/onehp.py.
 
+## Lautstärke-Regler und Sound-Ordner (03.12.2026, Teil 71 · v1.2.0 Build 36)
+- Web-Audio hat jetzt zwei Busse unter `MASTER`: `SFXBUS` (alles aus `tone`/`noise`) und `VOXBUS` (`rawVoice`).
+  `VOL` = {music, voice, sfx} (0–1, localStorage `kk_vol`), `setVol` stellt die Bus-Gains; Musik = `MUSIC.MAX * VOL.music`.
+- 🔊-Knopf öffnet `#volPanel` (drei Regler + „Alles stumm“), Klick daneben schließt; Taste M wie bisher (`setMuted`).
+- `sounds/` mit Unterordnern laut Soundliste (`effekte/{waffen,figuren,welt,oberflaeche}`, `stimmen`,
+  `atmo/{wetter,tageszeit,welten}`, `suddendeath/{allgemein,wasser,gewitter,blutregen,schneesturm,vulkan,tiefe,spinnenwald}`,
+  jeweils `.gitkeep`) und `sounds/README.md` (Namensschema `<kennung>_<nr>.ogg`). Server-Route
+  `/(music|sounds)/…` für mp3/ogg/wav. **Noch offen:** Laden und Abspielen der Dateien (Kennung → Datei, Varianten zufällig,
+  Rückfall auf die synthetischen Töne) – kommt, sobald die ersten Dateien da sind; Atmosphären/Sudden Death dann über `SFXBUS`.
+Test: tools/vol.py.
+

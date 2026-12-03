@@ -113,6 +113,14 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 #muteBtn{position:fixed;top:12px;right:68px;width:48px;height:48px;padding:0;font-size:22px;border-radius:12px;z-index:5;
   background:rgba(15,17,23,.8);color:#fff;box-shadow:0 3px 0 #000;border:1px solid #3a4152}
 #muteBtn.off{background:rgba(120,30,30,.85)}
+#volPanel{position:fixed;top:68px;right:12px;z-index:30;width:250px;padding:12px 14px;border-radius:12px;background:rgba(15,17,23,.95);
+  border:1px solid #3a4152;box-shadow:0 6px 18px rgba(0,0,0,.5);font:13px system-ui,sans-serif;color:#e5e7eb}
+#volPanel.hidden{display:none}
+#volPanel h3{margin:0 0 8px;font-size:14px;color:#fbbf24}
+#volPanel .vrow{display:grid;grid-template-columns:62px 1fr 46px;align-items:center;gap:8px;margin:6px 0}
+#volPanel input[type=range]{width:100%;accent-color:#fbbf24}
+#volPanel .vval{text-align:right;color:#9ca3af;font-variant-numeric:tabular-nums;white-space:nowrap}
+#volPanel label.vmute{display:flex;gap:8px;align-items:center;margin-top:10px;cursor:pointer}
 #pauseBtn{position:fixed;top:12px;right:12px;width:48px;height:48px;padding:0;font-size:22px;border-radius:12px;display:none;z-index:5;
   background:rgba(15,17,23,.8);color:#fff;box-shadow:0 3px 0 #000;border:1px solid #3a4152}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;text-align:left;font-size:14px;margin-top:12px}
@@ -195,7 +203,12 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 <div id="boss" class="hidden"></div>
 <div id="dbg" class="hidden"></div>
 <div id="buildTag"></div>
-<button id="muteBtn" title="Ton aus (M)">🔊</button>
+<button id="muteBtn" title="Lautstärke (M = stumm)">🔊</button>
+<div id="volPanel" class="hidden"><h3>🔊 Lautstärke</h3>
+  <div class="vrow"><span>Musik</span><input type="range" min="0" max="100" step="5" id="volMusic"><span class="vval" id="volMusicV"></span></div>
+  <div class="vrow"><span>Stimmen</span><input type="range" min="0" max="100" step="5" id="volVoice"><span class="vval" id="volVoiceV"></span></div>
+  <div class="vrow"><span>Effekte</span><input type="range" min="0" max="100" step="5" id="volSfx"><span class="vval" id="volSfxV"></span></div>
+  <label class="vmute"><input type="checkbox" id="volMute"> Alles stumm (Taste M)</label></div>
 <button id="pauseBtn" title="Pause (P / Esc)"><b style="letter-spacing:2px">II</b></button>
 <div id="overlay">
   <div id="start" class="panel">
@@ -348,7 +361,7 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 // Version dieser Seite – der Server setzt hier beim Ausliefern eine Prüfsumme ein und lädt veraltete Seiten neu
 const KK_BUILD = '__KK_BUILD__';   // Prüfsumme, setzt der Server beim Ausliefern ein (Erkennung veralteter Seiten)
 // Versionsnummer: bei jeder Änderung hochzählen (siehe CHANGELOG.md) – MAJOR.MINOR.PATCH, Build = laufende Nummer
-const KK_VERSION = '1.1.2', KK_BUILD_NO = 35;
+const KK_VERSION = '1.2.0', KK_BUILD_NO = 36;
 try { const bt = document.getElementById('buildTag'); bt.textContent = `v${KK_VERSION} · Build ${KK_BUILD_NO}` + (KK_BUILD.startsWith('__') ? ' · lokal' : ''); } catch (e) {}
 const NAME_MAX = 36;   // Spieler-, Team- und Raumnamen
 const KLOG = {buf: [], max: 5000, t0: Date.now(), prev: null, dirty: false, frames: 0, lastFrame: 0, hitch: 0};
@@ -567,10 +580,20 @@ const tctx = tcv.getContext('2d');
 let DPR = 1, zoom = 1;
 
 // ============================================================ Sound
-let AC = null, MASTER = null, muted = false;
+let AC = null, MASTER = null, SFXBUS = null, VOXBUS = null, muted = false;
+// Lautstärken (0–1) für Musik, Stimmen und Effekte – im Browser gespeichert
+const VOL = {music: 1, voice: 1, sfx: 1};
+try { Object.assign(VOL, JSON.parse(localStorage.getItem('kk_vol') || '{}')); } catch (e) {}
+function setVol(k, v) {
+  VOL[k] = Math.max(0, Math.min(1, v));
+  try { localStorage.setItem('kk_vol', JSON.stringify(VOL)); } catch (e) {}
+  if (AC) { SFXBUS.gain.setValueAtTime(VOL.sfx, AC.currentTime); VOXBUS.gain.setValueAtTime(VOL.voice, AC.currentTime); }
+}
 try { muted = localStorage.getItem('kk_muted') === '1'; } catch (e) {}
 function ac() {
-  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); MASTER = AC.createGain(); MASTER.gain.value = muted ? 0 : 1; MASTER.connect(AC.destination); } catch (e) { return null; } }
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); MASTER = AC.createGain(); MASTER.gain.value = muted ? 0 : 1; MASTER.connect(AC.destination);
+    SFXBUS = AC.createGain(); SFXBUS.gain.value = VOL.sfx; SFXBUS.connect(MASTER);
+    VOXBUS = AC.createGain(); VOXBUS.gain.value = VOL.voice; VOXBUS.connect(MASTER); } catch (e) { return null; } }
   if (AC.state === 'suspended') AC.resume();
   return AC;
 }
@@ -580,7 +603,7 @@ function tone(f, d, type = 'square', v = 0.06, f2 = null, delay = 0) {
   o.type = type; o.frequency.setValueAtTime(f, t);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  o.connect(g).connect(MASTER); o.start(t); o.stop(t + d + 0.02);
+  o.connect(g).connect(SFXBUS); o.start(t); o.stop(t + d + 0.02);
 }
 function noise(len, v, f1, f2, type = 'lowpass') {
   const a = ac(); if (!a || muted) return;
@@ -591,7 +614,7 @@ function noise(len, v, f1, f2, type = 'lowpass') {
   const f = a.createBiquadFilter(); f.type = type;
   f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + len);
   const g = a.createGain(); g.gain.value = v;
-  s.connect(f).connect(g).connect(MASTER); s.start(t);
+  s.connect(f).connect(g).connect(SFXBUS); s.start(t);
 }
 function masterGain(off) { if (MASTER && AC) { MASTER.gain.cancelScheduledValues(AC.currentTime); MASTER.gain.setValueAtTime(off ? 0 : 1, AC.currentTime); } }
 function setMuted(m) {
@@ -599,7 +622,8 @@ function setMuted(m) {
   try { localStorage.setItem('kk_muted', muted ? '1' : '0'); } catch (e) {}
   masterGain(muted);
   const b = document.getElementById('muteBtn');
-  if (b) { b.textContent = muted ? '🔇' : '🔊'; b.title = (muted ? 'Ton an' : 'Ton aus') + ' (M)'; b.classList.toggle('off', muted); }
+  if (b) { b.textContent = muted ? '🔇' : '🔊'; b.title = 'Lautstärke' + (muted ? ' – stumm' : '') + ' (M = stumm)'; b.classList.toggle('off', muted); }
+  const cb = document.getElementById('volMute'); if (cb) cb.checked = muted;
 }
 // ---------- Menümusik („Wild Canyon“): läuft in den Menüs, blendet beim Spielstart aus, beim Zurückkehren wieder ein.
 // Browser erlauben Ton erst nach einer Nutzeraktion – bis dahin wartet sie auf den ersten Klick/Tastendruck.
@@ -616,8 +640,8 @@ function musicWanted() {
   return ['start', 'lobby', 'menu', 'weapons', 'keys'].some(vis);
 }
 function musicTick() {
-  const want = musicWanted() && !muted && !(typeof PANIC !== 'undefined' && PANIC.on);
-  MUSIC.target = want ? MUSIC.MAX : 0;
+  const want = musicWanted() && !muted && VOL.music > 0 && !(typeof PANIC !== 'undefined' && PANIC.on);
+  MUSIC.target = want ? MUSIC.MAX * VOL.music : 0;
   const el = MUSIC.el;
   if (want && MUSIC.unlocked) { const e = musicEl(); if (e.paused) e.play().catch(() => {}); }
   if (!el) return;
@@ -1000,7 +1024,7 @@ function rawVoice(team, kind) {
     bp.type = 'bandpass'; bp.frequency.value = sv.bp; bp.Q.value = sv.q;
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.14, t0 + 0.015);
     g.gain.setValueAtTime(0.14, t0 + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
-    o.connect(bp).connect(g).connect(MASTER);
+    o.connect(bp).connect(g).connect(VOXBUS);
     o.start(t0); lfo.start(t0); o.stop(t0 + d + 0.03); lfo.stop(t0 + d + 0.03);
     t0 += d + 0.02;
   }
@@ -8077,7 +8101,24 @@ updateArsenalBtn();
 const pauseBtn = document.getElementById('pauseBtn');
 pauseBtn.onclick = () => { pauseBtn.blur(); togglePause(); };
 const muteBtn = document.getElementById('muteBtn');
-muteBtn.onclick = () => { muteBtn.blur(); ac(); setMuted(!muted); };
+// Klick auf 🔊 öffnet die Lautstärke-Regler (Musik, Stimmen, Effekte); Taste M schaltet weiterhin alles stumm
+const volPanel = document.getElementById('volPanel');
+muteBtn.onclick = (e) => { e.stopPropagation(); muteBtn.blur(); ac(); volPanel.classList.toggle('hidden'); syncVolUi(); };
+function syncVolUi() {
+  for (const [id, k] of [['volMusic', 'music'], ['volVoice', 'voice'], ['volSfx', 'sfx']]) {
+    const r = document.getElementById(id); r.value = Math.round(VOL[k] * 100); document.getElementById(id + 'V').textContent = r.value + ' %';
+  }
+  document.getElementById('volMute').checked = muted;
+}
+for (const [id, k] of [['volMusic', 'music'], ['volVoice', 'voice'], ['volSfx', 'sfx']]) {
+  const r = document.getElementById(id);
+  r.oninput = () => { setVol(k, r.value / 100); document.getElementById(id + 'V').textContent = r.value + ' %'; musicTick(); };
+  r.onchange = () => { r.blur(); if (k === 'sfx') SFX.pick(); else if (k === 'voice' && G && G.cur) rawVoice(G.cur.team, 'yay'); };   // Hörprobe
+}
+document.getElementById('volMute').onchange = (e) => { setMuted(e.target.checked); e.target.blur(); musicTick(); };
+volPanel.addEventListener('pointerdown', e => e.stopPropagation());
+addEventListener('pointerdown', () => volPanel.classList.add('hidden'));
+syncVolUi();
 setMuted(muted);
 const OPT_IDS = ['optMode', 'optMap', 'optTheme', 'optSize', 'optUnits', 'optTurn', 'optHp', 'optSd', 'optSdMode', 'optSdFx', 'optCrates', 'optMines', 'optUnlock', 'optReplay', 'optAi', 'optWeather', 'optMood'];
 // Prüft, ob die Teams zum Modus passen (null = ok, sonst Fehlermeldung)

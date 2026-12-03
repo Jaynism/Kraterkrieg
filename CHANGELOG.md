@@ -6,6 +6,12 @@ Schema: **MAJOR.MINOR.PATCH · Build N**
 - Pflege: `KK_VERSION` und `KK_BUILD_NO` oben im Skript von `kraterkrieg.html` + Eintrag hier. Die Anzeige steht unten
   links im Spiel; der Server prüft weiterhin zusätzlich die Prüfsumme (`KK_BUILD`) und fordert veraltete Seiten zum Neuladen auf.
 
+## 1.2.0 · Build 36 – 03.12.2026
+- Lautstärke getrennt für **Musik**, **Stimmen** und **Effekte**: Klick auf 🔊 öffnet die Regler (0–100 %, gespeichert im
+  Browser), dazu „Alles stumm“; Taste M schaltet weiterhin alles stumm. Hörprobe beim Loslassen des Reglers.
+- Ordnerstruktur für die kommenden Sounddateien (`sounds/…`, siehe `sounds/README.md`); der Server liefert
+  `/sounds/…/<name>.ogg|mp3|wav` aus (ein Tag zwischengespeichert, dann Prüfung per ETag).
+
 ## 1.1.2 · Build 35 – 03.12.2026
 - „Alle auf 1 LP + Wasser“ gilt jetzt bei jedem Sudden-Death-Spektakel (vorher nicht bei Gewitter, Blutregen,
   Vulkanausbruch, Die Tiefe erwacht und Spinnenwald). Der Hinweis „Alle Figuren haben nur noch 1 LP!“ erscheint in jeder Eröffnung.

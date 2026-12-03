@@ -389,13 +389,16 @@ function onMessage(c, str) {
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   if (url === '/impressum' || url === '/datenschutz' || url === '/impressum.html') { res.writeHead(302, {Location: '/#' + (url.includes('daten') ? 'datenschutz' : 'impressum')}); res.end(); return; }
-  const mm = /^\/music\/([a-z0-9_-]+\.mp3)$/.exec(url);
-  if (mm) {   // Musik: lange zwischenspeichern (neuer Track = neuer Dateiname), Prüfmarke (ETag), Range für Safari/iOS
-    const f = path.join(__dirname, 'music', mm[1]);
+  // Musik und Sounds: /music/<name>.mp3 (ein Jahr zwischengespeichert, neuer Track = neuer Dateiname) und
+  // /sounds/<ordner>/…/<name>.(ogg|mp3|wav) (ein Tag, dann Prüfung per ETag); Range für Safari/iOS
+  const mm = /^\/(music|sounds)\/((?:[a-z0-9_-]+\/)*[a-z0-9_-]+\.(mp3|ogg|wav))$/.exec(url);
+  if (mm) {
+    const f = path.join(__dirname, mm[1], ...mm[2].split('/')), music = mm[1] === 'music';
+    const ctype = {mp3: 'audio/mpeg', ogg: 'audio/ogg', wav: 'audio/wav'}[mm[3]];
     fs.stat(f, (err, st) => {
       if (err || !st.isFile()) { res.writeHead(404); res.end(); return; }
       const etag = '"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + '"';
-      const head = {'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable', 'ETag': etag, 'Last-Modified': st.mtime.toUTCString()};
+      const head = {'Content-Type': ctype, 'Accept-Ranges': 'bytes', 'Cache-Control': music ? 'public, max-age=31536000, immutable' : 'public, max-age=86400', 'ETag': etag, 'Last-Modified': st.mtime.toUTCString()};
       if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); res.end(); return; }
       const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
       if (m && (!req.headers['if-range'] || req.headers['if-range'] === etag)) {
