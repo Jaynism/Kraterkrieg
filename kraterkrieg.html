@@ -122,6 +122,9 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 #volPanel{position:fixed;top:68px;right:12px;z-index:30;width:250px;padding:12px 14px;border-radius:12px;background:rgba(15,17,23,.95);
   border:1px solid #3a4152;box-shadow:0 6px 18px rgba(0,0,0,.5);font:13px system-ui,sans-serif;color:#e5e7eb}
 #volPanel.hidden{display:none}
+#start .feat{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
+#start .feat span{font-size:12.5px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:#cbd5e1;white-space:nowrap}
+#touchHint{display:none}body.touch #touchHint{display:block}
 /* ---- Touch-Steuerung (Tablet/Telefon) */
 body.touch{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.touch canvas{touch-action:none}
@@ -147,7 +150,8 @@ body.touch:not(.ingame) #buildTag{display:block}
 #rotateHint{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;
   background:rgba(8,10,14,.92);color:#fff;font:700 20px system-ui,sans-serif;text-align:center;padding:24px}
 @media (orientation:portrait){body.touch.ingame #rotateHint{display:flex}}
-@media (max-height:520px){.panel{padding:14px 16px;max-height:calc(100% - 12px)}.panel h1{font-size:34px}}
+@media (max-height:520px){.panel{padding:14px 16px;max-height:calc(100% - 40px);margin-bottom:22px}.panel h1{font-size:34px}
+  .bigbtns{margin:10px 0 4px;gap:8px}.bigbtns button{padding:10px 16px;font-size:18px}#start .feat span{font-size:11.5px;padding:3px 8px}#start .sub{margin:4px 0}}
 #volPanel h3{margin:0 0 8px;font-size:14px;color:#fbbf24}
 #volPanel .vrow{display:grid;grid-template-columns:62px 1fr 46px;align-items:center;gap:8px;margin:6px 0}
 #volPanel input[type=range]{width:100%;accent-color:#fbbf24}
@@ -254,11 +258,13 @@ body.touch:not(.ingame) #buildTag{display:block}
   <div id="start" class="panel">
     <h1>KRATER<span>KRIEG</span></h1>
     <p class="sub">Rundenbasiertes Artillerie-Chaos mit Affen, Katzen, Enten und Igeln</p>
+    <div class="feat"><span>👥 2–8 Teams</span><span>💥 über 30 Waffen</span><span>🗺️ zerstörbares Gelände</span><span>☠️ 6 Sudden-Death-Spektakel</span><span>🤖 CPU-Gegner</span></div>
     <div class="bigbtns">
-      <button id="btnLocal">🏠 Lokal spielen<small>alle an einem Rechner – plus CPU-Gegner</small></button>
-      <button id="btnLan">🌐 LAN-Mehrspieler<small>jeder an seinem eigenen Rechner im selben Netzwerk</small></button>
+      <button id="btnLocal">🏠 Lokal spielen<small>an einem Gerät abwechselnd (Hot-Seat) – auch gegen CPU-Gegner</small></button>
+      <button id="btnLan">🌐 Mehrspieler<small>jeder an seinem eigenen Gerät – Raum erstellen oder beitreten, mit Chat</small></button>
     </div>
     <div id="lanHint" class="hint"></div>
+    <div id="touchHint" class="hint">📱 Gerät quer halten – gesteuert wird mit den Knöpfen am Bildschirmrand</div>
   </div>
   <div id="lobby" class="panel hidden">
     <h1>LAN-<span>LOBBY</span></h1>
@@ -401,7 +407,7 @@ body.touch:not(.ingame) #buildTag{display:block}
 // Version dieser Seite – der Server setzt hier beim Ausliefern eine Prüfsumme ein und lädt veraltete Seiten neu
 const KK_BUILD = '__KK_BUILD__';   // Prüfsumme, setzt der Server beim Ausliefern ein (Erkennung veralteter Seiten)
 // Versionsnummer: bei jeder Änderung hochzählen (siehe CHANGELOG.md) – MAJOR.MINOR.PATCH, Build = laufende Nummer
-const KK_VERSION = '1.3.2', KK_BUILD_NO = 39;
+const KK_VERSION = '1.3.3', KK_BUILD_NO = 40;
 try { const bt = document.getElementById('buildTag'); bt.textContent = `v${KK_VERSION} · Build ${KK_BUILD_NO}` + (KK_BUILD.startsWith('__') ? ' · lokal' : ''); } catch (e) {}
 const NAME_MAX = 36;   // Spieler-, Team- und Raumnamen
 const KLOG = {buf: [], max: 5000, t0: Date.now(), prev: null, dirty: false, frames: 0, lastFrame: 0, hitch: 0};
@@ -8363,8 +8369,8 @@ function initStartScreen() {
   if (/^#(impressum|datenschutz)$/.test(location.hash)) setTimeout(() => openLegal(location.hash.slice(1)), 0);   // Direktlink, z. B. von prompt-paradise.com
   if (!NET.available) {
     $('btnLan').disabled = true;
-    $('lanHint').innerHTML = 'Für LAN-Mehrspieler: <code>node server.js</code> im Spielordner starten und die angezeigte Adresse im Browser öffnen.';
-  } else $('lanHint').textContent = 'Server erreichbar unter ' + location.host;
+    $('lanHint').innerHTML = 'Mehrspieler nur über den Server: <code>node server.js</code> im Spielordner starten und die angezeigte Adresse im Browser öffnen.';
+  } else $('lanHint').textContent = '🟢 Mit dem Server verbunden (' + location.host + ')';
   let nm = ''; try { nm = localStorage.getItem('kraterkrieg-name') || ''; } catch (e) {}
   NET.myName = nm || 'Spieler' + Math.floor(Math.random() * 90 + 10);
   $('netName').value = NET.myName;

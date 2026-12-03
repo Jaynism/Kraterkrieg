@@ -6,6 +6,11 @@ Schema: **MAJOR.MINOR.PATCH · Build N**
 - Pflege: `KK_VERSION` und `KK_BUILD_NO` oben im Skript von `kraterkrieg.html` + Eintrag hier. Die Anzeige steht unten
   links im Spiel; der Server prüft weiterhin zusätzlich die Prüfsumme (`KK_BUILD`) und fordert veraltete Seiten zum Neuladen auf.
 
+## 1.3.3 · Build 40 – 03.12.2026
+- Startseite aktualisiert: Merkmale als Leiste (2–8 Teams, über 30 Waffen, zerstörbares Gelände, 6 Sudden-Death-Spektakel,
+  CPU-Gegner); „Lokal spielen“ = an einem Gerät/Hot-Seat; „LAN-Mehrspieler“ heißt jetzt „Mehrspieler“ (eigene Geräte, Räume, Chat);
+  Serverhinweis „🟢 Mit dem Server verbunden“; auf Touch-Geräten Hinweis „Gerät quer halten“. Auf niedrigen Bildschirmen kompakter.
+
 ## 1.3.2 · Build 39 – 03.12.2026
 - Mobile: Waffen-Knopf 🎒 sitzt jetzt oben rechts unter Ton/Pause statt über dem Salto-Knopf; 💬 Chat (LAN) darunter.
 

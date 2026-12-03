@@ -1028,3 +1028,6 @@ Telefon/Tablet/Hochformat), tools/lan_touch.py (LAN-Gast steuert per Touch).
 
 ## Waffen-Knopf verschoben (03.12.2026, Teil 74 · v1.3.2 Build 39)
 - `#tWeap` oben rechts (top 70px), `#tChat` darunter (top 124px); die Sonderposition bei offener Leiste (`body.wbar #tWeap`) entfällt.
+
+## Startseite aktualisiert (03.12.2026, Teil 75 · v1.3.3 Build 40)
+- `#start`: Merkmal-Leiste `.feat`, neue Knopftexte, `#touchHint` (nur `body.touch`), Text in `initStartScreen()` angepasst. Test: tools/start.py.
