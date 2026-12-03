@@ -6,6 +6,12 @@ Schema: **MAJOR.MINOR.PATCH · Build N**
 - Pflege: `KK_VERSION` und `KK_BUILD_NO` oben im Skript von `kraterkrieg.html` + Eintrag hier. Die Anzeige steht unten
   links im Spiel; der Server prüft weiterhin zusätzlich die Prüfsumme (`KK_BUILD`) und fordert veraltete Seiten zum Neuladen auf.
 
+## 1.1.0 · Build 33 – 03.12.2026
+- Menümusik „Wild Canyon“ (`music/menu.mp3`, 128 kbit/s, 3:23, Schleife): spielt in Startmenü, Lobby, Einstellungen,
+  Waffen- und Tastenmenü sowie im Impressum, blendet beim Spielstart aus und danach wieder ein; folgt der Stummtaste (M)
+  und der Panik-Taste. Startet nach dem ersten Klick/Tastendruck (Autoplay-Sperre der Browser).
+- Server liefert `/music/menu.mp3` aus (mit Range-Anfragen für Safari/iOS).
+
 ## 1.0.0 · Build 32 – 03.12.2026
 Erste versionierte Fassung (Stand nach dem Online-Gang): Versionsanzeige unten links, Impressum & Datenschutz,
 LAN-Steuerungsfehler der Gäste behoben, Server ohne Protokolldateien. Bisheriger Funktionsumfang siehe UEBERGABE.md (Teil 1–67).

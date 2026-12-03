@@ -977,3 +977,12 @@ Test: tools/legal.py.
 - Anzeige `#buildTag` unten links (klein, halbtransparent, auch im Spiel; „· lokal“, wenn die Datei ohne Server geöffnet wird).
   Die Teamleisten im Spiel sitzen dafür 12 px höher. Version steht auch in der ersten Zeile des F8-Protokolls.
 
+## Menümusik (03.12.2026, Teil 69 · v1.1.0 Build 33)
+- `music/menu.mp3` (vom Nutzer geliefertes „Wild Canyon“, auf 128 kbit/s neu kodiert, Coverbild entfernt, 3,2 MB).
+- `MUSIC`/`musicTick()` (alle 100 ms): HTML-Audio mit Schleife, Ziel-Lautstärke 0,4 in den Menü-Panels (`musicWanted`),
+  sonst 0 mit ~1 s Überblendung, dann Pause. Erst nach erster Nutzeraktion (`MUSIC.unlocked`). Stumm/Panik → 0.
+  Impressum aus der Spielpause heraus → keine Musik.
+- server.js: Route `/music/menu.mp3` mit Range-Unterstützung (206). **Beim Hochladen auf den Server den Ordner `music/`
+  mitkopieren.**
+Test: tools/music.py.
+

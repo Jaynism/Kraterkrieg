@@ -389,6 +389,21 @@ function onMessage(c, str) {
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   if (url === '/impressum' || url === '/datenschutz' || url === '/impressum.html') { res.writeHead(302, {Location: '/#' + (url.includes('daten') ? 'datenschutz' : 'impressum')}); res.end(); return; }
+  if (url === '/music/menu.mp3') {   // Menümusik, mit Range-Unterstützung (Safari/iOS braucht das)
+    const f = path.join(__dirname, 'music', 'menu.mp3');
+    fs.stat(f, (err, st) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+      const head = {'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400'};
+      if (m) {
+        const a = m[1] ? +m[1] : 0, b = m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
+        if (a >= st.size || a > b) { res.writeHead(416, {'Content-Range': `bytes */${st.size}`}); res.end(); return; }
+        res.writeHead(206, {...head, 'Content-Range': `bytes ${a}-${b}/${st.size}`, 'Content-Length': b - a + 1});
+        fs.createReadStream(f, {start: a, end: b}).pipe(res);
+      } else { res.writeHead(200, {...head, 'Content-Length': st.size}); fs.createReadStream(f).pipe(res); }
+    });
+    return;
+  }
   if (url === '/' || url === '/index.html' || url === '/kraterkrieg.html') {
     if (!loadGame()) { res.writeHead(500, {'Content-Type': 'text/plain; charset=utf-8'}); res.end('kraterkrieg.html nicht gefunden – sie muss im selben Ordner wie server.js liegen.'); return; }
     res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'});
