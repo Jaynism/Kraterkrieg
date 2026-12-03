@@ -971,3 +971,9 @@ Test: tools/legal.py.
   Protokoll nur noch als Download auf dem eigenen Gerät. Konsolenausgaben des Servers bleiben (wenige Zeilen je Verbindung/Raum).
   Datenschutztext entsprechend angepasst (keine Protokolldateien, F8 nur lokal).
 
+## Versionierung (03.12.2026, Teil 68)
+- Ab jetzt hat jede veröffentlichte Fassung eine Version: `KK_VERSION` (MAJOR.MINOR.PATCH) und `KK_BUILD_NO` (laufende Nummer)
+  oben im Skript; Verlauf in **CHANGELOG.md**. **Bei jeder Änderung beides hochzählen und einen CHANGELOG-Eintrag schreiben.**
+- Anzeige `#buildTag` unten links (klein, halbtransparent, auch im Spiel; „· lokal“, wenn die Datei ohne Server geöffnet wird).
+  Die Teamleisten im Spiel sitzen dafür 12 px höher. Version steht auch in der ersten Zeile des F8-Protokolls.
+
