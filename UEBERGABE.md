@@ -963,3 +963,11 @@ Tests: tools/rider.py (alle vier, Bilder + Treffer), lan_rider.py.
   Tagen automatisch gelöscht (beim Start und alle 6 h) – so steht es auch im Datenschutztext.
 Test: tools/legal.py.
 
+## Impressum ausgefüllt, Server-Protokoll entfernt (03.12.2026, Teil 67)
+- `LEGAL`: Alexander Janisch, Weiz, Österreich; E-Mail verschleiert angezeigt („[ät]/[punkt]“), der Link setzt die Adresse
+  erst beim Klick zusammen (`fillLegal`); Hosting: eigener Server des Medieninhabers (kein Auftragsverarbeiter genannt).
+- **Kein Datei-Protokoll mehr** (Wunsch: Server soll nicht vollgeschrieben werden): `slog()` in server.js ist leer, kein
+  `logs/`-Ordner, keine Löschroutine nötig; Nachricht 'log' (F8-Protokoll vom Spieler) wird ignoriert. F8 speichert das
+  Protokoll nur noch als Download auf dem eigenen Gerät. Konsolenausgaben des Servers bleiben (wenige Zeilen je Verbindung/Raum).
+  Datenschutztext entsprechend angepasst (keine Protokolldateien, F8 nur lokal).
+

@@ -14,28 +14,10 @@ const SPECIES = ['affe', 'katze', 'ente', 'igel', 'hoernchen', 'dino', 'ziege', 
 const TEAM_NAMES = ['Affenbande', 'Katzenclan', 'Entengang', 'Igeltrupp', 'Hörnchenhorde', 'Dinodynastie', 'Ziegenrudel', 'Fuchsbau'];
 const MAXT = 8;   // bis zu 8 Teams pro Raum
 
-// ------------------------------------------------------------ Log (Ordner logs/ neben server.js)
-const LOG_DIR = path.join(__dirname, 'logs');
-try { fs.mkdirSync(LOG_DIR, {recursive: true}); } catch (e) {}
-let logStream = null, logDay = '';
-function slog(msg) {
-  const d = new Date(), day = d.toISOString().slice(0, 10);
-  const line = `${d.toTimeString().slice(0, 8)}.${String(d.getMilliseconds()).padStart(3, '0')} ${msg}\n`;
-  try {
-    if (day !== logDay) { if (logStream) logStream.end(); logDay = day; logStream = fs.createWriteStream(path.join(LOG_DIR, `server-${day}.log`), {flags: 'a'}); }
-    logStream.write(line);
-  } catch (e) {}
-}
-// Datenschutz: Protokolle (enthalten Spielernamen und IP-Adressen) werden nach LOG_DAYS Tagen automatisch gelöscht
-const LOG_DAYS = 14;
-function cleanLogs() {
-  try {
-    const limit = Date.now() - LOG_DAYS * 86400000;
-    for (const f of fs.readdirSync(LOG_DIR)) { const p = path.join(LOG_DIR, f); try { if (fs.statSync(p).mtimeMs < limit) fs.unlinkSync(p); } catch (e) {} }
-  } catch (e) {}
-}
-cleanLogs(); setInterval(cleanLogs, 6 * 3600000).unref();
-process.on('uncaughtException', e => { slog('ABSTURZ ' + (e && e.stack || e)); console.error(e); });
+// ------------------------------------------------------------ Kein Datei-Protokoll mehr (Datenschutz, Speicherplatz):
+// slog() bleibt als leere Funktion, damit die Aufrufe im Code nichts kaputt machen
+function slog(msg) {}
+process.on('uncaughtException', e => { console.error(e); });
 
 // Spielversion = Prüfsumme der HTML-Datei (wird beim Ausliefern in die Seite geschrieben)
 let BUILD = '', buildMtime = 0, gameHtml = null;
@@ -354,12 +336,7 @@ function onMessage(c, str) {
     case 'rename': if (isHost) { r.name = clean(m.name) || r.name; sendRoomState(r); broadcastRooms(); } break;
     case 'settings': if (isHost) { r.settings = m.s; sendRoomState(r); } break;
     case 'state': if (isHost && (m.s === 'lobby' || m.s === 'playing')) { r.state = m.s; r.hostQuiet = false; c.lastL = Date.now(); sendRoomState(r); broadcastRooms(); slog(`Raum „${r.name}“: ${m.s === 'playing' ? 'Spiel startet' : 'zurück in die Lobby'} · Mitglieder: ${[...r.members].map(id => clients.get(id)?.name).join(', ')}`); } break;
-    case 'log': {   // Spieler schickt sein Protokoll (F8)
-      const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-      const file = `client-${String(m.name || c.name).replace(/[^\wäöüÄÖÜß-]/g, '_').slice(0, 20)}-${stamp}.txt`;
-      try { fs.writeFileSync(path.join(LOG_DIR, file), String(m.text || '').slice(0, 2000000)); slog(`Log von ${c.name} gespeichert: logs/${file}`); console.log(`  📜 Log von ${c.name} gespeichert: logs/${file}`); } catch (e) { slog('Log speichern fehlgeschlagen: ' + e); }
-      break;
-    }
+    case 'log': break;   // Protokolle von Spielern werden nicht mehr angenommen
     case 'kick': {   // Host wirft einen Spieler aus dem Raum
       if (!isHost || m.id === c.id || !r.members.has(m.id)) break;
       const t = clients.get(m.id); if (!t) break;

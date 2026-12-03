@@ -319,16 +319,15 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
     <p>Deine Einstellungen (Lobby-Einstellungen, Waffenauswahl, Tastenbelegung, Panik-Taste, Ton an/aus, Grafikstufe), dein Spielername und ein technisches Fehlerprotokoll werden im lokalen Speicher deines Browsers (localStorage) abgelegt,
       für den Wiedereinstieg nach einem Verbindungsabbruch zusätzlich ein zufälliges Sitzungskennzeichen im Sitzungsspeicher (sessionStorage). Diese Daten bleiben auf deinem Gerät (Ausnahme: Fehlerprotokoll, siehe unten),
       sind für die von dir genutzten Funktionen unbedingt erforderlich (§ 165 Abs. 3 TKG 2021) und lassen sich jederzeit über die Browser-Einstellungen („Websitedaten löschen“) entfernen.</p>
-    <h3>Hosting und Server-Protokolle</h3>
-    <p>Das Spiel und der Mehrspieler-Server laufen bei <span data-legal="host"></span> als Auftragsverarbeiter. Beim Aufruf fallen technisch notwendige Verbindungsdaten an (IP-Adresse, Zeitpunkt, aufgerufene Datei, Datenmenge, Browser und Betriebssystem).
-      Sie dienen der Auslieferung und der Sicherheit des Spiels; Rechtsgrundlage ist das berechtigte Interesse (Art. 6 Abs. 1 lit. f DSGVO).</p>
+    <h3>Hosting</h3>
+    <p>Das Spiel und der Mehrspieler-Server laufen auf <span data-legal="host"></span>. Beim Aufruf fallen technisch notwendige Verbindungsdaten an (IP-Adresse, Zeitpunkt, aufgerufene Datei, Browser).
+      Sie werden nur für die Auslieferung des Spiels und die Dauer der Verbindung verarbeitet und nicht in Protokolldateien gespeichert; Rechtsgrundlage ist das berechtigte Interesse (Art. 6 Abs. 1 lit. f DSGVO).</p>
     <h3>Online-Mehrspieler</h3>
     <p>Spielst du online, verarbeitet der Spielserver für die Dauer der Verbindung deinen gewählten Spielernamen, Raumnamen, Spieleinstellungen, Spielzüge, Chat-Nachrichten, deine IP-Adresse und ein zufälliges Sitzungskennzeichen.
       Spielstand und Chat liegen nur im Arbeitsspeicher und werden verworfen, wenn der Raum geschlossen wird. Spielername und Chat sehen die anderen Mitspielenden im Raum – bitte keine echten Namen oder persönlichen Angaben verwenden.
-      Zur Fehlersuche protokolliert der Server Verbindungen und Raumbeitritte (Zeitpunkt, Spielername, IP-Adresse); diese Protokolle werden nach 14 Tagen automatisch gelöscht.
-      Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung des Spiels, das du nutzt) bzw. lit. f (Sicherheit und Fehlersuche).</p>
+      Der Server führt keine Protokolldateien. Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung des Spiels, das du nutzt).</p>
     <h3>Fehlerprotokoll (F8)</h3>
-    <p>Mit <kbd>F8</kbd> kannst du ein Fehlerprotokoll speichern. Während einer Online-Partie wird es dabei an den Server geschickt und dort wie die Server-Protokolle 14 Tage aufbewahrt. Es enthält den Spielablauf und Spielernamen, aber keine weiteren persönlichen Angaben.</p>
+    <p>Mit <kbd>F8</kbd> kannst du ein Fehlerprotokoll als Datei auf deinem Gerät speichern, etwa um es bei Problemen selbst weiterzugeben. Es wird nicht an den Server geschickt.</p>
     <h3>Kontakt per E-Mail</h3>
     <p>Angaben aus deiner Anfrage werden zur Bearbeitung verarbeitet (Art. 6 Abs. 1 lit. b bzw. f DSGVO) und nach Abschluss gelöscht, sofern keine Aufbewahrungspflicht besteht.</p>
     <h3>Deine Rechte</h3>
@@ -377,9 +376,7 @@ function klogDownload() {
     a.download = `kraterkrieg-log-${name.replace(/[^\wäöüÄÖÜß-]/g, '_')}-${stamp}.txt`;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   } catch (e) {}
-  let sent = false;
-  try { if (typeof NET !== 'undefined' && NET.ws && NET.ws.readyState === 1) { NET.ws.send(JSON.stringify({t: 'log', name, text: text.slice(-1500000)})); sent = true; } } catch (e) {}
-  klogToast(sent ? '📜 Log gespeichert (Download) und an den Server geschickt' : '📜 Log gespeichert (Download)');
+  klogToast('📜 Log gespeichert (Download)');   // wird nicht mehr an den Server geschickt
 }
 function klogToast(msg) {
   let el = document.getElementById('klogToast');
@@ -8142,15 +8139,20 @@ function showPanel(name) {
 }
 // ---------- Impressum & Datenschutz (Pflichtangaben hier eintragen; leere Felder erscheinen rot markiert)
 const LEGAL = {
-  name: '',                 // Vor- und Nachname des Medieninhabers
-  ort: '',                  // Postleitzahl und Wohnort, Land (z. B. „1234 Musterort, Österreich“)
-  mail: '',                 // E-Mail, gern verschleiert wie „name [ät] domain [punkt] at“
-  host: '',                 // Hosting-Anbieter mit Anschrift (z. B. „Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Deutschland“)
+  name: 'Alexander Janisch',            // Vor- und Nachname des Medieninhabers
+  ort: 'Weiz, Österreich',             // Wohnort, Land
+  mail: 'alexander.janisch [ät] gmx [punkt] at',   // verschleiert gegen Spam-Sammler; der Link setzt die Adresse erst beim Klick zusammen
+  host: 'einem eigenen Server des Medieninhabers',
   stand: '3. Dezember 2026'
 };
 const LEGAL_PH = {name: '[Name eintragen]', ort: '[PLZ Ort, Land eintragen]', mail: '[E-Mail eintragen]', host: '[Hosting-Anbieter und Anschrift eintragen]', stand: ''};
 function fillLegal() {
   for (const el of document.querySelectorAll('[data-legal]')) { const k = el.dataset.legal, v = LEGAL[k]; el.textContent = v || LEGAL_PH[k]; el.classList.toggle('ph', !v); }
+  for (const el of document.querySelectorAll('[data-legal="mail"]')) if (LEGAL.mail) {
+    const a = document.createElement('a'); a.href = '#'; a.textContent = LEGAL.mail;
+    a.onclick = (e) => { e.preventDefault(); location.href = 'mailto:' + LEGAL.mail.replace(' [ät] ', '@').replace(/ \[punkt\] /g, '.'); };
+    el.textContent = ''; el.appendChild(a);
+  }
 }
 let legalFrom = null;
 function openLegal(anchor) {

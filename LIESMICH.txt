@@ -91,4 +91,4 @@ Spinnenwald-Baeume sind feste Hindernisse; Bohrer nur direkt am Fels; KI kann Le
 bei Zielwaffen (Luftschlag, Buddha, Lenkrakete) beim Zielkreuz und schiebt am Bildrand weiter.
 Lobby: "Minen zu Beginn" (aus/wenig/mittel/viel) verteilt scharfe Minen zufaellig auf der Karte.
 Blutregen: die vier apokalyptischen Reiter (Krieg, Hunger, Pest, Tod) steigen vom Himmel herab und galoppieren uebers Schlachtfeld.
-Impressum & Datenschutz: Link unten im Menue; Pflichtangaben im Skript bei const LEGAL eintragen. Server-Protokolle werden nach 14 Tagen geloescht.
+Impressum & Datenschutz: Link unten im Menue (Angaben im Skript bei const LEGAL). Der Server schreibt keine Protokolldateien mehr; F8 speichert nur lokal.
