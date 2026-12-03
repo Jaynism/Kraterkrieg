@@ -6,6 +6,14 @@ Schema: **MAJOR.MINOR.PATCH · Build N**
 - Pflege: `KK_VERSION` und `KK_BUILD_NO` oben im Skript von `kraterkrieg.html` + Eintrag hier. Die Anzeige steht unten
   links im Spiel; der Server prüft weiterhin zusätzlich die Prüfsumme (`KK_BUILD`) und fordert veraltete Seiten zum Neuladen auf.
 
+## 1.3.0 · Build 37 – 03.12.2026
+- **Mobile Version** für Tablet und Telefon: Touch-Knöpfe im Spiel (Steuerkreuz ◀ ▶ laufen / ▲ ▼ zielen, großer 🔥 = halten für
+  Kraft und loslassen zum Schießen, ⤴ Sprung, ↶ Salto, 🔄 Figur wechseln, 🎒 Waffenleiste, 💬 Chat im LAN).
+- Spielfeld: ein Finger ziehen = Kamera schieben, zwei Finger = zoomen, kurz tippen = Ziel setzen bzw. Waffe wählen.
+- Knöpfe erscheinen nur, wenn man selbst am Zug ist; Teamleisten wandern auf Touch-Geräten nach oben links.
+- Hochformat zeigt „Bitte quer halten“; beim Spielstart wird auf Touch-Geräten Vollbild + Querformat angefordert.
+- Kein Zoomen/Scrollen der Seite mehr per Geste; Menüs auf niedrigen Bildschirmen kompakter. Am PC ändert sich nichts.
+
 ## 1.2.0 · Build 36 – 03.12.2026
 - Lautstärke getrennt für **Musik**, **Stimmen** und **Effekte**: Klick auf 🔊 öffnet die Regler (0–100 %, gespeichert im
   Browser), dazu „Alles stumm“; Taste M schaltet weiterhin alles stumm. Hörprobe beim Loslassen des Reglers.

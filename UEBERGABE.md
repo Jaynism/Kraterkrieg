@@ -1004,3 +1004,18 @@ Test: tools/music.py.
   Rückfall auf die synthetischen Töne) – kommt, sobald die ersten Dateien da sind; Atmosphären/Sudden Death dann über `SFXBUS`.
 Test: tools/vol.py.
 
+
+## Mobile Version / Touch (03.12.2026, Teil 72 · v1.3.0 Build 37)
+- `TOUCH` (direkt nach `pollPads`): erkannt per `matchMedia('(pointer: coarse)')` oder beim ersten `touchstart` → `body.touch`.
+  Die Knöpfe in `#touchUI` (data-k = left/right/up/down/fire/jump/flip/sw) schreiben in `TOUCH.cur`; `pollTouch()` wird in
+  `pollPads()` eingemischt – das Spiel sieht sie also wie ein Gamepad (gilt auch für LAN-Gäste, Eingaben laufen normal über `readInput`).
+  jump/flip/sw sind Tipp-Knöpfe (nur ein Bild lang gedrückt).
+- `updateTouchUI()` (jedes Bild am Ende von `frame`): zeigt die Knöpfe nur bei eigenem, menschlichem Zug (`body.tplay`),
+  setzt `body.ingame` (für den Hochformat-Hinweis `#rotateHint`) und `body.wbar`.
+- Waffenleiste auf Touch nur bei `TOUCH.wbar` (🎒-Knopf); `drawHud` prüft das vor dem Zeichnen. Tippen auf eine Waffe wählt sie
+  und schließt die Leiste, Tippen daneben schließt nur.
+- Gesten auf `cv`: 1 Finger > 12 px = Kamera schieben (`cam.manual = 3`), 2 Finger = `userZoom`, kurzer Tipp = synthetisches
+  mousemove + mousedown (dadurch funktionieren Zielwaffen, Replay-Überspringen usw. ohne Sonderwege).
+- Hilfetexte auf Touch: `touchHelp()` (leer = kein Text). Teamleisten bei Touch oben links.
+Tests: tools/touch.py (Telefon: laufen, zielen, springen, Waffe wählen, schieben, zoomen, schießen), tools/mob.py (Screenshots
+Telefon/Tablet/Hochformat), tools/lan_touch.py (LAN-Gast steuert per Touch).

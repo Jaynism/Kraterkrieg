@@ -2,7 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <title>Kraterkrieg – rundenbasiertes Artillerie-Chaos</title>
 <style>
 :root{--panel:#1d212b;--panel2:#262b37;--fg:#f3f4f6;--muted:#9aa3b2;--acc:#ffb21e;--acc2:#ff5a1f}
@@ -116,6 +117,33 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 #volPanel{position:fixed;top:68px;right:12px;z-index:30;width:250px;padding:12px 14px;border-radius:12px;background:rgba(15,17,23,.95);
   border:1px solid #3a4152;box-shadow:0 6px 18px rgba(0,0,0,.5);font:13px system-ui,sans-serif;color:#e5e7eb}
 #volPanel.hidden{display:none}
+/* ---- Touch-Steuerung (Tablet/Telefon) */
+body.touch{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.touch canvas{touch-action:none}
+#touchUI{position:fixed;inset:0;pointer-events:none;z-index:6;display:none}
+body.touch.tplay #touchUI{display:block}
+#touchUI .tb{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(15,17,23,.45);
+  color:#fff;font:700 22px system-ui,sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 0 rgba(0,0,0,.5);padding:0}
+#touchUI .tb.on{background:rgba(251,191,36,.55);border-color:#fbbf24}
+#touchUI .tb.hide{display:none}
+body.wbar #touchUI .tb:not(#tWeap){display:none}
+body.wbar #tWeap{bottom:auto;top:calc(72px + env(safe-area-inset-top));right:calc(70px + env(safe-area-inset-right))}
+body.touch #buildTag{display:none}
+body.touch:not(.ingame) #buildTag{display:block}
+#tLeft{left:calc(14px + env(safe-area-inset-left));bottom:calc(92px + env(safe-area-inset-bottom));width:64px;height:64px}
+#tRight{left:calc(146px + env(safe-area-inset-left));bottom:calc(92px + env(safe-area-inset-bottom));width:64px;height:64px}
+#tUp{left:calc(80px + env(safe-area-inset-left));bottom:calc(158px + env(safe-area-inset-bottom));width:64px;height:64px}
+#tDown{left:calc(80px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom));width:64px;height:64px}
+#tFire{right:calc(18px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:96px;height:96px;font-size:34px;background:rgba(185,28,28,.55)}
+#tJump{right:calc(126px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:58px;height:58px}
+#tFlip{right:calc(126px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));width:58px;height:58px}
+#tWeap{right:calc(18px + env(safe-area-inset-right));bottom:calc(138px + env(safe-area-inset-bottom));min-width:96px;width:auto!important;height:44px;border-radius:14px!important;font-size:14px!important;gap:4px;padding:0 12px!important;white-space:nowrap;background:rgba(15,17,23,.75)!important}
+#tSwitch{right:calc(196px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:50px;height:50px;font-size:18px}
+#tChat{right:calc(14px + env(safe-area-inset-right));top:calc(72px + env(safe-area-inset-top));width:46px;height:46px;font-size:18px}
+#rotateHint{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;
+  background:rgba(8,10,14,.92);color:#fff;font:700 20px system-ui,sans-serif;text-align:center;padding:24px}
+@media (orientation:portrait){body.touch.ingame #rotateHint{display:flex}}
+@media (max-height:520px){.panel{padding:14px 16px;max-height:calc(100% - 12px)}.panel h1{font-size:34px}}
 #volPanel h3{margin:0 0 8px;font-size:14px;color:#fbbf24}
 #volPanel .vrow{display:grid;grid-template-columns:62px 1fr 46px;align-items:center;gap:8px;margin:6px 0}
 #volPanel input[type=range]{width:100%;accent-color:#fbbf24}
@@ -203,6 +231,14 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 <div id="boss" class="hidden"></div>
 <div id="dbg" class="hidden"></div>
 <div id="buildTag"></div>
+<div id="touchUI">
+  <button class="tb" id="tLeft" data-k="left">◀</button><button class="tb" id="tRight" data-k="right">▶</button>
+  <button class="tb" id="tUp" data-k="up">▲</button><button class="tb" id="tDown" data-k="down">▼</button>
+  <button class="tb" id="tFire" data-k="fire">🔥</button><button class="tb" id="tJump" data-k="jump" title="Sprung">⤴</button>
+  <button class="tb" id="tFlip" data-k="flip" title="Salto">↶</button><button class="tb" id="tSwitch" data-k="sw" title="Figur wechseln">🔄</button>
+  <button class="tb" id="tWeap" title="Waffen">🎒 <span id="tWeapName"></span></button><button class="tb" id="tChat" title="Chat">💬</button>
+</div>
+<div id="rotateHint"><div style="font-size:54px">📱↻</div>Bitte das Gerät quer halten<div style="font:400 14px system-ui;color:#9ca3af">Im Querformat ist genug Platz für Spielfeld und Steuerung.</div></div>
 <button id="muteBtn" title="Lautstärke (M = stumm)">🔊</button>
 <div id="volPanel" class="hidden"><h3>🔊 Lautstärke</h3>
   <div class="vrow"><span>Musik</span><input type="range" min="0" max="100" step="5" id="volMusic"><span class="vval" id="volMusicV"></span></div>
@@ -361,7 +397,7 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 // Version dieser Seite – der Server setzt hier beim Ausliefern eine Prüfsumme ein und lädt veraltete Seiten neu
 const KK_BUILD = '__KK_BUILD__';   // Prüfsumme, setzt der Server beim Ausliefern ein (Erkennung veralteter Seiten)
 // Versionsnummer: bei jeder Änderung hochzählen (siehe CHANGELOG.md) – MAJOR.MINOR.PATCH, Build = laufende Nummer
-const KK_VERSION = '1.2.0', KK_BUILD_NO = 36;
+const KK_VERSION = '1.3.0', KK_BUILD_NO = 37;
 try { const bt = document.getElementById('buildTag'); bt.textContent = `v${KK_VERSION} · Build ${KK_BUILD_NO}` + (KK_BUILD.startsWith('__') ? ' · lokal' : ''); } catch (e) {}
 const NAME_MAX = 36;   // Spieler-, Team- und Raumnamen
 const KLOG = {buf: [], max: 5000, t0: Date.now(), prev: null, dirty: false, frames: 0, lastFrame: 0, hitch: 0};
@@ -891,6 +927,7 @@ const teamPanic = t => !!t.panic;
 const padPrev = {};
 function pollPads() {
   const out = {held: {}, just: {}, rel: {}};
+  if (TOUCH.on) pollTouch(out);
   if (!navigator.getGamepads) return out;
   for (const gp of navigator.getGamepads()) {
     if (!gp || !gp.connected) continue;
@@ -910,6 +947,80 @@ function pollPads() {
   }
   return out;
 }
+// ---------- Touch-Steuerung: Bildschirmknöpfe wirken wie ein weiteres Gamepad
+const TOUCH = {on: false, cur: {}, prev: {}, wbar: false, pts: new Map(), pinch: null};
+try { TOUCH.on = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0; } catch (e) {}
+function touchOn() { if (TOUCH.on) return; TOUCH.on = true; document.body.classList.add('touch'); }
+if (TOUCH.on) document.body.classList.add('touch');
+addEventListener('touchstart', touchOn, {passive: true, capture: true});
+function pollTouch(out) {
+  for (const k in TOUCH.cur) { if (TOUCH.cur[k]) out.held[k] = true; if (TOUCH.cur[k] && !TOUCH.prev[k]) out.just[k] = true; }
+  for (const k in TOUCH.prev) if (TOUCH.prev[k] && !TOUCH.cur[k]) out.rel[k] = true;
+  TOUCH.prev = {...TOUCH.cur};
+  for (const k of ['jump', 'flip', 'sw']) if (TOUCH.cur[k] === 'tap') TOUCH.cur[k] = false;   // Tipp-Knöpfe nur ein Bild lang
+  return out;
+}
+for (const b of document.querySelectorAll('#touchUI .tb[data-k]')) {
+  const k = b.dataset.k, tapOnly = ['jump', 'flip', 'sw'].includes(k);
+  const down = e => { e.preventDefault(); e.stopPropagation(); ac(); try { b.setPointerCapture(e.pointerId); } catch (er) {} b.classList.add('on'); TOUCH.cur[k] = tapOnly ? 'tap' : true; if (TOUCH.wbar) TOUCH.wbar = false; };
+  const up = e => { e.preventDefault(); b.classList.remove('on'); if (!tapOnly) TOUCH.cur[k] = false; };
+  b.addEventListener('pointerdown', down); b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+document.getElementById('tWeap').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ac(); TOUCH.wbar = !TOUCH.wbar; });
+document.getElementById('tChat').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (NET.room) openGameChat(); });
+function updateTouchUI() {
+  const ingame = state === 'play' || state === 'net' || state === 'pause' || state === 'replay';
+  document.body.classList.toggle('ingame', !!(TOUCH.on && ingame));
+  const show = TOUCH.on && (state === 'play' || state === 'net') && G && overlay.classList.contains('hidden') && G.phase === 'turn' && isLocalTurn() && !curTeam().cpu;
+  document.body.classList.toggle('tplay', !!show);
+  if (!show) { document.body.classList.remove('wbar'); TOUCH.cur = {}; for (const b of document.querySelectorAll('#touchUI .tb.on')) b.classList.remove('on'); if (!(G && G.phase === 'turn')) TOUCH.wbar = false; return; }
+  const nm = document.getElementById('tWeapName'), w = WEAPONS[G.weapon];
+  const txt = (w.icon || '') + ' ' + (w.name.length > 9 ? w.name.slice(0, 8) + '…' : w.name);
+  if (nm.textContent !== txt) nm.textContent = txt;
+  document.getElementById('tChat').classList.toggle('hide', !NET.room);
+  document.getElementById('tWeap').classList.toggle('on', TOUCH.wbar);
+  document.body.classList.toggle('wbar', TOUCH.wbar);
+}
+// Gesten auf dem Spielfeld: ein Finger ziehen = Kamera schieben, zwei Finger = zoomen, kurz tippen = wie Mausklick
+function cvTap(cx, cy) {
+  cv.dispatchEvent(new MouseEvent('mousemove', {clientX: cx, clientY: cy}));
+  const before = WUI.rects.length ? weaponAt(cx * DPR, cy * DPR) : -1;
+  if (TOUCH.wbar && before < 0) { TOUCH.wbar = false; return; }   // Waffenleiste offen, daneben getippt: nur schließen
+  cv.dispatchEvent(new MouseEvent('mousedown', {clientX: cx, clientY: cy, button: 0}));
+  if (before >= 0) TOUCH.wbar = false;
+}
+cv.addEventListener('touchstart', e => {
+  e.preventDefault(); touchOn(); ac();
+  for (const t of e.changedTouches) TOUCH.pts.set(t.identifier, {x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, t0: performance.now(), moved: false});
+  if (TOUCH.pts.size === 2) { const [a, b] = [...TOUCH.pts.values()]; TOUCH.pinch = {d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2}; for (const p of TOUCH.pts.values()) p.moved = true; }
+}, {passive: false});
+cv.addEventListener('touchmove', e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    const p = TOUCH.pts.get(t.identifier); if (!p) continue;
+    if (TOUCH.pts.size === 1) {
+      if (!p.moved && Math.hypot(t.clientX - p.x0, t.clientY - p.y0) > 12) p.moved = true;
+      if (p.moved && state !== 'menu') { cam.x -= (t.clientX - p.x) * DPR / zoom; cam.y -= (t.clientY - p.y) * DPR / zoom; cam.manual = 3; }
+    }
+    p.x = t.clientX; p.y = t.clientY;
+  }
+  if (TOUCH.pts.size === 2 && TOUCH.pinch) {
+    const [a, b] = [...TOUCH.pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+    if (TOUCH.pinch.d > 10 && state !== 'menu') userZoom(d / TOUCH.pinch.d, cx * DPR, cy * DPR);
+    cam.x -= (cx - TOUCH.pinch.cx) * DPR / zoom; cam.y -= (cy - TOUCH.pinch.cy) * DPR / zoom; cam.manual = 3;
+    TOUCH.pinch = {d, cx, cy};
+  }
+}, {passive: false});
+const cvTouchEnd = e => {
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    const p = TOUCH.pts.get(t.identifier); TOUCH.pts.delete(t.identifier);
+    if (p && !p.moved && e.type === 'touchend' && performance.now() - p.t0 < 450 && TOUCH.pts.size === 0) cvTap(t.clientX, t.clientY);
+  }
+  if (TOUCH.pts.size < 2) TOUCH.pinch = null;
+};
+cv.addEventListener('touchend', cvTouchEnd, {passive: false}); cv.addEventListener('touchcancel', cvTouchEnd, {passive: false});
 function readInput(pad) {
   let wn = -1;
   const shift = held.has('ShiftLeft') || held.has('ShiftRight');
@@ -8171,6 +8282,7 @@ function readSettingsFromMenu() {
   settings.arsenal = ARSENAL;
 }
 document.getElementById('startBtn').onclick = () => {
+  if (TOUCH.on && !document.fullscreenElement) { try { document.documentElement.requestFullscreen?.({navigationUI: 'hide'}).catch(() => {}); screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) {} }
   ac();
   if (MENU_MODE === 'room') { netHostStart(); return; }
   const list = [];
@@ -11184,7 +11296,7 @@ function drawHud(now) {
   const lw = Math.max(114 * s, ...teams.map(t => { tFont(t); return Math.min(260 * s, ctx.measureText(tLabel(t)).width); })), bx = lw + 6 * s;
   teams.forEach((t, i) => {
     const total = t.units.reduce((a, u) => a + (u.alive ? u.hp : 0), 0);
-    const y = Hc - (teams.length - i) * 24 * s - 20 * s, x = 14 * s;   // Platz für die Versionsanzeige darunter
+    const y = TOUCH.on ? 46 * s + i * 22 * s : Hc - (teams.length - i) * 24 * s - 20 * s, x = 14 * s;   // Platz für die Versionsanzeige darunter; Touch: oben links (unten liegt das Steuerkreuz)
     ctx.fillStyle = 'rgba(15,17,23,.8)'; roundRect(x - 6 * s, y - 2 * s, bx + 140 * s, 20 * s, 6 * s); ctx.fill();
     const label = tLabel(t); tFont(t);
     ctx.fillStyle = TEAMCOL[t.idx].c; ctx.fillText(label, x, y + 13 * s, 260 * s);
@@ -11197,7 +11309,7 @@ function drawHud(now) {
   });
   // Waffen
   WUI.rects = [];
-  if (G.phase === 'turn') {
+  if (G.phase === 'turn' && (!TOUCH.on || TOUCH.wbar)) {
     const t = curTeam(), bw = 38 * s, gap = 4 * s, perRow = 11;
     const vis = WEAPONS.map((w, i) => i).filter(i => !WEAPONS[i].hidden || t.ammo[i] > 0), n = vis.length, rows = Math.ceil(n / perRow);
     const pw = perRow * (bw + gap) - gap;
@@ -11272,13 +11384,25 @@ function drawHud(now) {
       : isTargeting() ? 'Ziel mit Maus klicken oder Pfeiltasten + Leertaste'
       : G.fired && !G.canFire ? 'Rückzug! Schnell in Deckung'
       : '←→ laufen · ↑↓ zielen · Leertaste halten = Kraft · Enter Sprung · ⌫ Salto · 1–0 Waffe · Tab Figur wechseln (🔄) · P Pause';
-    ctx.fillText(keyText(help), Wc / 2, 74 * s);
+    const th = TOUCH.on ? touchHelp() : null;
+    if (th !== '') ctx.fillText(th || keyText(help), Wc / 2, 74 * s);
   } else if (curTeam().cpu && G.phase === 'turn' && G.ai.phase === 'think') {
     ctx.textAlign = 'center'; ctx.font = `600 ${12 * s}px system-ui`; ctx.fillStyle = 'rgba(255,255,255,.8)';
     ctx.fillText('🤖 überlegt …', Wc / 2, 74 * s);
   }
 }
 
+function touchHelp() {   // kurze Hinweise für die Touch-Steuerung ('' = keiner)
+  const id = WEAPONS[G.weapon].id;
+  if (TOUCH.wbar) return 'Waffe antippen · daneben tippen = schließen';
+  if (isTargeting()) return '🎯 Ziel antippen' + (id === 'girder' ? ' · ⤴/↶ = drehen' : '');
+  if (G.sheep) return G.sheep.mode === 'walk' ? '🔥 = abheben · nochmal 🔥 = BUMM' : '◀ ▶ lenken · 🔥 = BUMM';
+  if (G.dmine) return '🔥 = Bohrmine zünden';
+  if (G.rope && G.rope.state === 'attached') return '◀ ▶ schwingen · ▲ ▼ Seil · ⤴ loslassen';
+  if (id === 'homing' && G.homeTgt && G.canFire && !G.fired) return '🎯 Ziel erfasst – jetzt zielen und 🔥 halten';
+  if (G.fired && !G.canFire) return 'Rückzug! Schnell in Deckung';
+  return '';
+}
 function drawVisible(img) {
   const x0 = Math.max(0, Math.floor(cam.x - 30)), y0 = Math.max(0, Math.floor(cam.y - 30));
   const w = Math.min(W - x0, Math.ceil(viewW() + 60)), h = Math.min(H - y0, Math.ceil(viewH() + 60));
@@ -11557,6 +11681,7 @@ function frameBody(now) {
   if (NET.role === 'host' && NET.inGame && state !== 'menu') { netHostTick(dt); ensureBgWorker(); }
   if (NET.room || NET.reconnecting) drawNetBanner(now);
   const pb = state === 'play' ? 'block' : 'none'; if (pauseBtn.style.display !== pb) pauseBtn.style.display = pb;
+  updateTouchUI();
   just.clear(); released.clear();
 }
 requestAnimationFrame(frame);
