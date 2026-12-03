@@ -124,6 +124,7 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 #volPanel.hidden{display:none}
 #start .feat{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 2px}
 #start .feat span{font-size:12.5px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.07);color:#cbd5e1;white-space:nowrap}
+@media (max-width:560px){#lobby h1{font-size:clamp(22px,7.4vw,40px)}}
 #touchHint{display:none}body.touch #touchHint{display:block}
 /* ---- Touch-Steuerung (Tablet/Telefon) */
 body.touch{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -267,7 +268,7 @@ body.touch:not(.ingame) #buildTag{display:block}
     <div id="touchHint" class="hint">📱 Gerät quer halten – gesteuert wird mit den Knöpfen am Bildschirmrand</div>
   </div>
   <div id="lobby" class="panel hidden">
-    <h1>LAN-<span>LOBBY</span></h1>
+    <h1>MEHRSPIELER-<span>LOBBY</span></h1>
     <div class="lobbyTop">
       <label>Dein Name<input id="netName" maxlength="36" placeholder="Name"></label>
       <div id="netStatus"></div>
@@ -407,7 +408,7 @@ body.touch:not(.ingame) #buildTag{display:block}
 // Version dieser Seite – der Server setzt hier beim Ausliefern eine Prüfsumme ein und lädt veraltete Seiten neu
 const KK_BUILD = '__KK_BUILD__';   // Prüfsumme, setzt der Server beim Ausliefern ein (Erkennung veralteter Seiten)
 // Versionsnummer: bei jeder Änderung hochzählen (siehe CHANGELOG.md) – MAJOR.MINOR.PATCH, Build = laufende Nummer
-const KK_VERSION = '1.4.0', KK_BUILD_NO = 41;
+const KK_VERSION = '1.4.1', KK_BUILD_NO = 42;
 try { const bt = document.getElementById('buildTag'); bt.textContent = `v${KK_VERSION} · Build ${KK_BUILD_NO}` + (KK_BUILD.startsWith('__') ? ' · lokal' : ''); } catch (e) {}
 const NAME_MAX = 36;   // Spieler-, Team- und Raumnamen
 const KLOG = {buf: [], max: 5000, t0: Date.now(), prev: null, dirty: false, frames: 0, lastFrame: 0, hitch: 0};

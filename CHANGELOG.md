@@ -6,6 +6,9 @@ Schema: **MAJOR.MINOR.PATCH · Build N**
 - Pflege: `KK_VERSION` und `KK_BUILD_NO` oben im Skript von `kraterkrieg.html` + Eintrag hier. Die Anzeige steht unten
   links im Spiel; der Server prüft weiterhin zusätzlich die Prüfsumme (`KK_BUILD`) und fordert veraltete Seiten zum Neuladen auf.
 
+## 1.4.1 · Build 42 – 03.12.2026
+- Lobby heißt jetzt „MEHRSPIELER-LOBBY“ (passend zur Startseite); auf schmalen Bildschirmen kleinere Überschrift.
+
 ## 1.4.0 · Build 41 – 03.12.2026
 - **Echte Sounds**: 232 OGG-Dateien (181 Kennungen) aus der Soundliste eingebaut – Waffen, Explosionen (3 Größen), Figuren,
   Kisten, Fallen, Oberfläche, Lobby/Chat und alle Sudden-Death-Spektakel samt Intros, Monstern und Reitern.

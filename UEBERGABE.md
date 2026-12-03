@@ -1043,3 +1043,6 @@ Telefon/Tablet/Hochformat), tools/lan_touch.py (LAN-Gast steuert per Touch).
 - SD-Intros: `sdIntroStep` spielt bei vorhandener Datei nur `sd_<modus>_intro` + `sd_titel_stempel`, sonst die alte Synth-Folge.
 - Pause: Tiefpass `sndLp` zwischen SFXBUS und MASTER. Docker: `.dockerignore` schließt `sounds/**/*.wav|mp3` aus.
 Tests: tools/snd.py (laden, Loops, Zählung Datei/Synth), tools/snd2.py (Waffen-Loops), tools/lan_snd.py (Gast hört Ereignisse + Loops).
+
+## Lobby umbenannt (03.12.2026, Teil 77 · v1.4.1 Build 42)
+- `#lobby h1`: „MEHRSPIELER-LOBBY“; @media (max-width:560px) verkleinert die Überschrift. Test: tools/lobby.py.
