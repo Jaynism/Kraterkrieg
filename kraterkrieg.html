@@ -8660,7 +8660,7 @@ function netSnapshot() {
     c: crates.map(c => ({x: r1(c.x), y: r1(c.y), type: c.type, para: c.para, onGround: c.onGround, sway: r2(c.sway)})),
     m: mines.map(m => ({x: r1(m.x), y: r1(m.y), armT: r2(m.armT), trig: r2(m.trig)})),
     wb: webs.map(w => ({id: w.id, x: w.x, y: w.y, r: w.r, a: w.a})),
-    st: sptrees.map(t => ({x: t.x, y: t.y, n: t.n, k: t.k, dir: t.dir, g: r2(t.g)})),
+    spt: sptrees.map(t => ({x: t.x, y: t.y, n: t.n, k: t.k, dir: t.dir, g: r2(t.g)})),
     f: foes.map(f => ({kind: f.kind, x: r1(f.x), y: r1(f.y), t: r2(f.t), dir: f.dir, a: r2(f.a || 0), life: f.life, cats: f.cats, gi: f.grab ? units.indexOf(f.grab.u) : -1, gt: f.grab ? r2(f.grab.t) : 0, gs: f.grab ? f.grab.side : 0, chewT: r2(f.chewT || 0)})),
     tx: texts.map(t => ({x: r1(t.x), y: r1(t.y), text: t.text, color: t.color, t: r2(t.t), big: t.big || undefined})),
     tr: tracers.map(t => ({x1: r1(t.x1), y1: r1(t.y1), x2: r1(t.x2), y2: r1(t.y2), t: r2(t.t)})),
@@ -8680,7 +8680,7 @@ function netSnapshot() {
 // werden weggelassen, sobald sie 3 Spielstände lang gleich waren. Jede Sekunde (und nach Beitritt/Rückkehr) kommt ein
 // vollständiges Schlüsselbild (kf), damit verlorene Pakete nie länger als 1 s falsch anzeigen.
 const SNAP_HZ = 25, KF_EVERY = 25;
-const STICKY = ['p', 'c', 'm', 'f', 'tx', 'tr', 'pm', 'ol', 'pd', 'tm', 'wb', 'st'];
+const STICKY = ['p', 'c', 'm', 'f', 'tx', 'tr', 'pm', 'ol', 'pd', 'tm', 'wb', 'spt'];
 function netDelta(s) {
   const H = NET.dh || (NET.dh = {n: 0, u: [], k: {}});
   const kf = NET.forceKf || H.n % KF_EVERY === 0; NET.forceKf = false; H.n++;
@@ -8872,7 +8872,7 @@ function applyNetState(sa, sb, k) {
     return o;
   });
   crates = sa.c.map((c, i) => { const o = {...c}, q = sb && sb.c[i]; if (q) { o.x = lerp(c.x, q.x, k); o.y = lerp(c.y, q.y, k); } return o; });
-  mines = sa.m; webs = sa.wb || []; sptrees = sa.st || []; texts = sa.tx; tracers = sa.tr; puddles = sa.pd || []; pumps = sa.pm || []; oils = sa.ol || [];
+  mines = sa.m; webs = sa.wb || []; sptrees = sa.spt || []; texts = sa.tx; tracers = sa.tr; puddles = sa.pd || []; pumps = sa.pm || []; oils = sa.ol || [];
   foes = (sa.f || []).map((f, i) => { const o = {...f}, q = sb && sb.f && sb.f[i]; if (q && q.kind === f.kind) { o.x = lerp(f.x, q.x, k); o.t = lerp(f.t, q.t, k); o.a = lerp(f.a, q.a, k); } return o; });
   waterY = sb ? lerp(sa.wy, sb.wy, k) : sa.wy; wind = sa.wd;
   teams = NET.teamMeta.map((m, i) => ({...m, cpu: sa.tm[i].cpu, owner: sa.tm[i].owner, free: sa.tm[i].free, ammo: sa.tm[i].ammo.map(a => a < 0 ? Infinity : a),

@@ -944,3 +944,11 @@ Tests: tools/rider.py (alle vier, Bilder + Treffer), lan_rider.py.
   Rauchschwaden, dunkle Aura, versengter Boden; Waffen: Flammen-Zweihänder, rostige Waage mit Knochen, Knochenbogen mit
   Giftpfeil, riesige glimmende Sense. Trefferbereich an die Größe angepasst.
 
+## Fehler behoben: Gäste konnten im LAN nicht mehr steuern (03.12.2026, Teil 66)
+- Ursache (seit Teil 62, 02.12.): Der Snapshot-Teil für die wachsenden Spinnenwald-Bäume hieß `st` – derselbe Schlüssel
+  wie der Spielzustand des Hosts (`st: state`). Der spätere Eintrag überschrieb den Zustand, beim Gast war `NET.hostState`
+  dadurch ein Array statt 'play', und `clientFrame` schickte keine Eingaben mehr an den Host. Nur der Host (Spieler 1)
+  konnte noch steuern. Jetzt heißt der Baum-Teil `spt`. **Merke: neue Snapshot-Schlüssel immer gegen die vorhandenen in
+  `netSnapshot` prüfen.**
+- Neuer Test tools/lan_ctrl.py: Host und Gast drücken in ihren Zügen Tasten, geprüft wird, ob sich die Figur beim Host bewegt.
+
