@@ -985,4 +985,7 @@ Test: tools/legal.py.
 - server.js: Route `/music/menu.mp3` mit Range-Unterstützung (206). **Beim Hochladen auf den Server den Ordner `music/`
   mitkopieren.**
 Test: tools/music.py.
+- Teil 69b (v1.1.1 Build 34): Datei heißt jetzt `music/menu-wildcanyon-1.mp3` (Konstante `MENU_TRACK`); Server-Route
+  `/music/<name>.mp3` mit `Cache-Control: public, max-age=31536000, immutable`, ETag/Last-Modified (304 bei
+  `If-None-Match`), Range/If-Range. **Neuer Track = neuer Dateiname**, sonst behalten Browser ein Jahr lang den alten.
 

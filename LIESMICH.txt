@@ -92,4 +92,4 @@ bei Zielwaffen (Luftschlag, Buddha, Lenkrakete) beim Zielkreuz und schiebt am Bi
 Lobby: "Minen zu Beginn" (aus/wenig/mittel/viel) verteilt scharfe Minen zufaellig auf der Karte.
 Blutregen: die vier apokalyptischen Reiter (Krieg, Hunger, Pest, Tod) steigen vom Himmel herab und galoppieren uebers Schlachtfeld.
 Impressum & Datenschutz: Link unten im Menue (Angaben im Skript bei const LEGAL). Der Server schreibt keine Protokolldateien mehr; F8 speichert nur lokal.
-Menuemusik: Ordner music/ (menu.mp3) muss neben kraterkrieg.html und server.js liegen.
+Menuemusik: Ordner music/ (menu-wildcanyon-1.mp3) muss neben kraterkrieg.html und server.js liegen.

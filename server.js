@@ -389,13 +389,16 @@ function onMessage(c, str) {
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
   if (url === '/impressum' || url === '/datenschutz' || url === '/impressum.html') { res.writeHead(302, {Location: '/#' + (url.includes('daten') ? 'datenschutz' : 'impressum')}); res.end(); return; }
-  if (url === '/music/menu.mp3') {   // Menümusik, mit Range-Unterstützung (Safari/iOS braucht das)
-    const f = path.join(__dirname, 'music', 'menu.mp3');
+  const mm = /^\/music\/([a-z0-9_-]+\.mp3)$/.exec(url);
+  if (mm) {   // Musik: lange zwischenspeichern (neuer Track = neuer Dateiname), Prüfmarke (ETag), Range für Safari/iOS
+    const f = path.join(__dirname, 'music', mm[1]);
     fs.stat(f, (err, st) => {
-      if (err) { res.writeHead(404); res.end(); return; }
+      if (err || !st.isFile()) { res.writeHead(404); res.end(); return; }
+      const etag = '"' + st.size.toString(36) + '-' + Math.floor(st.mtimeMs).toString(36) + '"';
+      const head = {'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=31536000, immutable', 'ETag': etag, 'Last-Modified': st.mtime.toUTCString()};
+      if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); res.end(); return; }
       const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
-      const head = {'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400'};
-      if (m) {
+      if (m && (!req.headers['if-range'] || req.headers['if-range'] === etag)) {
         const a = m[1] ? +m[1] : 0, b = m[2] ? Math.min(+m[2], st.size - 1) : st.size - 1;
         if (a >= st.size || a > b) { res.writeHead(416, {'Content-Range': `bytes */${st.size}`}); res.end(); return; }
         res.writeHead(206, {...head, 'Content-Range': `bytes ${a}-${b}/${st.size}`, 'Content-Length': b - a + 1});

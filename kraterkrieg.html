@@ -348,7 +348,7 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 // Version dieser Seite – der Server setzt hier beim Ausliefern eine Prüfsumme ein und lädt veraltete Seiten neu
 const KK_BUILD = '__KK_BUILD__';   // Prüfsumme, setzt der Server beim Ausliefern ein (Erkennung veralteter Seiten)
 // Versionsnummer: bei jeder Änderung hochzählen (siehe CHANGELOG.md) – MAJOR.MINOR.PATCH, Build = laufende Nummer
-const KK_VERSION = '1.1.0', KK_BUILD_NO = 33;
+const KK_VERSION = '1.1.1', KK_BUILD_NO = 34;
 try { const bt = document.getElementById('buildTag'); bt.textContent = `v${KK_VERSION} · Build ${KK_BUILD_NO}` + (KK_BUILD.startsWith('__') ? ' · lokal' : ''); } catch (e) {}
 const NAME_MAX = 36;   // Spieler-, Team- und Raumnamen
 const KLOG = {buf: [], max: 5000, t0: Date.now(), prev: null, dirty: false, frames: 0, lastFrame: 0, hitch: 0};
@@ -603,9 +603,10 @@ function setMuted(m) {
 }
 // ---------- Menümusik („Wild Canyon“): läuft in den Menüs, blendet beim Spielstart aus, beim Zurückkehren wieder ein.
 // Browser erlauben Ton erst nach einer Nutzeraktion – bis dahin wartet sie auf den ersten Klick/Tastendruck.
+const MENU_TRACK = 'music/menu-wildcanyon-1.mp3';   // neuer Track → neuer Dateiname (wird ein Jahr zwischengespeichert)
 const MUSIC = {el: null, vol: 0, target: 0, MAX: 0.4, unlocked: false};
 function musicEl() {
-  if (!MUSIC.el) { MUSIC.el = new Audio('music/menu.mp3'); MUSIC.el.loop = true; MUSIC.el.preload = 'auto'; MUSIC.el.volume = 0; }
+  if (!MUSIC.el) { MUSIC.el = new Audio(MENU_TRACK); MUSIC.el.loop = true; MUSIC.el.preload = 'auto'; MUSIC.el.volume = 0; }
   return MUSIC.el;
 }
 function musicWanted() {
