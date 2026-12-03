@@ -26,6 +26,15 @@ function slog(msg) {
     logStream.write(line);
   } catch (e) {}
 }
+// Datenschutz: Protokolle (enthalten Spielernamen und IP-Adressen) werden nach LOG_DAYS Tagen automatisch gelöscht
+const LOG_DAYS = 14;
+function cleanLogs() {
+  try {
+    const limit = Date.now() - LOG_DAYS * 86400000;
+    for (const f of fs.readdirSync(LOG_DIR)) { const p = path.join(LOG_DIR, f); try { if (fs.statSync(p).mtimeMs < limit) fs.unlinkSync(p); } catch (e) {} }
+  } catch (e) {}
+}
+cleanLogs(); setInterval(cleanLogs, 6 * 3600000).unref();
 process.on('uncaughtException', e => { slog('ABSTURZ ' + (e && e.stack || e)); console.error(e); });
 
 // Spielversion = Prüfsumme der HTML-Datei (wird beim Ausliefern in die Seite geschrieben)
@@ -402,6 +411,7 @@ function onMessage(c, str) {
 // ------------------------------------------------------------ HTTP
 const server = http.createServer((req, res) => {
   const url = req.url.split('?')[0];
+  if (url === '/impressum' || url === '/datenschutz' || url === '/impressum.html') { res.writeHead(302, {Location: '/#' + (url.includes('daten') ? 'datenschutz' : 'impressum')}); res.end(); return; }
   if (url === '/' || url === '/index.html' || url === '/kraterkrieg.html') {
     if (!loadGame()) { res.writeHead(500, {'Content-Type': 'text/plain; charset=utf-8'}); res.end('kraterkrieg.html nicht gefunden – sie muss im selben Ordner wie server.js liegen.'); return; }
     res.writeHead(200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'});

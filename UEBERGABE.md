@@ -951,4 +951,15 @@ Tests: tools/rider.py (alle vier, Bilder + Treffer), lan_rider.py.
   konnte noch steuern. Jetzt heißt der Baum-Teil `spt`. **Merke: neue Snapshot-Schlüssel immer gegen die vorhandenen in
   `netSnapshot` prüfen.**
 - Neuer Test tools/lan_ctrl.py: Host und Gast drücken in ihren Zügen Tasten, geprüft wird, ob sich die Figur beim Host bewegt.
+## Impressum & Datenschutz (03.12.2026, Teil 65)
+- Neues Panel `#legal` (Aufbau wie prompt-paradise.com/impressum.html: Offenlegung nach § 25 MedienG; Datenschutz mit
+  Verantwortlich, keine Cookies/kein Tracking, Speicherung im Browser (localStorage/sessionStorage, § 165 Abs. 3 TKG 2021),
+  Hosting und Server-Protokolle, Online-Mehrspieler, Fehlerprotokoll F8, E-Mail-Kontakt, Rechte/DSB, Stand).
+- **Pflichtangaben in `LEGAL`** (name, ort, mail, host, stand) im Skript eintragen – leere Felder erscheinen rot als
+  Platzhalter. Link „Impressum & Datenschutz“ unten in jedem Menü (`#legalLink`, auch in der Pause), Direktlinks
+  `…/#impressum`, `…/#datenschutz`; der Server leitet `/impressum`, `/impressum.html`, `/datenschutz` dorthin um.
+  Öffnen aus dem laufenden Spiel pausiert, „Zurück“ kehrt ins vorherige Menü zurück (`openLegal`/`closeLegal`).
+- server.js: Protokolle (`logs/`, enthalten Spielernamen und IP-Adressen, auch F8-Protokolle) werden nach `LOG_DAYS` = 14
+  Tagen automatisch gelöscht (beim Start und alle 6 h) – so steht es auch im Datenschutztext.
+Test: tools/legal.py.
 

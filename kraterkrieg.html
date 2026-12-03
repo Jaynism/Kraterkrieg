@@ -177,6 +177,15 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
 #msgBtns{display:flex;gap:10px;margin-top:16px}
 #msgBtns button{flex:1}
 @media (max-width:620px){.opts{grid-template-columns:repeat(2,1fr)}}
+#legalLink{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font:12px system-ui,sans-serif;color:#9ca3af;text-decoration:none;opacity:.8}
+#legalLink:hover{color:#fbbf24;opacity:1}
+#legalLink.hidden{display:none}
+#legal{max-width:720px;line-height:1.5;font-size:14px}
+#legal h2{margin:18px 0 6px;color:#fbbf24;font-size:18px}
+#legal h3{margin:14px 0 4px;font-size:14.5px;color:#e5e7eb}
+#legal p{margin:0 0 8px;color:#cbd5e1}
+#legal .ph{background:#7f1d1d;color:#fecaca;border-radius:4px;padding:0 4px}
+#legal a{color:#fbbf24}
 </style>
 </head>
 <body>
@@ -293,6 +302,41 @@ kbd{background:#2c3242;border-radius:4px;padding:1px 6px;font-family:inherit;fon
     <div class="keysBtns"><button class="sec" id="keysReset">↺ Standard</button><button id="keysBack">✓ Fertig</button></div>
   </div>
   <div id="msg" class="panel hidden"><h2 id="msgTitle"></h2><div id="msgText"></div><div id="msgBtns"></div></div>
+  <div id="legal" class="panel hidden">
+    <h1>IMPRESSUM <span>&amp; DATENSCHUTZ</span></h1>
+    <button class="sec" id="legalBack">← Zurück zum Spiel</button>
+    <h2 id="impressum">Impressum</h2>
+    <p><b>Offenlegung gemäß § 25 Mediengesetz</b></p>
+    <p>Medieninhaber: <span data-legal="name"></span><br>Wohnort: <span data-legal="ort"></span><br>Kontakt: <span data-legal="mail"></span></p>
+    <p>Grundlegende Richtung: private, nicht kommerzielle Website mit dem Hobby-Browserspiel „Kraterkrieg“. Keine Werbung, keine Käufe, keine Konten.
+      Das Spiel ist auf <a href="https://prompt-paradise.com/" target="_blank" rel="noopener">prompt-paradise.com</a> verlinkt; für diese Seite hier ist der oben genannte Medieninhaber verantwortlich.</p>
+    <h2 id="datenschutz">Datenschutz</h2>
+    <h3>Verantwortlich</h3>
+    <p><span data-legal="name"></span>, Anschrift und Kontakt wie im Impressum.</p>
+    <h3>Keine Cookies, kein Tracking</h3>
+    <p>Das Spiel setzt keine Cookies und verwendet keine Analyse-, Werbe- oder Tracking-Dienste. Grafiken, Töne und Skripte stammen ausschließlich von dieser Adresse – es werden keine Inhalte fremder Anbieter geladen.</p>
+    <h3>Speicherung in deinem Browser</h3>
+    <p>Deine Einstellungen (Lobby-Einstellungen, Waffenauswahl, Tastenbelegung, Panik-Taste, Ton an/aus, Grafikstufe), dein Spielername und ein technisches Fehlerprotokoll werden im lokalen Speicher deines Browsers (localStorage) abgelegt,
+      für den Wiedereinstieg nach einem Verbindungsabbruch zusätzlich ein zufälliges Sitzungskennzeichen im Sitzungsspeicher (sessionStorage). Diese Daten bleiben auf deinem Gerät (Ausnahme: Fehlerprotokoll, siehe unten),
+      sind für die von dir genutzten Funktionen unbedingt erforderlich (§ 165 Abs. 3 TKG 2021) und lassen sich jederzeit über die Browser-Einstellungen („Websitedaten löschen“) entfernen.</p>
+    <h3>Hosting und Server-Protokolle</h3>
+    <p>Das Spiel und der Mehrspieler-Server laufen bei <span data-legal="host"></span> als Auftragsverarbeiter. Beim Aufruf fallen technisch notwendige Verbindungsdaten an (IP-Adresse, Zeitpunkt, aufgerufene Datei, Datenmenge, Browser und Betriebssystem).
+      Sie dienen der Auslieferung und der Sicherheit des Spiels; Rechtsgrundlage ist das berechtigte Interesse (Art. 6 Abs. 1 lit. f DSGVO).</p>
+    <h3>Online-Mehrspieler</h3>
+    <p>Spielst du online, verarbeitet der Spielserver für die Dauer der Verbindung deinen gewählten Spielernamen, Raumnamen, Spieleinstellungen, Spielzüge, Chat-Nachrichten, deine IP-Adresse und ein zufälliges Sitzungskennzeichen.
+      Spielstand und Chat liegen nur im Arbeitsspeicher und werden verworfen, wenn der Raum geschlossen wird. Spielername und Chat sehen die anderen Mitspielenden im Raum – bitte keine echten Namen oder persönlichen Angaben verwenden.
+      Zur Fehlersuche protokolliert der Server Verbindungen und Raumbeitritte (Zeitpunkt, Spielername, IP-Adresse); diese Protokolle werden nach 14 Tagen automatisch gelöscht.
+      Rechtsgrundlage: Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung des Spiels, das du nutzt) bzw. lit. f (Sicherheit und Fehlersuche).</p>
+    <h3>Fehlerprotokoll (F8)</h3>
+    <p>Mit <kbd>F8</kbd> kannst du ein Fehlerprotokoll speichern. Während einer Online-Partie wird es dabei an den Server geschickt und dort wie die Server-Protokolle 14 Tage aufbewahrt. Es enthält den Spielablauf und Spielernamen, aber keine weiteren persönlichen Angaben.</p>
+    <h3>Kontakt per E-Mail</h3>
+    <p>Angaben aus deiner Anfrage werden zur Bearbeitung verarbeitet (Art. 6 Abs. 1 lit. b bzw. f DSGVO) und nach Abschluss gelöscht, sofern keine Aufbewahrungspflicht besteht.</p>
+    <h3>Deine Rechte</h3>
+    <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Beschwerden kannst du bei der österreichischen Datenschutzbehörde einbringen
+      (<a href="https://www.dsb.gv.at/" target="_blank" rel="noopener">dsb.gv.at</a>).</p>
+    <p style="color:#9ca3af">Stand: <span data-legal="stand"></span></p>
+  </div>
+  <a id="legalLink" href="#impressum">Impressum &amp; Datenschutz</a>
 </div>
 
 <script>
@@ -8093,10 +8137,40 @@ let MENU_MODE = 'local';
 const $ = id => document.getElementById(id);
 function showPanel(name) {
   overlay.classList.remove('hidden');
-  for (const p of ['start', 'lobby', 'menu', 'msg', 'weapons', 'keys']) $(p).classList.toggle('hidden', p !== name);
+  for (const p of ['start', 'lobby', 'menu', 'msg', 'weapons', 'keys', 'legal']) $(p).classList.toggle('hidden', p !== name);
+  $('legalLink').classList.toggle('hidden', name === 'legal');
+}
+// ---------- Impressum & Datenschutz (Pflichtangaben hier eintragen; leere Felder erscheinen rot markiert)
+const LEGAL = {
+  name: '',                 // Vor- und Nachname des Medieninhabers
+  ort: '',                  // Postleitzahl und Wohnort, Land (z. B. „1234 Musterort, Österreich“)
+  mail: '',                 // E-Mail, gern verschleiert wie „name [ät] domain [punkt] at“
+  host: '',                 // Hosting-Anbieter mit Anschrift (z. B. „Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, Deutschland“)
+  stand: '3. Dezember 2026'
+};
+const LEGAL_PH = {name: '[Name eintragen]', ort: '[PLZ Ort, Land eintragen]', mail: '[E-Mail eintragen]', host: '[Hosting-Anbieter und Anschrift eintragen]', stand: ''};
+function fillLegal() {
+  for (const el of document.querySelectorAll('[data-legal]')) { const k = el.dataset.legal, v = LEGAL[k]; el.textContent = v || LEGAL_PH[k]; el.classList.toggle('ph', !v); }
+}
+let legalFrom = null;
+function openLegal(anchor) {
+  fillLegal();
+  const vis = ['start', 'lobby', 'menu', 'msg', 'weapons', 'keys'].find(p => !$(p).classList.contains('hidden'));
+  legalFrom = {panel: vis || null, overlay: !overlay.classList.contains('hidden'), state};
+  if (state === 'play') { state = 'pause'; if (G) G.charging = false; }
+  showPanel('legal');
+  const t = document.getElementById(anchor === 'datenschutz' ? 'datenschutz' : 'impressum');
+  if (t && anchor === 'datenschutz') t.scrollIntoView({block: 'start'}); else $('legal').scrollTop = 0;
+}
+function closeLegal() {
+  const f = legalFrom || {panel: 'start'}; legalFrom = null;
+  if (history.replaceState && /^#(impressum|datenschutz)$/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+  if (f.panel) showPanel(f.panel); else { $('legal').classList.add('hidden'); $('legalLink').classList.remove('hidden'); if (!f.overlay) hideOverlay(); }
+  if (f.state === 'play' && state === 'pause') state = 'play';
 }
 function initStartScreen() {
   showPanel('start');
+  if (/^#(impressum|datenschutz)$/.test(location.hash)) setTimeout(() => openLegal(location.hash.slice(1)), 0);   // Direktlink, z. B. von prompt-paradise.com
   if (!NET.available) {
     $('btnLan').disabled = true;
     $('lanHint').innerHTML = 'Für LAN-Mehrspieler: <code>node server.js</code> im Spielordner starten und die angezeigte Adresse im Browser öffnen.';
@@ -8115,6 +8189,9 @@ $('btnLan').onclick = () => { ac(); showLobby(); };
 try { if (NET.available && sessionStorage.getItem('kkToken') && sessionStorage.getItem('kkInRoom')) setTimeout(() => { if (state === 'menu' && !$('start').classList.contains('hidden')) showLobby(); }, 300); } catch (e) {}
 $('menuBack').onclick = () => { if (MENU_MODE === 'room') netLeave(); else showPanel('start'); };
 $('lobbyBack').onclick = () => { showPanel('start'); };
+$('legalBack').onclick = () => closeLegal();
+$('legalLink').onclick = (e) => { e.preventDefault(); openLegal('impressum'); };
+window.addEventListener('hashchange', () => { if (/^#(impressum|datenschutz)$/.test(location.hash)) openLegal(location.hash.slice(1)); });
 $('netName').addEventListener('change', () => {
   NET.myName = $('netName').value.trim().slice(0, NAME_MAX) || NET.myName;
   try { localStorage.setItem('kraterkrieg-name', NET.myName); } catch (e) {}
