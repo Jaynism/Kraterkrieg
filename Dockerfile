@@ -1,6 +1,7 @@
 FROM node:22-alpine
 WORKDIR /app
 COPY server.js kraterkrieg.html ./
+COPY music ./music
 RUN mkdir logs && chown node:node logs
 USER node
 ENV PORT=8080
