@@ -132,7 +132,6 @@ body.touch.tplay #touchUI{display:block}
 #touchUI .tb.on{background:rgba(251,191,36,.55);border-color:#fbbf24}
 #touchUI .tb.hide{display:none}
 body.wbar #touchUI .tb:not(#tWeap){display:none}
-body.wbar #tWeap{bottom:auto;top:calc(72px + env(safe-area-inset-top));right:calc(70px + env(safe-area-inset-right))}
 body.touch #buildTag{display:none}
 body.touch:not(.ingame) #buildTag{display:block}
 #tLeft{left:calc(14px + env(safe-area-inset-left));bottom:calc(92px + env(safe-area-inset-bottom));width:64px;height:64px}
@@ -142,9 +141,9 @@ body.touch:not(.ingame) #buildTag{display:block}
 #tFire{right:calc(18px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:96px;height:96px;font-size:34px;background:rgba(185,28,28,.55)}
 #tJump{right:calc(126px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:58px;height:58px}
 #tFlip{right:calc(126px + env(safe-area-inset-right));bottom:calc(98px + env(safe-area-inset-bottom));width:58px;height:58px}
-#tWeap{right:calc(18px + env(safe-area-inset-right));bottom:calc(138px + env(safe-area-inset-bottom));min-width:96px;width:auto!important;height:44px;border-radius:14px!important;font-size:14px!important;gap:4px;padding:0 12px!important;white-space:nowrap;background:rgba(15,17,23,.75)!important}
+#tWeap{right:calc(12px + env(safe-area-inset-right));top:calc(70px + env(safe-area-inset-top));min-width:96px;width:auto!important;height:44px;border-radius:14px!important;font-size:14px!important;gap:4px;padding:0 12px!important;white-space:nowrap;background:rgba(15,17,23,.75)!important}
 #tSwitch{right:calc(196px + env(safe-area-inset-right));bottom:calc(30px + env(safe-area-inset-bottom));width:50px;height:50px;font-size:18px}
-#tChat{right:calc(14px + env(safe-area-inset-right));top:calc(72px + env(safe-area-inset-top));width:46px;height:46px;font-size:18px}
+#tChat{right:calc(12px + env(safe-area-inset-right));top:calc(124px + env(safe-area-inset-top));width:46px;height:46px;font-size:18px}
 #rotateHint{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;
   background:rgba(8,10,14,.92);color:#fff;font:700 20px system-ui,sans-serif;text-align:center;padding:24px}
 @media (orientation:portrait){body.touch.ingame #rotateHint{display:flex}}
@@ -402,7 +401,7 @@ body.touch:not(.ingame) #buildTag{display:block}
 // Version dieser Seite – der Server setzt hier beim Ausliefern eine Prüfsumme ein und lädt veraltete Seiten neu
 const KK_BUILD = '__KK_BUILD__';   // Prüfsumme, setzt der Server beim Ausliefern ein (Erkennung veralteter Seiten)
 // Versionsnummer: bei jeder Änderung hochzählen (siehe CHANGELOG.md) – MAJOR.MINOR.PATCH, Build = laufende Nummer
-const KK_VERSION = '1.3.1', KK_BUILD_NO = 38;
+const KK_VERSION = '1.3.2', KK_BUILD_NO = 39;
 try { const bt = document.getElementById('buildTag'); bt.textContent = `v${KK_VERSION} · Build ${KK_BUILD_NO}` + (KK_BUILD.startsWith('__') ? ' · lokal' : ''); } catch (e) {}
 const NAME_MAX = 36;   // Spieler-, Team- und Raumnamen
 const KLOG = {buf: [], max: 5000, t0: Date.now(), prev: null, dirty: false, frames: 0, lastFrame: 0, hitch: 0};

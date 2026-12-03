@@ -1025,3 +1025,6 @@ Telefon/Tablet/Hochformat), tools/lan_touch.py (LAN-Gast steuert per Touch).
   mit ImageMagick `favicon.ico` (16/32/48). Neu erzeugen nach Änderung am SVG.
 - `server.js`: Route für `/favicon.ico`, `/manifest.webmanifest` und `/icons/<name>.(png|svg)` (keine Unterordner, kein `..`).
 - Dockerfile: `COPY ... favicon.ico manifest.webmanifest ./` und `COPY icons ./icons`.
+
+## Waffen-Knopf verschoben (03.12.2026, Teil 74 · v1.3.2 Build 39)
+- `#tWeap` oben rechts (top 70px), `#tChat` darunter (top 124px); die Sonderposition bei offener Leiste (`body.wbar #tWeap`) entfällt.

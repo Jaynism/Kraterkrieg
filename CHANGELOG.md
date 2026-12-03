@@ -6,6 +6,9 @@ Schema: **MAJOR.MINOR.PATCH · Build N**
 - Pflege: `KK_VERSION` und `KK_BUILD_NO` oben im Skript von `kraterkrieg.html` + Eintrag hier. Die Anzeige steht unten
   links im Spiel; der Server prüft weiterhin zusätzlich die Prüfsumme (`KK_BUILD`) und fordert veraltete Seiten zum Neuladen auf.
 
+## 1.3.2 · Build 39 – 03.12.2026
+- Mobile: Waffen-Knopf 🎒 sitzt jetzt oben rechts unter Ton/Pause statt über dem Salto-Knopf; 💬 Chat (LAN) darunter.
+
 ## 1.3.1 · Build 38 – 03.12.2026
 - Eigenes **Favicon** (Explosion über einem Krater): `favicon.ico` (16/32/48 px), `icons/favicon.svg`, Apple-Touch-Icon,
   App-Icons 192/512 (auch „maskable“) und `manifest.webmanifest` – auf Telefon/Tablet „Zum Startbildschirm hinzufügen“
